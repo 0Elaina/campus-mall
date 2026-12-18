@@ -70,3 +70,6 @@
 | 409 | `INSUFFICIENT_BALANCE` | 钱包余额不足 | 扣减余额时可用余额不足 |
 | 409 | `IDEMPOTENCY_CONFLICT` | 幂等键冲突, 请求参数与历史记录不一致 | 相同幂等键复用但提交了不同的业务参数 |
 | 409 | `DUPLICATE_BIZ_TX` | 该业务单据已存在对应账务流水 | 同一 `(biz_type, biz_no)` 重复发生不一致的资金操作 |
+| 404 | `ORIGINAL_TX_NOT_FOUND` | 未找到对应的原支付流水 | 订单退款时缺少对应的 `ORDER_PAY` 原支付流水 |
+| 409 | `REFUND_ACCOUNT_MISMATCH` | 退款账号与原支付账号不一致 | 退款目标账号与原支付账号不匹配 |
+| 409 | `REFUND_AMOUNT_EXCEEDED` | 退款金额超出原支付金额 | 退款金额大于原订单实际支付金额 |
