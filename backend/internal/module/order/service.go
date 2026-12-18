@@ -93,26 +93,25 @@ func (s *Service) Pay(ctx context.Context, accountID int64, orderNo, idempotency
 			return fmt.Errorf("查询订单明细失败: %w", err)
 		}
 
-		if o.Status == StatusPaid {
-			if o.TotalAmountCents > 0 {
-				matched, err := s.wallets.MatchOrderPayIdempotencyTx(ctx, tx, accountID, o.OrderNo, key)
-				if err != nil {
-					return err
-				}
-				if matched {
-					detail = &Detail{Order: o, Items: items}
-					return nil
-				}
-			}
-			return bizerr.New(ORDER_STATUS_INVALID)
-		}
 		if o.Status != StatusPendingPayment {
+			if o.PayIdempotencyKey == key {
+				detail = &Detail{Order: o, Items: items}
+				return nil
+			}
 			return bizerr.New(ORDER_STATUS_INVALID)
 		}
 
 		now := timex.NowUTC()
 		if now.After(o.PayExpiresAt) {
 			return bizerr.New(ORDER_PAY_EXPIRED)
+		}
+
+		if existingPaid, err := txRepo.FindByPayIdempotency(ctx, accountID, key); err == nil {
+			if existingPaid.ID != o.ID {
+				return bizerr.New(ORDER_IDEMPOTENCY_CONFLICT)
+			}
+		} else if !errors.Is(err, gorm.ErrRecordNotFound) {
+			return fmt.Errorf("校验支付幂等记录失败: %w", err)
 		}
 
 		if o.TotalAmountCents > 0 {
@@ -129,19 +128,20 @@ func (s *Service) Pay(ctx context.Context, accountID int64, orderNo, idempotency
 		}
 
 		autoCompleteAt := now.Add(s.cfg.AutoCompleteAfter)
-		ok, err := txRepo.MarkPaid(ctx, o, now, autoCompleteAt)
+		ok, err := txRepo.MarkPaid(ctx, o, key, now, autoCompleteAt)
 		if err != nil {
+			if errors.Is(err, gorm.ErrDuplicatedKey) {
+				return bizerr.New(ORDER_IDEMPOTENCY_CONFLICT)
+			}
 			return fmt.Errorf("更新订单支付状态失败: %w", err)
 		}
 		if !ok {
 			return bizerr.New(ORDER_STATUS_INVALID)
 		}
+		o.PayIdempotencyKey = key
 
-		txProducts := s.products.WithTx(tx)
-		for _, item := range items {
-			if err := txProducts.AdjustSales(ctx, item.ProductID, item.Quantity); err != nil {
-				return fmt.Errorf("累加商品销量失败: %w", err)
-			}
+		if err := s.products.WithTx(tx).AdjustSalesBatch(ctx, buildStockDeltas(items, 1)); err != nil {
+			return fmt.Errorf("批量累加商品销量失败: %w", err)
 		}
 
 		detail = &Detail{Order: o, Items: items}
@@ -186,9 +186,9 @@ func (s *Service) GetByOrderNo(ctx context.Context, accountID *int64, orderNo st
 	return &Detail{Order: o, Items: items}, nil
 }
 
-// List 分页筛选订单列表，并通过单次批量查询装配订单明细。
-func (s *Service) List(ctx context.Context, in ListInput) (pagination.Result[Detail], error) {
-	if in.AccountID != nil {
+// List 分页筛选订单列表（requireActiveCustomer 为 true 时同时校验 C 端账号状态），并通过单次批量查询装配订单明细。
+func (s *Service) List(ctx context.Context, in ListInput, requireActiveCustomer bool) (pagination.Result[Detail], error) {
+	if requireActiveCustomer && in.AccountID != nil {
 		if err := ensureActiveCustomer(ctx, s.accounts, *in.AccountID); err != nil {
 			return pagination.Result[Detail]{}, err
 		}
@@ -235,4 +235,15 @@ func (s *Service) List(ctx context.Context, in ListInput) (pagination.Result[Det
 		})
 	}
 	return pagination.NewResult(details, total, in.Page), nil
+}
+
+func buildStockDeltas(items []OrderItem, sign int) []catalog.StockDelta {
+	deltas := make([]catalog.StockDelta, 0, len(items))
+	for _, item := range items {
+		deltas = append(deltas, catalog.StockDelta{
+			ProductID: item.ProductID,
+			Delta:     item.Quantity * sign,
+		})
+	}
+	return deltas
 }

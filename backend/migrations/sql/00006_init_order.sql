@@ -15,6 +15,7 @@ CREATE TABLE orders (
     remark TEXT NOT NULL DEFAULT '',
     idempotency_key TEXT NOT NULL DEFAULT '',
     request_hash TEXT NOT NULL DEFAULT '',
+    pay_idempotency_key TEXT NOT NULL DEFAULT '',
     pay_expires_at DATETIME NOT NULL,
     paid_at DATETIME,
     auto_complete_at DATETIME,
@@ -28,6 +29,7 @@ CREATE TABLE orders (
 );
 
 CREATE UNIQUE INDEX uk_orders_idempotency ON orders (account_id, idempotency_key) WHERE idempotency_key <> '';
+CREATE UNIQUE INDEX uk_orders_pay_idempotency ON orders (account_id, pay_idempotency_key) WHERE pay_idempotency_key <> '';
 CREATE INDEX idx_orders_account_id ON orders (account_id, id DESC);
 CREATE INDEX idx_orders_status_id ON orders (status, id DESC);
 CREATE INDEX idx_orders_status_pay_expires ON orders (status, pay_expires_at);
@@ -48,6 +50,7 @@ CREATE TABLE order_items (
 );
 
 CREATE INDEX idx_order_items_order_id ON order_items (order_id, id ASC);
+CREATE INDEX idx_order_items_cover_path ON order_items (cover_path) WHERE cover_path <> '';
 
 -- +goose Down
 DROP TABLE IF EXISTS order_items;

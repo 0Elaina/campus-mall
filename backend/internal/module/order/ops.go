@@ -207,14 +207,12 @@ func (s *Service) cancelLoadedOrderTx(
 	}
 
 	txProducts := s.products.WithTx(tx)
-	for _, item := range items {
-		if err := txProducts.RestoreStock(ctx, item.ProductID, item.Quantity); err != nil {
-			return nil, fmt.Errorf("回补商品库存失败: %w", err)
-		}
-		if prevStatus == StatusPaid {
-			if err := txProducts.AdjustSales(ctx, item.ProductID, -item.Quantity); err != nil {
-				return nil, fmt.Errorf("回扣商品销量失败: %w", err)
-			}
+	if err := txProducts.RestoreStockBatch(ctx, buildStockDeltas(items, 1)); err != nil {
+		return nil, fmt.Errorf("批量回补商品库存失败: %w", err)
+	}
+	if prevStatus == StatusPaid {
+		if err := txProducts.AdjustSalesBatch(ctx, buildStockDeltas(items, -1)); err != nil {
+			return nil, fmt.Errorf("批量回扣商品销量失败: %w", err)
 		}
 	}
 

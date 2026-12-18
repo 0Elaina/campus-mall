@@ -2,6 +2,7 @@ package order
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"time"
 
@@ -65,6 +66,14 @@ func (r *Repo) FindByAccountAndOrderNo(ctx context.Context, accountID int64, ord
 func (r *Repo) FindByIdempotency(ctx context.Context, accountID int64, key string) (*Order, error) {
 	var o Order
 	if err := r.db.WithContext(ctx).Where("account_id = ? AND idempotency_key = ?", accountID, key).First(&o).Error; err != nil {
+		return nil, err
+	}
+	return &o, nil
+}
+
+func (r *Repo) FindByPayIdempotency(ctx context.Context, accountID int64, key string) (*Order, error) {
+	var o Order
+	if err := r.db.WithContext(ctx).Where("account_id = ? AND pay_idempotency_key = ?", accountID, key).First(&o).Error; err != nil {
 		return nil, err
 	}
 	return &o, nil
@@ -146,14 +155,15 @@ func (r *Repo) List(ctx context.Context, filter ListFilter) ([]Order, int64, err
 	return orders, total, nil
 }
 
-func (r *Repo) MarkPaid(ctx context.Context, o *Order, paidAt, autoCompleteAt time.Time) (bool, error) {
+func (r *Repo) MarkPaid(ctx context.Context, o *Order, payIdempotencyKey string, paidAt, autoCompleteAt time.Time) (bool, error) {
 	res := r.db.WithContext(ctx).
 		Model(o).
 		Where("status = ?", StatusPendingPayment).
 		Updates(map[string]any{
-			"status":           StatusPaid,
-			"paid_at":          paidAt,
-			"auto_complete_at": autoCompleteAt,
+			"status":              StatusPaid,
+			"pay_idempotency_key": payIdempotencyKey,
+			"paid_at":             paidAt,
+			"auto_complete_at":    autoCompleteAt,
 		})
 	return res.RowsAffected == 1, res.Error
 }
@@ -223,4 +233,25 @@ func (r *Repo) FindDueAutoCompleteIDs(ctx context.Context, now time.Time, limit 
 		Limit(limit).
 		Pluck("id", &ids).Error
 	return ids, err
+}
+
+// IsCoverPathReferenced 判断给定商品封面相对路径是否仍被历史订单商品快照引用。
+func (r *Repo) IsCoverPathReferenced(ctx context.Context, coverPath string) (bool, error) {
+	if coverPath == "" {
+		return false, nil
+	}
+	var id int64
+	err := r.db.WithContext(ctx).
+		Model(&OrderItem{}).
+		Select("id").
+		Where("cover_path = ?", coverPath).
+		Limit(1).
+		Take(&id).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return true, nil
 }

@@ -32,25 +32,6 @@ func (s *Service) CreditForOrderTx(ctx context.Context, tx *gorm.DB, in OrderTxI
 	return s.applyOrderTx(ctx, tx, BizTypeOrderRefund, DirectionIn, false, in)
 }
 
-// MatchOrderPayIdempotencyTx 在调用方事务内校验给定幂等键是否已用于该订单的支付流水。
-func (s *Service) MatchOrderPayIdempotencyTx(ctx context.Context, tx *gorm.DB, accountID int64, bizNo, idempotencyKey string) (bool, error) {
-	if tx == nil {
-		return false, errors.New("数据库事务连接不能为空")
-	}
-	key, err := normalizeIdempotencyKey(idempotencyKey)
-	if err != nil {
-		return false, err
-	}
-	record, err := s.repo.WithTx(tx).FindTransactionByIdempotency(ctx, accountID, BizTypeOrderPay, key)
-	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return false, nil
-		}
-		return false, fmt.Errorf("校验订单支付幂等流水失败: %w", err)
-	}
-	return record.BizNo == bizNo, nil
-}
-
 func (s *Service) applyOrderTx(
 	ctx context.Context,
 	tx *gorm.DB,

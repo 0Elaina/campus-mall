@@ -111,7 +111,7 @@ func (h *Handler) ListMy(c *gin.Context) {
 		FulfillmentType: query.FulfillmentType,
 		OrderNo:         query.OrderNo,
 		Page:            query.Query,
-	})
+	}, true)
 	if err != nil {
 		apiresponse.Error(c, err)
 		return

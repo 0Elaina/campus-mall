@@ -39,30 +39,31 @@ const (
 
 // Order 对应 orders 表，存储订单主信息、收货/自提快照及流转时间线。
 type Order struct {
-	ID               int64           `gorm:"column:id;primaryKey;autoIncrement"`
-	OrderNo          string          `gorm:"column:order_no;uniqueIndex;not null"`
-	AccountID        int64           `gorm:"column:account_id;not null"`
-	FulfillmentType  FulfillmentType `gorm:"column:fulfillment_type;not null"`
-	Status           Status          `gorm:"column:status;not null"`
-	TotalAmountCents int64           `gorm:"column:total_amount_cents;not null"`
-	ItemCount        int             `gorm:"column:item_count;not null"`
-	RecipientName    string          `gorm:"column:recipient_name;not null"`
-	RecipientPhone   string          `gorm:"column:recipient_phone;not null"`
-	DeliveryBuilding string          `gorm:"column:delivery_building;not null"`
-	DeliveryRoom     string          `gorm:"column:delivery_room;not null"`
-	PickupCode       string          `gorm:"column:pickup_code;not null"`
-	Remark           string          `gorm:"column:remark;not null"`
-	IdempotencyKey   string          `gorm:"column:idempotency_key;not null"`
-	RequestHash      string          `gorm:"column:request_hash;not null"`
-	PayExpiresAt     time.Time       `gorm:"column:pay_expires_at;not null"`
-	PaidAt           *time.Time      `gorm:"column:paid_at"`
-	AutoCompleteAt   *time.Time      `gorm:"column:auto_complete_at"`
-	CompletedAt      *time.Time      `gorm:"column:completed_at"`
-	CancelledAt      *time.Time      `gorm:"column:cancelled_at"`
-	CancelActor      CancelActor     `gorm:"column:cancel_actor;not null"`
-	CancelReason     string          `gorm:"column:cancel_reason;not null"`
-	CreatedAt        time.Time       `gorm:"column:created_at;not null"`
-	UpdatedAt        time.Time       `gorm:"column:updated_at;not null"`
+	ID                int64           `gorm:"column:id;primaryKey;autoIncrement"`
+	OrderNo           string          `gorm:"column:order_no;uniqueIndex;not null"`
+	AccountID         int64           `gorm:"column:account_id;not null"`
+	FulfillmentType   FulfillmentType `gorm:"column:fulfillment_type;not null"`
+	Status            Status          `gorm:"column:status;not null"`
+	TotalAmountCents  int64           `gorm:"column:total_amount_cents;not null"`
+	ItemCount         int             `gorm:"column:item_count;not null"`
+	RecipientName     string          `gorm:"column:recipient_name;not null"`
+	RecipientPhone    string          `gorm:"column:recipient_phone;not null"`
+	DeliveryBuilding  string          `gorm:"column:delivery_building;not null"`
+	DeliveryRoom      string          `gorm:"column:delivery_room;not null"`
+	PickupCode        string          `gorm:"column:pickup_code;not null"`
+	Remark            string          `gorm:"column:remark;not null"`
+	IdempotencyKey    string          `gorm:"column:idempotency_key;not null"`
+	RequestHash       string          `gorm:"column:request_hash;not null"`
+	PayIdempotencyKey string          `gorm:"column:pay_idempotency_key;not null"`
+	PayExpiresAt      time.Time       `gorm:"column:pay_expires_at;not null"`
+	PaidAt            *time.Time      `gorm:"column:paid_at"`
+	AutoCompleteAt    *time.Time      `gorm:"column:auto_complete_at"`
+	CompletedAt       *time.Time      `gorm:"column:completed_at"`
+	CancelledAt       *time.Time      `gorm:"column:cancelled_at"`
+	CancelActor       CancelActor     `gorm:"column:cancel_actor;not null"`
+	CancelReason      string          `gorm:"column:cancel_reason;not null"`
+	CreatedAt         time.Time       `gorm:"column:created_at;not null"`
+	UpdatedAt         time.Time       `gorm:"column:updated_at;not null"`
 }
 
 func (Order) TableName() string {
