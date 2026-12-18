@@ -19,9 +19,11 @@ Campus Mall 是一个轻量级校园超市系统，通过与人民币 1:1 对应
 - [项目概览与技术选型](docs/01-project-overview.md)：项目定位、单仓多端形态、后端技术栈、模拟代币底层约定与跨端 API 契约
 - [数据库与建表通用约定](docs/03-database-design/00-conventions.md)：SQLite 建表、主键、时间、枚举与索引通用约定
 - [认证模块数据库设计](docs/03-database-design/01-auth.md)：`user_accounts` 与 `auth_sessions` 表结构、索引与 DDL
+- [商品目录模块数据库设计](docs/03-database-design/02-catalog.md)：`categories` 与 `products` 表结构、索引与 DDL
 - [全局业务码与统一响应](docs/04-api-design/00-error-codes.md)：统一响应结构与已落地的公共及模块业务码清单
 - [认证模块 API 设计](docs/04-api-design/01-auth-api.md)：C/B 端注册、登录、刷新、登出与当前账号查询接口契约
 - [账号模块 API 设计](docs/04-api-design/02-account-api.md)：个人资料、头像上传、改密及 B 端 C 端账号管控接口契约
+- [商品目录模块 API 设计](docs/04-api-design/03-catalog-api.md)：C 端货架浏览与 B 端分类/商品/封面/库存/批量上下架接口契约
 - [工程与协作指南](docs/05-engineering-guide.md)：Git 分支/提交/合入规范、`.gitignore` 分层职责与 Swagger 书写约定
 
 ## 长期约定

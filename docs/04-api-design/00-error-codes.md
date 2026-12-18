@@ -49,3 +49,13 @@
 | 400 | `INVALID_OLD_PASSWORD` | 原密码错误 | 自助修改密码时原密码校验不通过 |
 | 400 | `PASSWORD_UNCHANGED` | 新密码不能与原密码相同 | 自助修改密码时新旧密码一致 |
 | 404 | `ACCOUNT_NOT_FOUND` | 账号不存在 | 目标账号不存在或不属于可操作的 C 端账号 |
+
+## 商品目录模块业务码
+
+| HTTP 状态码 | 业务码 (`code`) | 默认文案 (`message`) | 说明 |
+| --- | --- | --- | --- |
+| 404 | `CATEGORY_NOT_FOUND` | 商品分类不存在 | 目标商品分类不存在 |
+| 409 | `CATEGORY_NAME_EXISTS` | 商品分类名称已存在 | 新增或修改分类时名称重复 |
+| 409 | `CATEGORY_IN_USE` | 分类下存在商品, 无法删除 | 删除分类时其下仍有关联商品 |
+| 404 | `PRODUCT_NOT_FOUND` | 商品不存在 | 目标商品不存在或对当前端不可见 |
+| 409 | `INSUFFICIENT_STOCK` | 商品库存不足 | 扣减库存后将小于 0 |

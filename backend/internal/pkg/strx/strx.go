@@ -19,3 +19,8 @@ func DefaultIfBlank(s, fallback string) string {
 	}
 	return fallback
 }
+
+// EscapeLike 转义 SQL LIKE 语句中的通配符与转义符（配合 ESCAPE '\' 使用）。
+func EscapeLike(s string) string {
+	return strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(s)
+}
