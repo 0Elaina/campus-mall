@@ -32,3 +32,12 @@
 | 405 | `METHOD_NOT_ALLOWED` | 不支持的请求方法 | 请求路径存在但 HTTP 方法不被允许 |
 | 409 | `CONFLICT` | 资源冲突 | 唯一性冲突或状态冲突 |
 | 500 | `INTERNAL_ERROR` | 服务器内部错误 | 未预期的服务端内部异常 |
+
+## 认证模块业务码
+
+| HTTP 状态码 | 业务码 (`code`) | 默认文案 (`message`) | 说明 |
+| --- | --- | --- | --- |
+| 401 | `INVALID_CREDENTIALS` | 用户名或密码错误 | 登录凭证错误或跨端账号登录 |
+| 401 | `INVALID_REFRESH_TOKEN` | 刷新令牌无效或已失效 | Refresh Token 无效、过期、已吊销或已轮换 |
+| 403 | `ACCOUNT_DISABLED` | 账号已被禁用 | 账号状态为 `DISABLED` |
+| 409 | `USERNAME_ALREADY_EXISTS` | 用户名已存在 | 注册时用户名重复 |

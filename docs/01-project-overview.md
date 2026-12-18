@@ -38,7 +38,7 @@
 
 为使 Web、桌面端与移动端保持一致的接入方式，采用统一的无 Cookie 跨端鉴权方案：
 
-- **双 Token 机制**：短效 JWT Access Token（HS256，过期返回 `401 TOKEN_EXPIRED` 供多端触发无感刷新）用于常规鉴权；Refresh Token 落库存储 SHA-256 摘要，支持主动登出、吊销与轮换。
+- **双 Token 机制**：短效 JWT Access Token（HS256，`token_type=access`，过期返回 `401 TOKEN_EXPIRED` 供多端触发无感刷新）用于常规鉴权；Refresh Token 同样签发带 UUIDv7 `jti` 的 HS256 JWT（`token_type=refresh`），`auth_sessions` 仅持久化 `jti`（`refresh_token_id`），支持原地原子轮换与主动吊销。
 - **传递方式**：全端统一通过 `Authorization: Bearer <token>` 请求头携带。
 - **密码哈希**：使用 `bcrypt` 存储用户密码摘要。
 
