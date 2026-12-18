@@ -73,3 +73,11 @@
 | 404 | `ORIGINAL_TX_NOT_FOUND` | 未找到对应的原支付流水 | 订单退款时缺少对应的 `ORDER_PAY` 原支付流水 |
 | 409 | `REFUND_ACCOUNT_MISMATCH` | 退款账号与原支付账号不一致 | 退款目标账号与原支付账号不匹配 |
 | 409 | `REFUND_AMOUNT_EXCEEDED` | 退款金额超出原支付金额 | 退款金额大于原订单实际支付金额 |
+
+## 购物车模块业务码
+
+| HTTP 状态码 | 业务码 (`code`) | 默认文案 (`message`) | 说明 |
+| --- | --- | --- | --- |
+| 400 | `QUANTITY_LIMIT_EXCEEDED` | 单品购买数量超出上限 | 加购或修改后单品数量超过 99 |
+| 404 | `CART_ITEM_NOT_FOUND` | 购物车中不存在该商品 | 操作的购物车商品不在当前用户购物车中 |
+| 409 | `CART_LIMIT_EXCEEDED` | 购物车商品种类已达上限 | 购物车内商品种类已达 50 种上限 |
