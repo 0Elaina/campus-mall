@@ -97,8 +97,8 @@ func (r *Repo) ListDetailsByAccount(ctx context.Context, accountID int64, onlySe
 	query := r.db.WithContext(ctx).
 		Table("cart_items").
 		Select(
-			"cart_items.id, cart_items.account_id, cart_items.product_id, cart_items.quantity, cart_items.selected, cart_items.updated_at, " +
-				"products.name AS product_name, products.cover_path, products.price_cents, products.stock, " +
+			"cart_items.id, cart_items.account_id, cart_items.product_id, cart_items.quantity, cart_items.selected, cart_items.updated_at, "+
+				"products.name AS product_name, products.cover_path, products.price_cents, products.stock, "+
 				"products.status AS product_status, categories.status AS category_status",
 		).
 		Joins("JOIN products ON products.id = cart_items.product_id").
