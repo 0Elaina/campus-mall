@@ -27,8 +27,16 @@ type Config struct {
 	Server   ServerConfig     `mapstructure:"server"`
 	Database DatabaseConfig   `mapstructure:"database"`
 	Auth     auth.TokenConfig `mapstructure:"auth"`
+	Seed     SeedConfig       `mapstructure:"seed"`
 	Upload   filestore.Config `mapstructure:"upload"`
 	Log      logger.Options   `mapstructure:"log"`
+}
+
+// SeedConfig 初始账号引导配置，仅在数据库尚无对应端账号时幂等创建。
+type SeedConfig struct {
+	Username string `mapstructure:"username"`
+	Password string `mapstructure:"password"`
+	Nickname string `mapstructure:"nickname"`
 }
 
 // ServerConfig HTTP 服务基础配置。
@@ -127,6 +135,9 @@ func (c *Config) validate() error {
 	}
 	if c.Upload.MaxSizeMB <= 0 {
 		return errors.New("upload.max_size_mb 必须大于 0")
+	}
+	if strx.HasText(c.Seed.Username) != strx.HasText(c.Seed.Password) {
+		return errors.New("seed.username 和 seed.password 必须同时配置或同时留空")
 	}
 	return nil
 }

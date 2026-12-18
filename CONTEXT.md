@@ -17,14 +17,17 @@ Campus Mall 是一个轻量级校园超市系统，通过与人民币 1:1 对应
 ## 文档索引
 
 - [项目概览与技术选型](docs/01-project-overview.md)：项目定位、单仓多端形态、后端技术栈、模拟代币底层约定与跨端 API 契约
-- [全局业务码与统一响应](docs/04-api-design/00-error-codes.md)：统一响应结构与已落地的公共业务码清单
+- [数据库与建表通用约定](docs/03-database-design/00-conventions.md)：SQLite 建表、主键、时间、枚举与索引通用约定
+- [认证模块数据库设计](docs/03-database-design/01-auth.md)：`user_accounts` 与 `auth_sessions` 表结构、索引与 DDL
+- [全局业务码与统一响应](docs/04-api-design/00-error-codes.md)：统一响应结构与已落地的公共及模块业务码清单
+- [认证模块 API 设计](docs/04-api-design/01-auth-api.md)：C/B 端注册、登录、刷新、登出与当前账号查询接口契约
 - [工程与协作指南](docs/05-engineering-guide.md)：Git 分支/提交/合入规范、`.gitignore` 分层职责与 Swagger 书写约定
 
 ## 长期约定
 
 - **轻量克制**：选型 SQLite，明确为单机轻量、简单、完整可演示（不上公网）的小项目；不做读写分离，不引入 Redis/MQ、限流组件、第三方分页库或过度抽象。
 - **模拟代币底线**：金额以整数“分”（`int64` / `INTEGER`，`100` = ¥1.00 = 1.00 代币）存储与传输；资金变更单事务原子更新（条件扣减 + 不可变流水），扣款写接口使用幂等键防重。
-- **跨端鉴权与用户体系**：仅 C 端与 B 端两端（无 `superadmin`、不做三端）；`AccountType` 为 `USER` / `ADMIN`，`Role` 为所属端互斥单角色（初始 `USER` / `ADMIN`，保留同端扩展性）。双 Token（短效 JWT Access Token + 落库可吊销/轮换 Refresh Token，Access 过期返 `401 TOKEN_EXPIRED`），全端统一 `Authorization: Bearer`，密码哈希用 `bcrypt`。
+- **跨端鉴权与用户体系**：仅 C 端与 B 端两端（无 `superadmin`、不做三端）；`AccountType` 为 `USER` / `ADMIN`，`Role` 为所属端互斥单角色（初始 `USER` / `ADMIN`，保留同端扩展性）。双 JWT（`token_type` 区分 `access`/`refresh`，Access 过期返 `401 TOKEN_EXPIRED`，`auth_sessions` 仅存 Refresh JWT 的 `jti` 并支持原地原子轮换），全端统一 `Authorization: Bearer`，密码哈希用 `bcrypt`。
 - **主键与响应 VO**：数据库主键采用 `int64` 自增整数；响应体 VO 中显式将 `id` 类字段转为 `string` 返回，可通过 `Of(实体)` 工厂方法转换。
 - **运行时文案**：对外提示、启动/配置报错、内部错误与 `slog` 日志消息统一使用中文与半角符号（`slog` 字段 key 保留英文标识符）。
 - **文档边界**：文档只记录长期稳定的已确认事实，不写文件树，不提前编写未落地的业务、表结构或接口文档。
