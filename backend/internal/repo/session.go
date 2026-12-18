@@ -51,6 +51,20 @@ func (r *SessionRepo) Revoke(ctx context.Context, accountID int64, tokenID strin
 		}).Error
 }
 
+// RevokeByAccountIDs 批量吊销指定账号集合下的全部有效会话。
+func (r *SessionRepo) RevokeByAccountIDs(ctx context.Context, accountIDs []int64, now time.Time) error {
+	if len(accountIDs) == 0 {
+		return nil
+	}
+	return r.db.WithContext(ctx).
+		Model(&model.AuthSession{}).
+		Where("account_id IN ? AND revoked_at IS NULL", accountIDs).
+		Updates(map[string]any{
+			"revoked_at": now,
+			"updated_at": now,
+		}).Error
+}
+
 // DeleteExpiredOrRevoked 批量清理已过期或吊销超过保留期的历史会话记录。
 func (r *SessionRepo) DeleteExpiredOrRevoked(ctx context.Context, now, revokedBefore time.Time) (int64, error) {
 	res := r.db.WithContext(ctx).
