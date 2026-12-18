@@ -139,7 +139,34 @@ func (s *Service) Login(ctx context.Context, in LoginInput) (*Result, error) {
 		return nil, bizerr.New(account.ACCOUNT_DISABLED)
 	}
 
-	return s.issueSession(ctx, s.sessions, acc)
+	verifiedHash := acc.PasswordHash
+	var result *Result
+	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		latest, err := s.accounts.WithTx(tx).FindByID(ctx, acc.ID)
+		if err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return bizerr.New(INVALID_CREDENTIALS)
+			}
+			return fmt.Errorf("复查账号状态失败: %w", err)
+		}
+		if latest.AccountType != in.ExpectedAccountType || latest.PasswordHash != verifiedHash {
+			return bizerr.New(INVALID_CREDENTIALS)
+		}
+		if !latest.IsActive() {
+			return bizerr.New(account.ACCOUNT_DISABLED)
+		}
+
+		issued, err := s.issueSession(ctx, s.sessions.WithTx(tx), latest)
+		if err != nil {
+			return err
+		}
+		result = issued
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return result, nil
 }
 
 // Refresh 校验刷新令牌并在数据库原地原子轮换 jti，签发新的双令牌。

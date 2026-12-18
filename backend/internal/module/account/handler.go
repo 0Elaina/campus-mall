@@ -1,6 +1,9 @@
 package account
 
 import (
+	"errors"
+	"net/http"
+
 	"github.com/gin-gonic/gin"
 
 	"github.com/0Elaina/campus-mall/backend/internal/middleware"
@@ -11,6 +14,8 @@ import (
 	"github.com/0Elaina/campus-mall/backend/internal/pkg/idparse"
 	"github.com/0Elaina/campus-mall/backend/internal/pkg/pagination"
 )
+
+const multipartBodyOverhead = 1 << 20 // 为 multipart 表单头预留 1MB 余量
 
 // Handler 处理个人资料自助维护与账号管控请求。
 type Handler struct {
@@ -62,8 +67,14 @@ func (h *Handler) UpdateAvatar(c *gin.Context) {
 		return
 	}
 
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, h.svc.AvatarMaxSize()+multipartBodyOverhead)
 	fh, err := c.FormFile("file")
 	if err != nil {
+		var maxBytesErr *http.MaxBytesError
+		if errors.As(err, &maxBytesErr) {
+			apiresponse.Error(c, bizerr.NewWithMessage(apicode.BAD_REQUEST, "文件大小超出限制"))
+			return
+		}
 		apiresponse.Error(c, bizerr.NewWithMessage(apicode.BAD_REQUEST, "请上传头像文件"))
 		return
 	}

@@ -102,6 +102,11 @@ func (s *LocalStore) URLPrefix() string {
 	return s.urlPrefix
 }
 
+// MaxSize 返回默认单文件最大字节上限。
+func (s *LocalStore) MaxSize() int64 {
+	return s.defaultMaxSize
+}
+
 // Save 校验文件大小与魔数真实 MIME 后，按 <category>/<YYYY>/<MM>/<uuidv7>.<ext> 落盘并返回相对访问路径。
 func (s *LocalStore) Save(category string, fh *multipart.FileHeader, rule Rule) (*SavedFile, error) {
 	if !isSafeCategory(category) {

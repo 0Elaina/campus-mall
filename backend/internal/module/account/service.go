@@ -71,24 +71,47 @@ func (s *Service) UpdateProfile(ctx context.Context, accountID int64, nickname s
 	return account, nil
 }
 
+// AvatarMaxSize 返回头像单文件最大字节上限，供 HTTP 层提前限制请求体总大小。
+func (s *Service) AvatarMaxSize() int64 {
+	return s.store.MaxSize()
+}
+
 // UpdateAvatar 上传并更换账号头像（大小上限沿用 upload.max_size_mb 配置），相对路径落库并清理旧图。
 func (s *Service) UpdateAvatar(ctx context.Context, accountID int64, fh *multipart.FileHeader) (*UserAccount, error) {
-	account, err := s.loadActiveAccount(ctx, accountID)
-	if err != nil {
+	// 落盘前先做轻量状态检查，避免已禁用账号白写磁盘。
+	if _, err := s.loadActiveAccount(ctx, accountID); err != nil {
 		return nil, err
 	}
-	oldAvatarPath := account.AvatarPath
 
 	saved, err := s.store.Save(avatarUploadCategory, fh, filestore.ImageRule(0))
 	if err != nil {
 		return nil, err
 	}
 
-	if err := s.repo.UpdateAvatarPath(ctx, account.ID, saved.URL); err != nil {
+	var (
+		updated       *UserAccount
+		oldAvatarPath string
+	)
+	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		txRepo := s.repo.WithTx(tx)
+		acc, err := loadActiveAccountFromRepo(ctx, txRepo, accountID)
+		if err != nil {
+			return err
+		}
+		oldAvatarPath = acc.AvatarPath
+
+		if err := txRepo.UpdateAvatarPath(ctx, acc.ID, saved.URL); err != nil {
+			return fmt.Errorf("更新头像路径失败: %w", err)
+		}
+		acc.AvatarPath = saved.URL
+		updated = acc
+		return nil
+	})
+	if err != nil {
 		if delErr := s.store.Delete(saved.URL); delErr != nil {
 			slog.WarnContext(ctx, "清理失败头像文件异常", "path", saved.URL, "error", delErr)
 		}
-		return nil, fmt.Errorf("更新头像路径失败: %w", err)
+		return nil, err
 	}
 
 	if oldAvatarPath != "" && oldAvatarPath != saved.URL {
@@ -97,11 +120,10 @@ func (s *Service) UpdateAvatar(ctx context.Context, accountID int64, fh *multipa
 		}
 	}
 
-	account.AvatarPath = saved.URL
-	return account, nil
+	return updated, nil
 }
 
-// ChangePassword 校验原密码后更新密码，并在同一事务内吊销该账号全部会话。
+// ChangePassword 校验原密码后条件更新密码，并在同一事务内吊销该账号全部会话。
 func (s *Service) ChangePassword(ctx context.Context, accountID int64, oldPassword, newPassword string) error {
 	if err := ValidateCredential("new_password", newPassword, PasswordMinLen, PasswordMaxLen); err != nil {
 		return err
@@ -124,10 +146,19 @@ func (s *Service) ChangePassword(ctx context.Context, accountID int64, oldPasswo
 		return err
 	}
 
+	oldPasswordHash := account.PasswordHash
 	now := timex.NowUTC()
 	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := s.repo.WithTx(tx).UpdatePasswordHash(ctx, account.ID, passwordHash); err != nil {
+		txRepo := s.repo.WithTx(tx)
+		updated, err := txRepo.UpdatePasswordHashIfMatch(ctx, account.ID, oldPasswordHash, passwordHash)
+		if err != nil {
 			return fmt.Errorf("更新账号密码失败: %w", err)
+		}
+		if !updated {
+			if _, err := loadActiveAccountFromRepo(ctx, txRepo, account.ID); err != nil {
+				return err
+			}
+			return bizerr.New(INVALID_OLD_PASSWORD)
 		}
 		if err := s.sessions.RevokeByAccountIDsTx(ctx, tx, []int64{account.ID}, now); err != nil {
 			return fmt.Errorf("吊销账号会话失败: %w", err)
@@ -137,7 +168,11 @@ func (s *Service) ChangePassword(ctx context.Context, accountID int64, oldPasswo
 }
 
 func (s *Service) loadActiveAccount(ctx context.Context, accountID int64) (*UserAccount, error) {
-	account, err := s.repo.FindByID(ctx, accountID)
+	return loadActiveAccountFromRepo(ctx, s.repo, accountID)
+}
+
+func loadActiveAccountFromRepo(ctx context.Context, r *Repo, accountID int64) (*UserAccount, error) {
+	account, err := r.FindByID(ctx, accountID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, bizerr.New(apicode.UNAUTHORIZED)

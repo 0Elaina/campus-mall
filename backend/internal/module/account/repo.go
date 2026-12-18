@@ -86,6 +86,15 @@ func (r *Repo) UpdatePasswordHash(ctx context.Context, id int64, passwordHash st
 		Update("password_hash", passwordHash).Error
 }
 
+// UpdatePasswordHashIfMatch 在原密码哈希匹配且账号处于启用状态时条件更新密码，防止并发覆写。
+func (r *Repo) UpdatePasswordHashIfMatch(ctx context.Context, id int64, oldPasswordHash, newPasswordHash string) (bool, error) {
+	res := r.db.WithContext(ctx).
+		Model(&UserAccount{}).
+		Where("id = ? AND password_hash = ? AND status = ?", id, oldPasswordHash, StatusActive).
+		Update("password_hash", newPasswordHash)
+	return res.RowsAffected == 1, res.Error
+}
+
 // List 按端类型、关键字与状态分页查询账号，按 ID 倒序返回。
 func (r *Repo) List(ctx context.Context, filter ListFilter) ([]UserAccount, int64, error) {
 	query := r.db.WithContext(ctx).Model(&UserAccount{}).
