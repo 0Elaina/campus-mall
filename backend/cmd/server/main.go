@@ -16,6 +16,7 @@ import (
 	"github.com/0Elaina/campus-mall/backend/internal/database"
 	"github.com/0Elaina/campus-mall/backend/internal/module/account"
 	authmod "github.com/0Elaina/campus-mall/backend/internal/module/auth"
+	"github.com/0Elaina/campus-mall/backend/internal/module/cart"
 	"github.com/0Elaina/campus-mall/backend/internal/module/catalog"
 	"github.com/0Elaina/campus-mall/backend/internal/module/wallet"
 	pkgauth "github.com/0Elaina/campus-mall/backend/internal/pkg/auth"
@@ -98,6 +99,9 @@ func run(configPath string) error {
 	walletRepo := wallet.NewRepo(db)
 	walletSvc := wallet.NewService(db, walletRepo, accountRepo)
 
+	cartRepo := cart.NewRepo(db)
+	cartSvc := cart.NewService(db, cartRepo, accountRepo, productRepo)
+
 	engine := router.New(router.Deps{
 		Server:          cfg.Server,
 		DB:              db,
@@ -108,6 +112,7 @@ func run(configPath string) error {
 		CategoryHandler: catalog.NewCategoryHandler(categorySvc),
 		ProductHandler:  catalog.NewProductHandler(productSvc),
 		WalletHandler:   wallet.NewHandler(walletSvc),
+		CartHandler:     cart.NewHandler(cartSvc),
 	})
 	srv := &http.Server{
 		Addr:              cfg.Server.Addr,

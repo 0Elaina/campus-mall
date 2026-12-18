@@ -22,11 +22,13 @@ Campus Mall 是一个轻量级校园超市系统，通过与人民币 1:1 对应
 - [认证模块数据库设计](docs/03-database-design/01-auth.md)：`user_accounts` 与 `auth_sessions` 表结构、索引与 DDL
 - [商品目录模块数据库设计](docs/03-database-design/02-catalog.md)：`categories` 与 `products` 表结构、索引与 DDL
 - [钱包模块数据库设计](docs/03-database-design/03-wallet.md)：`wallets` 与 `wallet_transactions` 表结构、部分唯一索引与 DDL
+- [购物车模块数据库设计](docs/03-database-design/04-cart.md)：`cart_items` 表结构、唯一约束与 DDL
 - [全局业务码与统一响应](docs/04-api-design/00-error-codes.md)：统一响应结构与已落地的公共及模块业务码清单
 - [认证模块 API 设计](docs/04-api-design/01-auth-api.md)：C/B 端注册、登录、刷新、登出与当前账号查询接口契约
 - [账号模块 API 设计](docs/04-api-design/02-account-api.md)：个人资料、头像上传、改密及 B 端 C 端账号管控接口契约
 - [商品目录模块 API 设计](docs/04-api-design/03-catalog-api.md)：C 端货架浏览与 B 端分类/商品/封面/库存/批量上下架接口契约
 - [钱包模块 API 设计](docs/04-api-design/04-wallet-api.md)：C 端钱包/充值/流水与 B 端钱包审计/人工调账接口契约
+- [购物车模块 API 设计](docs/04-api-design/05-cart-api.md)：C 端购物车查询、加购、改量、批量勾选与移除接口契约
 - [工程与协作指南](docs/05-engineering-guide.md)：Git 分支/提交/合入规范、`.gitignore` 分层职责与 Swagger 书写约定
 
 ## 长期约定

@@ -8,6 +8,7 @@ import (
 	"github.com/0Elaina/campus-mall/backend/internal/middleware"
 	"github.com/0Elaina/campus-mall/backend/internal/module/account"
 	authmod "github.com/0Elaina/campus-mall/backend/internal/module/auth"
+	"github.com/0Elaina/campus-mall/backend/internal/module/cart"
 	"github.com/0Elaina/campus-mall/backend/internal/module/catalog"
 	"github.com/0Elaina/campus-mall/backend/internal/module/wallet"
 	"github.com/0Elaina/campus-mall/backend/internal/pkg/apicode"
@@ -28,6 +29,7 @@ type Deps struct {
 	CategoryHandler *catalog.CategoryHandler
 	ProductHandler  *catalog.ProductHandler
 	WalletHandler   *wallet.Handler
+	CartHandler     *cart.Handler
 }
 
 type healthStatus struct {
@@ -111,6 +113,19 @@ func New(deps Deps) *gin.Engine {
 		walletGroup.GET("", deps.WalletHandler.GetMyWallet)
 		walletGroup.POST("/recharges", deps.WalletHandler.Recharge)
 		walletGroup.GET("/transactions", deps.WalletHandler.ListMyTransactions)
+	}
+	if deps.CartHandler != nil {
+		cartGroup := v1.Group(
+			"/cart",
+			middleware.Auth(deps.Tokens),
+			middleware.RequireAccountType(pkgauth.AccountTypeUser),
+		)
+		cartGroup.GET("", deps.CartHandler.GetCart)
+		cartGroup.DELETE("", deps.CartHandler.Clear)
+		cartGroup.POST("/items", deps.CartHandler.AddItem)
+		cartGroup.PUT("/items/:product_id", deps.CartHandler.UpdateQuantity)
+		cartGroup.PATCH("/items/selected", deps.CartHandler.UpdateSelected)
+		cartGroup.POST("/items/remove", deps.CartHandler.RemoveItems)
 	}
 
 	// 仅在路由层隔离 B 端管理入口。
