@@ -87,13 +87,15 @@ func run(configPath string) error {
 	if err := authSvc.EnsureSeedAccount(context.Background(), cfg.Seed, auth.AccountTypeAdmin, auth.RoleAdmin); err != nil {
 		return fmt.Errorf("引导初始账号失败: %w", err)
 	}
+	accountSvc := service.NewAccountService(db, accountRepo, sessionRepo, store)
 
 	engine := router.New(router.Deps{
-		Server:      cfg.Server,
-		DB:          db,
-		Store:       store,
-		Tokens:      tokens,
-		AuthHandler: handler.NewAuthHandler(authSvc),
+		Server:         cfg.Server,
+		DB:             db,
+		Store:          store,
+		Tokens:         tokens,
+		AuthHandler:    handler.NewAuthHandler(authSvc),
+		AccountHandler: handler.NewAccountHandler(accountSvc),
 	})
 	srv := &http.Server{
 		Addr:              cfg.Server.Addr,

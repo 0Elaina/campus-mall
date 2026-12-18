@@ -16,11 +16,12 @@ import (
 
 // Deps 聚合路由装配所需的基础设施与处理器依赖，后续业务模块按需扩展。
 type Deps struct {
-	Server      config.ServerConfig
-	DB          *gorm.DB
-	Store       *filestore.LocalStore
-	Tokens      *auth.TokenManager
-	AuthHandler *handler.AuthHandler
+	Server         config.ServerConfig
+	DB             *gorm.DB
+	Store          *filestore.LocalStore
+	Tokens         *auth.TokenManager
+	AuthHandler    *handler.AuthHandler
+	AccountHandler *handler.AccountHandler
 }
 
 type healthStatus struct {
@@ -79,6 +80,23 @@ func New(deps Deps) *gin.Engine {
 
 		// 仅在路由层区分 B 端登录路径，底层逻辑完全复用。
 		v1.POST("/admin/auth/login", deps.AuthHandler.Login(auth.AccountTypeAdmin))
+	}
+
+	if deps.AccountHandler != nil {
+		accountGroup := v1.Group("/account", middleware.Auth(deps.Tokens))
+		accountGroup.PATCH("/profile", deps.AccountHandler.UpdateProfile)
+		accountGroup.POST("/avatar", deps.AccountHandler.UpdateAvatar)
+		accountGroup.PUT("/password", deps.AccountHandler.ChangePassword)
+
+		// 仅在路由层隔离 B 端账号管控入口，限定仅操作 C 端账号。
+		managedAccounts := v1.Group(
+			"/admin/accounts",
+			middleware.Auth(deps.Tokens),
+			middleware.RequireAccountType(auth.AccountTypeAdmin),
+		)
+		managedAccounts.GET("", deps.AccountHandler.ListAccounts(auth.AccountTypeUser))
+		managedAccounts.PATCH("/status", deps.AccountHandler.BatchUpdateStatus(auth.AccountTypeUser))
+		managedAccounts.PUT("/:id/password", deps.AccountHandler.ResetPassword(auth.AccountTypeUser))
 	}
 
 	return r
