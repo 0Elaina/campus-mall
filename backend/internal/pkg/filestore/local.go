@@ -23,7 +23,7 @@ import (
 const (
 	defaultDir       = "uploads"
 	defaultURLPrefix = "/uploads"
-	defaultMaxSizeMB = 5
+	defaultMaxSizeMB = 10
 	bytesPerMB       = 1 << 20
 	maxCategoryLen   = 32
 )
