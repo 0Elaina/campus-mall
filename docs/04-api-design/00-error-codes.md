@@ -41,3 +41,11 @@
 | 401 | `INVALID_REFRESH_TOKEN` | 刷新令牌无效或已失效 | Refresh Token 无效、过期、已吊销或已轮换 |
 | 403 | `ACCOUNT_DISABLED` | 账号已被禁用 | 账号状态为 `DISABLED` |
 | 409 | `USERNAME_ALREADY_EXISTS` | 用户名已存在 | 注册时用户名重复 |
+
+## 账号模块业务码
+
+| HTTP 状态码 | 业务码 (`code`) | 默认文案 (`message`) | 说明 |
+| --- | --- | --- | --- |
+| 400 | `INVALID_OLD_PASSWORD` | 原密码错误 | 自助修改密码时原密码校验不通过 |
+| 400 | `PASSWORD_UNCHANGED` | 新密码不能与原密码相同 | 自助修改密码时新旧密码一致 |
+| 404 | `ACCOUNT_NOT_FOUND` | 账号不存在 | 目标账号不存在或不属于可操作的 C 端账号 |
