@@ -11,7 +11,7 @@ type SaveRequest struct {
 	Phone         string `json:"phone" binding:"required"`
 	Building      string `json:"building" binding:"required"`
 	Room          string `json:"room" binding:"required"`
-	IsDefault     bool   `json:"is_default"`
+	IsDefault     *bool  `json:"is_default"`
 }
 
 // VO 收货地址响应视图，id 与 account_id 显式转为 string。

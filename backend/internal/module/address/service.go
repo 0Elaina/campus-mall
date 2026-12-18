@@ -30,7 +30,7 @@ type SaveInput struct {
 	Phone         string
 	Building      string
 	Room          string
-	IsDefault     bool
+	IsDefault     *bool
 }
 
 // Service 封装 C 端校园收货地址簿管理与订单地址读取能力。
@@ -97,7 +97,7 @@ func (s *Service) Create(ctx context.Context, accountID int64, in SaveInput) (*A
 			return bizerr.New(ADDRESS_LIMIT_EXCEEDED)
 		}
 
-		isDefault := clean.IsDefault || count == 0
+		isDefault := (clean.IsDefault != nil && *clean.IsDefault) || count == 0
 		if isDefault && count > 0 {
 			if err := txRepo.ClearDefault(ctx, accountID); err != nil {
 				return fmt.Errorf("重置默认地址失败: %w", err)
@@ -147,19 +147,22 @@ func (s *Service) Update(ctx context.Context, accountID, id int64, in SaveInput)
 		}
 
 		var promoteOther *Address
-		switch {
-		case clean.IsDefault && !addr.IsDefault:
-			if err := txRepo.ClearDefault(ctx, accountID); err != nil {
-				return fmt.Errorf("重置默认地址失败: %w", err)
-			}
-			addr.IsDefault = true
-		case !clean.IsDefault && addr.IsDefault:
-			other, err := txRepo.FindLatestOther(ctx, accountID, addr.ID)
-			if err == nil {
-				addr.IsDefault = false
-				promoteOther = other
-			} else if !errors.Is(err, gorm.ErrRecordNotFound) {
-				return fmt.Errorf("查询顺延默认地址失败: %w", err)
+		if clean.IsDefault != nil {
+			wantDefault := *clean.IsDefault
+			switch {
+			case wantDefault && !addr.IsDefault:
+				if err := txRepo.ClearDefault(ctx, accountID); err != nil {
+					return fmt.Errorf("重置默认地址失败: %w", err)
+				}
+				addr.IsDefault = true
+			case !wantDefault && addr.IsDefault:
+				other, err := txRepo.FindLatestOther(ctx, accountID, addr.ID)
+				if err == nil {
+					addr.IsDefault = false
+					promoteOther = other
+				} else if !errors.Is(err, gorm.ErrRecordNotFound) {
+					return fmt.Errorf("查询顺延默认地址失败: %w", err)
+				}
 			}
 		}
 

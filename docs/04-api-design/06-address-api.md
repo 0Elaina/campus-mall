@@ -104,7 +104,7 @@
 | phone | string | body | ✅ | 11 位中国大陆手机号 |
 | building | string | body | ✅ | 宿舍楼栋/区域，1~64 字符 |
 | room | string | body | ✅ | 宿舍门牌号，1~32 字符 |
-| is_default | bool | body | ❌ | 是否设为默认地址 |
+| is_default | bool | body | ❌ | 是否设为默认地址（省略则保持原状态；显式传 `false` 取消默认并按规则顺延） |
 
 **响应示例**
 
