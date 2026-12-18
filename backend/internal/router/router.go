@@ -8,6 +8,7 @@ import (
 	"github.com/0Elaina/campus-mall/backend/internal/middleware"
 	"github.com/0Elaina/campus-mall/backend/internal/module/account"
 	authmod "github.com/0Elaina/campus-mall/backend/internal/module/auth"
+	"github.com/0Elaina/campus-mall/backend/internal/module/catalog"
 	"github.com/0Elaina/campus-mall/backend/internal/pkg/apicode"
 	"github.com/0Elaina/campus-mall/backend/internal/pkg/apiresponse"
 	pkgauth "github.com/0Elaina/campus-mall/backend/internal/pkg/auth"
@@ -17,12 +18,14 @@ import (
 
 // Deps 聚合路由装配所需的基础设施与各业务模块处理器依赖。
 type Deps struct {
-	Server         config.ServerConfig
-	DB             *gorm.DB
-	Store          *filestore.LocalStore
-	Tokens         *pkgauth.TokenManager
-	AuthHandler    *authmod.Handler
-	AccountHandler *account.Handler
+	Server          config.ServerConfig
+	DB              *gorm.DB
+	Store           *filestore.LocalStore
+	Tokens          *pkgauth.TokenManager
+	AuthHandler     *authmod.Handler
+	AccountHandler  *account.Handler
+	CategoryHandler *catalog.CategoryHandler
+	ProductHandler  *catalog.ProductHandler
 }
 
 type healthStatus struct {
@@ -88,16 +91,44 @@ func New(deps Deps) *gin.Engine {
 		accountGroup.PATCH("/profile", deps.AccountHandler.UpdateProfile)
 		accountGroup.POST("/avatar", deps.AccountHandler.UpdateAvatar)
 		accountGroup.PUT("/password", deps.AccountHandler.ChangePassword)
+	}
 
-		// 仅在路由层隔离 B 端账号管控入口，限定仅操作 C 端账号。
-		managedAccounts := v1.Group(
-			"/admin/accounts",
-			middleware.Auth(deps.Tokens),
-			middleware.RequireAccountType(pkgauth.AccountTypeAdmin),
-		)
+	if deps.CategoryHandler != nil {
+		v1.GET("/categories", deps.CategoryHandler.List(true))
+	}
+	if deps.ProductHandler != nil {
+		v1.GET("/products", deps.ProductHandler.List(true))
+		v1.GET("/products/:id", deps.ProductHandler.Detail(true))
+	}
+
+	// 仅在路由层隔离 B 端管理入口。
+	managedGroup := v1.Group(
+		"/admin",
+		middleware.Auth(deps.Tokens),
+		middleware.RequireAccountType(pkgauth.AccountTypeAdmin),
+	)
+	if deps.AccountHandler != nil {
+		managedAccounts := managedGroup.Group("/accounts")
 		managedAccounts.GET("", deps.AccountHandler.List(pkgauth.AccountTypeUser))
 		managedAccounts.PATCH("/status", deps.AccountHandler.BatchUpdateStatus(pkgauth.AccountTypeUser))
 		managedAccounts.PUT("/:id/password", deps.AccountHandler.ResetPassword(pkgauth.AccountTypeUser))
+	}
+	if deps.CategoryHandler != nil {
+		managedCategories := managedGroup.Group("/categories")
+		managedCategories.GET("", deps.CategoryHandler.List(false))
+		managedCategories.POST("", deps.CategoryHandler.Create)
+		managedCategories.PUT("/:id", deps.CategoryHandler.Update)
+		managedCategories.DELETE("/:id", deps.CategoryHandler.Delete)
+	}
+	if deps.ProductHandler != nil {
+		managedProducts := managedGroup.Group("/products")
+		managedProducts.GET("", deps.ProductHandler.List(false))
+		managedProducts.GET("/:id", deps.ProductHandler.Detail(false))
+		managedProducts.POST("", deps.ProductHandler.Create)
+		managedProducts.PUT("/:id", deps.ProductHandler.Update)
+		managedProducts.POST("/:id/cover", deps.ProductHandler.UpdateCover)
+		managedProducts.PATCH("/status", deps.ProductHandler.BatchUpdateStatus)
+		managedProducts.PATCH("/:id/stock", deps.ProductHandler.AdjustStock)
 	}
 
 	return r
