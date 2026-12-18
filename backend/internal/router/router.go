@@ -7,6 +7,7 @@ import (
 	"github.com/0Elaina/campus-mall/backend/internal/config"
 	"github.com/0Elaina/campus-mall/backend/internal/middleware"
 	"github.com/0Elaina/campus-mall/backend/internal/module/account"
+	"github.com/0Elaina/campus-mall/backend/internal/module/address"
 	authmod "github.com/0Elaina/campus-mall/backend/internal/module/auth"
 	"github.com/0Elaina/campus-mall/backend/internal/module/cart"
 	"github.com/0Elaina/campus-mall/backend/internal/module/catalog"
@@ -30,6 +31,7 @@ type Deps struct {
 	ProductHandler  *catalog.ProductHandler
 	WalletHandler   *wallet.Handler
 	CartHandler     *cart.Handler
+	AddressHandler  *address.Handler
 }
 
 type healthStatus struct {
@@ -126,6 +128,18 @@ func New(deps Deps) *gin.Engine {
 		cartGroup.PUT("/items/:product_id", deps.CartHandler.UpdateQuantity)
 		cartGroup.PATCH("/items/selected", deps.CartHandler.UpdateSelected)
 		cartGroup.POST("/items/remove", deps.CartHandler.RemoveItems)
+	}
+	if deps.AddressHandler != nil {
+		addressGroup := v1.Group(
+			"/addresses",
+			middleware.Auth(deps.Tokens),
+			middleware.RequireAccountType(pkgauth.AccountTypeUser),
+		)
+		addressGroup.GET("", deps.AddressHandler.List)
+		addressGroup.POST("", deps.AddressHandler.Create)
+		addressGroup.PUT("/:id", deps.AddressHandler.Update)
+		addressGroup.PATCH("/:id/default", deps.AddressHandler.SetDefault)
+		addressGroup.DELETE("/:id", deps.AddressHandler.Delete)
 	}
 
 	// 仅在路由层隔离 B 端管理入口。
