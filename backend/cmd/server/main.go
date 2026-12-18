@@ -83,7 +83,7 @@ func run(configPath string) error {
 
 	accountRepo := repo.NewAccountRepo(db)
 	sessionRepo := repo.NewSessionRepo(db)
-	authSvc := service.NewAuthService(accountRepo, sessionRepo, tokens)
+	authSvc := service.NewAuthService(db, accountRepo, sessionRepo, tokens)
 	if err := authSvc.EnsureSeedAccount(context.Background(), cfg.Seed, auth.AccountTypeAdmin, auth.RoleAdmin); err != nil {
 		return fmt.Errorf("引导初始账号失败: %w", err)
 	}

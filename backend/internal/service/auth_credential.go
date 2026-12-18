@@ -70,7 +70,7 @@ func (s *AuthService) EnsureSeedAccount(ctx context.Context, cfg config.SeedConf
 	}
 	if err := s.accounts.Create(ctx, account); err != nil {
 		if errors.Is(err, gorm.ErrDuplicatedKey) {
-			return nil
+			return fmt.Errorf("初始账号用户名 %q 已被占用, 请修改 seed.username 后重试", account.Username)
 		}
 		return fmt.Errorf("创建初始账号失败: %w", err)
 	}

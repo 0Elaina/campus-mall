@@ -18,6 +18,11 @@ func NewAccountRepo(db *gorm.DB) *AccountRepo {
 	return &AccountRepo{db: db}
 }
 
+// WithTx 返回绑定指定事务连接的仓储副本。
+func (r *AccountRepo) WithTx(tx *gorm.DB) *AccountRepo {
+	return &AccountRepo{db: tx}
+}
+
 func (r *AccountRepo) Create(ctx context.Context, account *model.UserAccount) error {
 	return r.db.WithContext(ctx).Create(account).Error
 }

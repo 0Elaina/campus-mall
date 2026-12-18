@@ -52,13 +52,15 @@ type AuthResult struct {
 
 // AuthService 封装账号注册、登录、会话刷新、登出与清理逻辑。
 type AuthService struct {
+	db       *gorm.DB
 	accounts *repo.AccountRepo
 	sessions *repo.SessionRepo
 	tokens   *auth.TokenManager
 }
 
-func NewAuthService(accounts *repo.AccountRepo, sessions *repo.SessionRepo, tokens *auth.TokenManager) *AuthService {
+func NewAuthService(db *gorm.DB, accounts *repo.AccountRepo, sessions *repo.SessionRepo, tokens *auth.TokenManager) *AuthService {
 	return &AuthService{
+		db:       db,
 		accounts: accounts,
 		sessions: sessions,
 		tokens:   tokens,
@@ -97,14 +99,27 @@ func (s *AuthService) Register(ctx context.Context, in RegisterInput) (*AuthResu
 		Role:         auth.RoleUser,
 		Status:       model.AccountStatusActive,
 	}
-	if err := s.accounts.Create(ctx, account); err != nil {
-		if errors.Is(err, gorm.ErrDuplicatedKey) {
-			return nil, bizerr.New(USERNAME_ALREADY_EXISTS)
-		}
-		return nil, fmt.Errorf("创建账号失败: %w", err)
-	}
 
-	return s.issueSession(ctx, account)
+	var result *AuthResult
+	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := s.accounts.WithTx(tx).Create(ctx, account); err != nil {
+			if errors.Is(err, gorm.ErrDuplicatedKey) {
+				return bizerr.New(USERNAME_ALREADY_EXISTS)
+			}
+			return fmt.Errorf("创建账号失败: %w", err)
+		}
+
+		issued, err := s.issueSession(ctx, s.sessions.WithTx(tx), account)
+		if err != nil {
+			return err
+		}
+		result = issued
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return result, nil
 }
 
 // Login 校验账号密码与目标端类型，成功后创建独立会话并签发双令牌。
@@ -125,7 +140,7 @@ func (s *AuthService) Login(ctx context.Context, in LoginInput) (*AuthResult, er
 		return nil, bizerr.New(ACCOUNT_DISABLED)
 	}
 
-	return s.issueSession(ctx, account)
+	return s.issueSession(ctx, s.sessions, account)
 }
 
 // Refresh 校验刷新令牌并在数据库原地原子轮换 jti，签发新的双令牌。
@@ -219,7 +234,7 @@ func (s *AuthService) CleanupSessions(ctx context.Context) error {
 	return nil
 }
 
-func (s *AuthService) issueSession(ctx context.Context, account *model.UserAccount) (*AuthResult, error) {
+func (s *AuthService) issueSession(ctx context.Context, sessions *repo.SessionRepo, account *model.UserAccount) (*AuthResult, error) {
 	accessToken, accessExpiresAt, err := s.tokens.GenerateAccessToken(auth.Principal{
 		UserID:      account.ID,
 		AccountType: account.AccountType,
@@ -239,7 +254,7 @@ func (s *AuthService) issueSession(ctx context.Context, account *model.UserAccou
 		RefreshTokenID: tokenID,
 		ExpiresAt:      refreshExpiresAt,
 	}
-	if err := s.sessions.Create(ctx, session); err != nil {
+	if err := sessions.Create(ctx, session); err != nil {
 		return nil, fmt.Errorf("创建会话失败: %w", err)
 	}
 

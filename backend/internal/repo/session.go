@@ -18,6 +18,11 @@ func NewSessionRepo(db *gorm.DB) *SessionRepo {
 	return &SessionRepo{db: db}
 }
 
+// WithTx 返回绑定指定事务连接的仓储副本。
+func (r *SessionRepo) WithTx(tx *gorm.DB) *SessionRepo {
+	return &SessionRepo{db: tx}
+}
+
 func (r *SessionRepo) Create(ctx context.Context, session *model.AuthSession) error {
 	return r.db.WithContext(ctx).Create(session).Error
 }
