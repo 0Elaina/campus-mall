@@ -2,7 +2,7 @@
 
 ## POST /api/v1/orders
 
-C 端创建待支付订单（支持购物车勾选结算与立即直购），同事务预扣库存并按需清理已购购物车条目；强制 `Idempotency-Key` 防重。
+C 端创建待支付订单（`CART` 模式仅结算已勾选且可购条目并保留失效品，同事务预扣库存并清理已购条目）；强制 `Idempotency-Key` 防重。
 
 **请求参数**
 
@@ -193,7 +193,7 @@ C 端查看当前登录用户的单笔订单详情。
 
 ## POST /api/v1/orders/:order_no/pay
 
-C 端使用 1:1 模拟代币钱包支付待支付订单，同事务扣款、流转 `PAID` 并累加商品销量；强制 `Idempotency-Key` 支持同键重试回放。
+C 端使用 1:1 模拟代币支付待支付订单，同事务扣款、流转 `PAID` 并累加商品销量；强制 `Idempotency-Key` 支持同键重试回放（含零元订单及后续流转状态）。
 
 **请求参数**
 
@@ -248,6 +248,7 @@ C 端使用 1:1 模拟代币钱包支付待支付订单，同事务扣款、流�
 | 409 | `ORDER_PAY_EXPIRED` |
 | 409 | `INSUFFICIENT_BALANCE` |
 | 409 | `IDEMPOTENCY_CONFLICT` |
+| 409 | `ORDER_IDEMPOTENCY_CONFLICT` |
 | 500 | `INTERNAL_ERROR` |
 
 ## POST /api/v1/orders/:order_no/cancel

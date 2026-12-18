@@ -23,6 +23,7 @@
 | remark | TEXT | NOT NULL DEFAULT '' | 买家备注，最多 120 字符 |
 | idempotency_key | TEXT | NOT NULL DEFAULT '' | 下单请求幂等键 |
 | request_hash | TEXT | NOT NULL DEFAULT '' | 下单参数 SHA-256 摘要，用于识别同键异参冲突 |
+| pay_idempotency_key | TEXT | NOT NULL DEFAULT '' | 支付成功时记录的请求幂等键，用于零元订单及后续流转状态重试回放 |
 | pay_expires_at | DATETIME | NOT NULL | 支付截止时间（UTC） |
 | paid_at | DATETIME | NULL | 支付成功时间（UTC） |
 | auto_complete_at | DATETIME | NULL | 自动完成时间阈值（UTC） |
@@ -39,6 +40,7 @@
 | --- | --- | --- | --- |
 | sqlite_autoindex_orders_1 | 唯一 | order_no | 按订单号精确查询、支付、确认、取消及与钱包流水 `biz_no` 关联 |
 | uk_orders_idempotency | 唯一部分 | account_id, idempotency_key | 下单接口按 `(account_id, idempotency_key)` 幂等防重与结果回放（仅 `idempotency_key <> ''`） |
+| uk_orders_pay_idempotency | 唯一部分 | account_id, pay_idempotency_key | 防止同账号使用同一支付幂等键跨单重复支付（含零元订单，仅 `pay_idempotency_key <> ''`） |
 | idx_orders_account_id | 普通 | account_id, id DESC | C 端分页查询个人历史订单 |
 | idx_orders_status_id | 普通 | status, id DESC | B 端按状态分页筛选全平台订单 |
 | idx_orders_status_pay_expires | 普通 | status, pay_expires_at | 后台定时任务扫描待支付且超时的订单 |
@@ -70,6 +72,7 @@ CREATE TABLE orders (
     remark TEXT NOT NULL DEFAULT '',
     idempotency_key TEXT NOT NULL DEFAULT '',
     request_hash TEXT NOT NULL DEFAULT '',
+    pay_idempotency_key TEXT NOT NULL DEFAULT '',
     pay_expires_at DATETIME NOT NULL,
     paid_at DATETIME,
     auto_complete_at DATETIME,
@@ -83,6 +86,7 @@ CREATE TABLE orders (
 );
 
 CREATE UNIQUE INDEX uk_orders_idempotency ON orders (account_id, idempotency_key) WHERE idempotency_key <> '';
+CREATE UNIQUE INDEX uk_orders_pay_idempotency ON orders (account_id, pay_idempotency_key) WHERE pay_idempotency_key <> '';
 CREATE INDEX idx_orders_account_id ON orders (account_id, id DESC);
 CREATE INDEX idx_orders_status_id ON orders (status, id DESC);
 CREATE INDEX idx_orders_status_pay_expires ON orders (status, pay_expires_at);
@@ -112,6 +116,7 @@ CREATE INDEX idx_orders_status_auto_complete ON orders (status, auto_complete_at
 | 索引名 | 类型 | 字段 | 理由（必须说明具体查询场景） |
 | --- | --- | --- | --- |
 | idx_order_items_order_id | 普通 | order_id, id ASC | 订单详情与订单分页列表批量回查关联商品明细 |
+| idx_order_items_cover_path | 普通部分 | cover_path | 商品更换封面清理旧文件前判断历史订单快照引用（仅 `cover_path <> ''`） |
 
 **关系**
 
@@ -138,4 +143,5 @@ CREATE TABLE order_items (
 );
 
 CREATE INDEX idx_order_items_order_id ON order_items (order_id, id ASC);
+CREATE INDEX idx_order_items_cover_path ON order_items (cover_path) WHERE cover_path <> '';
 ```
