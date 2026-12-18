@@ -1,0 +1,45 @@
+package auth
+
+import (
+	"github.com/0Elaina/campus-mall/backend/internal/module/account"
+	"github.com/0Elaina/campus-mall/backend/internal/pkg/timex"
+)
+
+type RegisterRequest struct {
+	Username string `json:"username" binding:"required"`
+	Password string `json:"password" binding:"required"`
+	Nickname string `json:"nickname"`
+}
+
+type LoginRequest struct {
+	Username string `json:"username" binding:"required"`
+	Password string `json:"password" binding:"required"`
+}
+
+type RefreshRequest struct {
+	RefreshToken string `json:"refresh_token" binding:"required"`
+}
+
+type LogoutRequest struct {
+	RefreshToken string `json:"refresh_token" binding:"required"`
+}
+
+// ResultVO 认证成功响应视图，包含双令牌与当前账号信息。
+type ResultVO struct {
+	AccessToken      string     `json:"access_token"`
+	AccessExpiresAt  string     `json:"access_expires_at"`
+	RefreshToken     string     `json:"refresh_token"`
+	RefreshExpiresAt string     `json:"refresh_expires_at"`
+	Account          account.VO `json:"account"`
+}
+
+// ResultVOOf 将认证结果转换为对外响应 VO。
+func ResultVOOf(r *Result) ResultVO {
+	return ResultVO{
+		AccessToken:      r.Tokens.AccessToken,
+		AccessExpiresAt:  timex.FormatRFC3339(r.Tokens.AccessExpiresAt),
+		RefreshToken:     r.Tokens.RefreshToken,
+		RefreshExpiresAt: timex.FormatRFC3339(r.Tokens.RefreshExpiresAt),
+		Account:          account.VOOf(r.Account),
+	}
+}

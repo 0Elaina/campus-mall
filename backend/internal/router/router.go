@@ -5,29 +5,31 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/0Elaina/campus-mall/backend/internal/config"
-	"github.com/0Elaina/campus-mall/backend/internal/handler"
 	"github.com/0Elaina/campus-mall/backend/internal/middleware"
+	"github.com/0Elaina/campus-mall/backend/internal/module/account"
+	authmod "github.com/0Elaina/campus-mall/backend/internal/module/auth"
 	"github.com/0Elaina/campus-mall/backend/internal/pkg/apicode"
 	"github.com/0Elaina/campus-mall/backend/internal/pkg/apiresponse"
-	"github.com/0Elaina/campus-mall/backend/internal/pkg/auth"
+	pkgauth "github.com/0Elaina/campus-mall/backend/internal/pkg/auth"
 	"github.com/0Elaina/campus-mall/backend/internal/pkg/bizerr"
 	"github.com/0Elaina/campus-mall/backend/internal/pkg/filestore"
 )
 
-// Deps 聚合路由装配所需的基础设施与处理器依赖，后续业务模块按需扩展。
+// Deps 聚合路由装配所需的基础设施与各业务模块处理器依赖。
 type Deps struct {
-	Server      config.ServerConfig
-	DB          *gorm.DB
-	Store       *filestore.LocalStore
-	Tokens      *auth.TokenManager
-	AuthHandler *handler.AuthHandler
+	Server         config.ServerConfig
+	DB             *gorm.DB
+	Store          *filestore.LocalStore
+	Tokens         *pkgauth.TokenManager
+	AuthHandler    *authmod.Handler
+	AccountHandler *account.Handler
 }
 
 type healthStatus struct {
 	Status string `json:"status"`
 }
 
-// New 初始化 Gin 引擎、全局中间件与基础路由。
+// New 初始化 Gin 引擎、全局中间件与各业务模块路由。
 func New(deps Deps) *gin.Engine {
 	if deps.Server.Mode != "" {
 		gin.SetMode(deps.Server.Mode)
@@ -72,13 +74,30 @@ func New(deps Deps) *gin.Engine {
 	if deps.AuthHandler != nil {
 		authGroup := v1.Group("/auth")
 		authGroup.POST("/register", deps.AuthHandler.Register)
-		authGroup.POST("/login", deps.AuthHandler.Login(auth.AccountTypeUser))
+		authGroup.POST("/login", deps.AuthHandler.Login(pkgauth.AccountTypeUser))
 		authGroup.POST("/refresh", deps.AuthHandler.Refresh)
 		authGroup.POST("/logout", deps.AuthHandler.Logout)
 		authGroup.GET("/me", middleware.Auth(deps.Tokens), deps.AuthHandler.Me)
 
 		// 仅在路由层区分 B 端登录路径，底层逻辑完全复用。
-		v1.POST("/admin/auth/login", deps.AuthHandler.Login(auth.AccountTypeAdmin))
+		v1.POST("/admin/auth/login", deps.AuthHandler.Login(pkgauth.AccountTypeAdmin))
+	}
+
+	if deps.AccountHandler != nil {
+		accountGroup := v1.Group("/account", middleware.Auth(deps.Tokens))
+		accountGroup.PATCH("/profile", deps.AccountHandler.UpdateProfile)
+		accountGroup.POST("/avatar", deps.AccountHandler.UpdateAvatar)
+		accountGroup.PUT("/password", deps.AccountHandler.ChangePassword)
+
+		// 仅在路由层隔离 B 端账号管控入口，限定仅操作 C 端账号。
+		managedAccounts := v1.Group(
+			"/admin/accounts",
+			middleware.Auth(deps.Tokens),
+			middleware.RequireAccountType(pkgauth.AccountTypeAdmin),
+		)
+		managedAccounts.GET("", deps.AccountHandler.List(pkgauth.AccountTypeUser))
+		managedAccounts.PATCH("/status", deps.AccountHandler.BatchUpdateStatus(pkgauth.AccountTypeUser))
+		managedAccounts.PUT("/:id/password", deps.AccountHandler.ResetPassword(pkgauth.AccountTypeUser))
 	}
 
 	return r

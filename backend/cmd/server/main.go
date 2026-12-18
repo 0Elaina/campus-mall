@@ -14,14 +14,13 @@ import (
 
 	"github.com/0Elaina/campus-mall/backend/internal/config"
 	"github.com/0Elaina/campus-mall/backend/internal/database"
-	"github.com/0Elaina/campus-mall/backend/internal/handler"
-	"github.com/0Elaina/campus-mall/backend/internal/pkg/auth"
+	"github.com/0Elaina/campus-mall/backend/internal/module/account"
+	authmod "github.com/0Elaina/campus-mall/backend/internal/module/auth"
+	pkgauth "github.com/0Elaina/campus-mall/backend/internal/pkg/auth"
 	"github.com/0Elaina/campus-mall/backend/internal/pkg/filestore"
 	"github.com/0Elaina/campus-mall/backend/internal/pkg/logger"
 	"github.com/0Elaina/campus-mall/backend/internal/pkg/scheduler"
-	"github.com/0Elaina/campus-mall/backend/internal/repo"
 	"github.com/0Elaina/campus-mall/backend/internal/router"
-	"github.com/0Elaina/campus-mall/backend/internal/service"
 	"github.com/0Elaina/campus-mall/backend/migrations"
 )
 
@@ -76,24 +75,26 @@ func run(configPath string) error {
 		return fmt.Errorf("初始化文件存储失败: %w", err)
 	}
 
-	tokens, err := auth.NewTokenManager(cfg.Auth)
+	tokens, err := pkgauth.NewTokenManager(cfg.Auth)
 	if err != nil {
 		return fmt.Errorf("初始化令牌管理器失败: %w", err)
 	}
 
-	accountRepo := repo.NewAccountRepo(db)
-	sessionRepo := repo.NewSessionRepo(db)
-	authSvc := service.NewAuthService(db, accountRepo, sessionRepo, tokens)
-	if err := authSvc.EnsureSeedAccount(context.Background(), cfg.Seed, auth.AccountTypeAdmin, auth.RoleAdmin); err != nil {
+	accountRepo := account.NewRepo(db)
+	sessionRepo := authmod.NewSessionRepo(db)
+	authSvc := authmod.NewService(db, accountRepo, sessionRepo, tokens)
+	if err := authSvc.EnsureSeedAccount(context.Background(), cfg.Seed, pkgauth.AccountTypeAdmin, pkgauth.RoleAdmin); err != nil {
 		return fmt.Errorf("引导初始账号失败: %w", err)
 	}
+	accountSvc := account.NewService(db, accountRepo, sessionRepo, store)
 
 	engine := router.New(router.Deps{
-		Server:      cfg.Server,
-		DB:          db,
-		Store:       store,
-		Tokens:      tokens,
-		AuthHandler: handler.NewAuthHandler(authSvc),
+		Server:         cfg.Server,
+		DB:             db,
+		Store:          store,
+		Tokens:         tokens,
+		AuthHandler:    authmod.NewHandler(authSvc),
+		AccountHandler: account.NewHandler(accountSvc),
 	})
 	srv := &http.Server{
 		Addr:              cfg.Server.Addr,

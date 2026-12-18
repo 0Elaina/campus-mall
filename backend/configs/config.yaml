@@ -24,7 +24,7 @@ seed:
 upload:
   dir: "uploads"
   url_prefix: "/uploads"
-  max_size_mb: 5
+  max_size_mb: 10
 
 log:
   level: "info"

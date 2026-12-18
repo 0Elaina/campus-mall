@@ -1,4 +1,4 @@
-package service
+package auth
 
 import (
 	"context"
@@ -11,13 +11,12 @@ import (
 
 	"gorm.io/gorm"
 
-	"github.com/0Elaina/campus-mall/backend/internal/model"
+	"github.com/0Elaina/campus-mall/backend/internal/module/account"
 	"github.com/0Elaina/campus-mall/backend/internal/pkg/apicode"
-	"github.com/0Elaina/campus-mall/backend/internal/pkg/auth"
+	pkgauth "github.com/0Elaina/campus-mall/backend/internal/pkg/auth"
 	"github.com/0Elaina/campus-mall/backend/internal/pkg/bizerr"
 	"github.com/0Elaina/campus-mall/backend/internal/pkg/strx"
 	"github.com/0Elaina/campus-mall/backend/internal/pkg/timex"
-	"github.com/0Elaina/campus-mall/backend/internal/repo"
 )
 
 const revokedSessionRetention = 7 * 24 * time.Hour
@@ -33,7 +32,7 @@ type RegisterInput struct {
 type LoginInput struct {
 	Username            string
 	Password            string
-	ExpectedAccountType auth.AccountType
+	ExpectedAccountType pkgauth.AccountType
 }
 
 // TokenPair 双 JWT 令牌返回结构。
@@ -44,22 +43,22 @@ type TokenPair struct {
 	RefreshExpiresAt time.Time
 }
 
-// AuthResult 认证成功后的账号与令牌聚合结果。
-type AuthResult struct {
-	Account *model.UserAccount
+// Result 认证成功后的账号与令牌聚合结果。
+type Result struct {
+	Account *account.UserAccount
 	Tokens  TokenPair
 }
 
-// AuthService 封装账号注册、登录、会话刷新、登出与清理逻辑。
-type AuthService struct {
+// Service 封装账号注册、登录、会话刷新、登出与清理逻辑。
+type Service struct {
 	db       *gorm.DB
-	accounts *repo.AccountRepo
-	sessions *repo.SessionRepo
-	tokens   *auth.TokenManager
+	accounts *account.Repo
+	sessions *SessionRepo
+	tokens   *pkgauth.TokenManager
 }
 
-func NewAuthService(db *gorm.DB, accounts *repo.AccountRepo, sessions *repo.SessionRepo, tokens *auth.TokenManager) *AuthService {
-	return &AuthService{
+func NewService(db *gorm.DB, accounts *account.Repo, sessions *SessionRepo, tokens *pkgauth.TokenManager) *Service {
+	return &Service{
 		db:       db,
 		accounts: accounts,
 		sessions: sessions,
@@ -67,49 +66,49 @@ func NewAuthService(db *gorm.DB, accounts *repo.AccountRepo, sessions *repo.Sess
 	}
 }
 
-// Register 注册新的 C 端账号并签发初始双令牌。
-func (s *AuthService) Register(ctx context.Context, in RegisterInput) (*AuthResult, error) {
+// Register 注册新的 C 端账号并签发初始双令牌（建账号与建会话在同一事务内完成）。
+func (s *Service) Register(ctx context.Context, in RegisterInput) (*Result, error) {
 	username := strings.TrimSpace(in.Username)
-	if err := validateCredential("username", username, UsernameMinLen, UsernameMaxLen); err != nil {
+	if err := account.ValidateCredential("username", username, account.UsernameMinLen, account.UsernameMaxLen); err != nil {
 		return nil, err
 	}
-	if err := validateCredential("password", in.Password, PasswordMinLen, PasswordMaxLen); err != nil {
+	if err := account.ValidateCredential("password", in.Password, account.PasswordMinLen, account.PasswordMaxLen); err != nil {
 		return nil, err
 	}
 
 	nickname := strx.DefaultIfBlank(in.Nickname, username)
-	if utf8.RuneCountInString(nickname) > NicknameMaxLen {
+	if utf8.RuneCountInString(nickname) > account.NicknameMaxLen {
 		return nil, bizerr.NewWithErrors(apicode.VALIDATION_ERROR, bizerr.FieldError{
 			Field:   "nickname",
-			Message: fmt.Sprintf("不能超过 %d 个字符", NicknameMaxLen),
+			Message: fmt.Sprintf("不能超过 %d 个字符", account.NicknameMaxLen),
 		})
 	}
 
-	passwordHash, err := auth.HashPassword(in.Password)
+	passwordHash, err := pkgauth.HashPassword(in.Password)
 	if err != nil {
 		return nil, err
 	}
 
-	account := &model.UserAccount{
+	acc := &account.UserAccount{
 		Username:     username,
 		PasswordHash: passwordHash,
 		Nickname:     nickname,
 		AvatarPath:   "",
-		AccountType:  auth.AccountTypeUser,
-		Role:         auth.RoleUser,
-		Status:       model.AccountStatusActive,
+		AccountType:  pkgauth.AccountTypeUser,
+		Role:         pkgauth.RoleUser,
+		Status:       account.StatusActive,
 	}
 
-	var result *AuthResult
+	var result *Result
 	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := s.accounts.WithTx(tx).Create(ctx, account); err != nil {
+		if err := s.accounts.WithTx(tx).Create(ctx, acc); err != nil {
 			if errors.Is(err, gorm.ErrDuplicatedKey) {
 				return bizerr.New(USERNAME_ALREADY_EXISTS)
 			}
 			return fmt.Errorf("创建账号失败: %w", err)
 		}
 
-		issued, err := s.issueSession(ctx, s.sessions.WithTx(tx), account)
+		issued, err := s.issueSession(ctx, s.sessions.WithTx(tx), acc)
 		if err != nil {
 			return err
 		}
@@ -123,9 +122,9 @@ func (s *AuthService) Register(ctx context.Context, in RegisterInput) (*AuthResu
 }
 
 // Login 校验账号密码与目标端类型，成功后创建独立会话并签发双令牌。
-func (s *AuthService) Login(ctx context.Context, in LoginInput) (*AuthResult, error) {
+func (s *Service) Login(ctx context.Context, in LoginInput) (*Result, error) {
 	username := strings.TrimSpace(in.Username)
-	account, err := s.accounts.FindByUsername(ctx, username)
+	acc, err := s.accounts.FindByUsername(ctx, username)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, bizerr.New(INVALID_CREDENTIALS)
@@ -133,40 +132,67 @@ func (s *AuthService) Login(ctx context.Context, in LoginInput) (*AuthResult, er
 		return nil, fmt.Errorf("查询账号失败: %w", err)
 	}
 
-	if account.AccountType != in.ExpectedAccountType || !auth.VerifyPassword(account.PasswordHash, in.Password) {
+	if acc.AccountType != in.ExpectedAccountType || !pkgauth.VerifyPassword(acc.PasswordHash, in.Password) {
 		return nil, bizerr.New(INVALID_CREDENTIALS)
 	}
-	if !account.IsActive() {
-		return nil, bizerr.New(ACCOUNT_DISABLED)
+	if !acc.IsActive() {
+		return nil, bizerr.New(account.ACCOUNT_DISABLED)
 	}
 
-	return s.issueSession(ctx, s.sessions, account)
+	verifiedHash := acc.PasswordHash
+	var result *Result
+	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		latest, err := s.accounts.WithTx(tx).FindByID(ctx, acc.ID)
+		if err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return bizerr.New(INVALID_CREDENTIALS)
+			}
+			return fmt.Errorf("复查账号状态失败: %w", err)
+		}
+		if latest.AccountType != in.ExpectedAccountType || latest.PasswordHash != verifiedHash {
+			return bizerr.New(INVALID_CREDENTIALS)
+		}
+		if !latest.IsActive() {
+			return bizerr.New(account.ACCOUNT_DISABLED)
+		}
+
+		issued, err := s.issueSession(ctx, s.sessions.WithTx(tx), latest)
+		if err != nil {
+			return err
+		}
+		result = issued
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return result, nil
 }
 
 // Refresh 校验刷新令牌并在数据库原地原子轮换 jti，签发新的双令牌。
-func (s *AuthService) Refresh(ctx context.Context, refreshToken string) (*AuthResult, error) {
+func (s *Service) Refresh(ctx context.Context, refreshToken string) (*Result, error) {
 	info, err := s.tokens.ParseRefreshToken(refreshToken)
 	if err != nil {
 		return nil, bizerr.New(INVALID_REFRESH_TOKEN)
 	}
 
-	account, err := s.accounts.FindByID(ctx, info.UserID)
+	acc, err := s.accounts.FindByID(ctx, info.UserID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, bizerr.New(INVALID_REFRESH_TOKEN)
 		}
 		return nil, fmt.Errorf("查询账号失败: %w", err)
 	}
-	if !account.IsActive() {
-		return nil, bizerr.New(ACCOUNT_DISABLED)
+	if !acc.IsActive() {
+		return nil, bizerr.New(account.ACCOUNT_DISABLED)
 	}
 
-	newRefreshToken, newTokenID, newRefreshExpiresAt, err := s.tokens.GenerateRefreshToken(account.ID)
+	newRefreshToken, newTokenID, newRefreshExpiresAt, err := s.tokens.GenerateRefreshToken(acc.ID)
 	if err != nil {
 		return nil, err
 	}
 
-	rotated, err := s.sessions.Rotate(ctx, account.ID, info.TokenID, newTokenID, newRefreshExpiresAt, timex.NowUTC())
+	rotated, err := s.sessions.Rotate(ctx, acc.ID, info.TokenID, newTokenID, newRefreshExpiresAt, timex.NowUTC())
 	if err != nil {
 		return nil, fmt.Errorf("轮换会话失败: %w", err)
 	}
@@ -174,17 +200,17 @@ func (s *AuthService) Refresh(ctx context.Context, refreshToken string) (*AuthRe
 		return nil, bizerr.New(INVALID_REFRESH_TOKEN)
 	}
 
-	accessToken, accessExpiresAt, err := s.tokens.GenerateAccessToken(auth.Principal{
-		UserID:      account.ID,
-		AccountType: account.AccountType,
-		Role:        account.Role,
+	accessToken, accessExpiresAt, err := s.tokens.GenerateAccessToken(pkgauth.Principal{
+		UserID:      acc.ID,
+		AccountType: acc.AccountType,
+		Role:        acc.Role,
 	})
 	if err != nil {
 		return nil, err
 	}
 
-	return &AuthResult{
-		Account: account,
+	return &Result{
+		Account: acc,
 		Tokens: TokenPair{
 			AccessToken:      accessToken,
 			AccessExpiresAt:  accessExpiresAt,
@@ -195,7 +221,7 @@ func (s *AuthService) Refresh(ctx context.Context, refreshToken string) (*AuthRe
 }
 
 // Logout 吊销给定刷新令牌对应的会话。
-func (s *AuthService) Logout(ctx context.Context, refreshToken string) error {
+func (s *Service) Logout(ctx context.Context, refreshToken string) error {
 	info, err := s.tokens.ParseRefreshToken(refreshToken)
 	if err != nil {
 		return bizerr.New(INVALID_REFRESH_TOKEN)
@@ -207,22 +233,22 @@ func (s *AuthService) Logout(ctx context.Context, refreshToken string) error {
 }
 
 // CurrentAccount 根据认证主体 ID 读取当前账号最新信息并校验启用状态。
-func (s *AuthService) CurrentAccount(ctx context.Context, accountID int64) (*model.UserAccount, error) {
-	account, err := s.accounts.FindByID(ctx, accountID)
+func (s *Service) CurrentAccount(ctx context.Context, accountID int64) (*account.UserAccount, error) {
+	acc, err := s.accounts.FindByID(ctx, accountID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, bizerr.New(apicode.UNAUTHORIZED)
 		}
 		return nil, fmt.Errorf("查询当前账号失败: %w", err)
 	}
-	if !account.IsActive() {
-		return nil, bizerr.New(ACCOUNT_DISABLED)
+	if !acc.IsActive() {
+		return nil, bizerr.New(account.ACCOUNT_DISABLED)
 	}
-	return account, nil
+	return acc, nil
 }
 
 // CleanupSessions 清理已过期或吊销超过保留期的历史会话。
-func (s *AuthService) CleanupSessions(ctx context.Context) error {
+func (s *Service) CleanupSessions(ctx context.Context) error {
 	now := timex.NowUTC()
 	deleted, err := s.sessions.DeleteExpiredOrRevoked(ctx, now, now.Add(-revokedSessionRetention))
 	if err != nil {
@@ -234,23 +260,23 @@ func (s *AuthService) CleanupSessions(ctx context.Context) error {
 	return nil
 }
 
-func (s *AuthService) issueSession(ctx context.Context, sessions *repo.SessionRepo, account *model.UserAccount) (*AuthResult, error) {
-	accessToken, accessExpiresAt, err := s.tokens.GenerateAccessToken(auth.Principal{
-		UserID:      account.ID,
-		AccountType: account.AccountType,
-		Role:        account.Role,
+func (s *Service) issueSession(ctx context.Context, sessions *SessionRepo, acc *account.UserAccount) (*Result, error) {
+	accessToken, accessExpiresAt, err := s.tokens.GenerateAccessToken(pkgauth.Principal{
+		UserID:      acc.ID,
+		AccountType: acc.AccountType,
+		Role:        acc.Role,
 	})
 	if err != nil {
 		return nil, err
 	}
 
-	refreshToken, tokenID, refreshExpiresAt, err := s.tokens.GenerateRefreshToken(account.ID)
+	refreshToken, tokenID, refreshExpiresAt, err := s.tokens.GenerateRefreshToken(acc.ID)
 	if err != nil {
 		return nil, err
 	}
 
-	session := &model.AuthSession{
-		AccountID:      account.ID,
+	session := &Session{
+		AccountID:      acc.ID,
 		RefreshTokenID: tokenID,
 		ExpiresAt:      refreshExpiresAt,
 	}
@@ -258,8 +284,8 @@ func (s *AuthService) issueSession(ctx context.Context, sessions *repo.SessionRe
 		return nil, fmt.Errorf("创建会话失败: %w", err)
 	}
 
-	return &AuthResult{
-		Account: account,
+	return &Result{
+		Account: acc,
 		Tokens: TokenPair{
 			AccessToken:      accessToken,
 			AccessExpiresAt:  accessExpiresAt,

@@ -104,7 +104,7 @@ func setDefaults(v *viper.Viper) {
 
 	v.SetDefault("upload.dir", "uploads")
 	v.SetDefault("upload.url_prefix", "/uploads")
-	v.SetDefault("upload.max_size_mb", int64(5))
+	v.SetDefault("upload.max_size_mb", int64(10))
 
 	v.SetDefault("log.level", "info")
 	v.SetDefault("log.format", "text")

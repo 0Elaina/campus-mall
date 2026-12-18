@@ -1,9 +1,9 @@
-package model
+package auth
 
 import "time"
 
-// AuthSession 对应 auth_sessions 表，仅持久化刷新令牌的 jti 用于状态校验与吊销。
-type AuthSession struct {
+// Session 对应 auth_sessions 表，仅持久化刷新令牌的 jti 用于状态校验与吊销。
+type Session struct {
 	ID             int64      `gorm:"column:id;primaryKey;autoIncrement"`
 	AccountID      int64      `gorm:"column:account_id;not null"`
 	RefreshTokenID string     `gorm:"column:refresh_token_id;uniqueIndex;not null"`
@@ -13,6 +13,6 @@ type AuthSession struct {
 	UpdatedAt      time.Time  `gorm:"column:updated_at;not null"`
 }
 
-func (AuthSession) TableName() string {
+func (Session) TableName() string {
 	return "auth_sessions"
 }
