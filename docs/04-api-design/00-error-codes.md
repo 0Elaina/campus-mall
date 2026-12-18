@@ -59,3 +59,17 @@
 | 409 | `CATEGORY_IN_USE` | 分类下存在商品, 无法删除 | 删除分类时其下仍有关联商品 |
 | 404 | `PRODUCT_NOT_FOUND` | 商品不存在 | 目标商品不存在或对当前端不可见 |
 | 409 | `INSUFFICIENT_STOCK` | 商品库存不足 | 扣减库存后将小于 0 |
+
+## 钱包模块业务码
+
+| HTTP 状态码 | 业务码 (`code`) | 默认文案 (`message`) | 说明 |
+| --- | --- | --- | --- |
+| 400 | `IDEMPOTENCY_KEY_REQUIRED` | 缺少幂等键请求头 Idempotency-Key | 充值或调账请求未携带 `Idempotency-Key` |
+| 400 | `BALANCE_OVERFLOW` | 钱包余额超出上限 | 增加余额后超出 `int64` 存储上限 |
+| 404 | `WALLET_NOT_FOUND` | 钱包不存在 | 目标钱包不存在 |
+| 409 | `INSUFFICIENT_BALANCE` | 钱包余额不足 | 扣减余额时可用余额不足 |
+| 409 | `IDEMPOTENCY_CONFLICT` | 幂等键冲突, 请求参数与历史记录不一致 | 相同幂等键复用但提交了不同的业务参数 |
+| 409 | `DUPLICATE_BIZ_TX` | 该业务单据已存在对应账务流水 | 同一 `(biz_type, biz_no)` 重复发生不一致的资金操作 |
+| 404 | `ORIGINAL_TX_NOT_FOUND` | 未找到对应的原支付流水 | 订单退款时缺少对应的 `ORDER_PAY` 原支付流水 |
+| 409 | `REFUND_ACCOUNT_MISMATCH` | 退款账号与原支付账号不一致 | 退款目标账号与原支付账号不匹配 |
+| 409 | `REFUND_AMOUNT_EXCEEDED` | 退款金额超出原支付金额 | 退款金额大于原订单实际支付金额 |
