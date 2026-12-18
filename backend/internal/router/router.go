@@ -9,6 +9,7 @@ import (
 	"github.com/0Elaina/campus-mall/backend/internal/module/account"
 	authmod "github.com/0Elaina/campus-mall/backend/internal/module/auth"
 	"github.com/0Elaina/campus-mall/backend/internal/module/catalog"
+	"github.com/0Elaina/campus-mall/backend/internal/module/wallet"
 	"github.com/0Elaina/campus-mall/backend/internal/pkg/apicode"
 	"github.com/0Elaina/campus-mall/backend/internal/pkg/apiresponse"
 	pkgauth "github.com/0Elaina/campus-mall/backend/internal/pkg/auth"
@@ -26,6 +27,7 @@ type Deps struct {
 	AccountHandler  *account.Handler
 	CategoryHandler *catalog.CategoryHandler
 	ProductHandler  *catalog.ProductHandler
+	WalletHandler   *wallet.Handler
 }
 
 type healthStatus struct {
@@ -100,6 +102,16 @@ func New(deps Deps) *gin.Engine {
 		v1.GET("/products", deps.ProductHandler.List(true))
 		v1.GET("/products/:id", deps.ProductHandler.Detail(true))
 	}
+	if deps.WalletHandler != nil {
+		walletGroup := v1.Group(
+			"/wallet",
+			middleware.Auth(deps.Tokens),
+			middleware.RequireAccountType(pkgauth.AccountTypeUser),
+		)
+		walletGroup.GET("", deps.WalletHandler.GetMyWallet)
+		walletGroup.POST("/recharges", deps.WalletHandler.Recharge)
+		walletGroup.GET("/transactions", deps.WalletHandler.ListMyTransactions)
+	}
 
 	// 仅在路由层隔离 B 端管理入口。
 	managedGroup := v1.Group(
@@ -129,6 +141,12 @@ func New(deps Deps) *gin.Engine {
 		managedProducts.POST("/:id/cover", deps.ProductHandler.UpdateCover)
 		managedProducts.PATCH("/status", deps.ProductHandler.BatchUpdateStatus)
 		managedProducts.PATCH("/:id/stock", deps.ProductHandler.AdjustStock)
+	}
+	if deps.WalletHandler != nil {
+		managedWallets := managedGroup.Group("/wallets")
+		managedWallets.GET("/:account_id", deps.WalletHandler.GetAccountWallet)
+		managedWallets.POST("/:account_id/adjust", deps.WalletHandler.Adjust)
+		managedGroup.GET("/wallet-transactions", deps.WalletHandler.ListAllTransactions)
 	}
 
 	return r
