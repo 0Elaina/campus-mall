@@ -1,0 +1,31 @@
+# Campus Mall 上下文
+
+## 项目简介
+
+Campus Mall 是一个轻量级校园超市系统，通过与人民币 1:1 对应的模拟代币完成完整交易流程。项目采用单仓 Monorepo 组织，先落地后端与 Web 端（Web 技术栈待定），后续在同一仓库内扩展桌面端与移动端客户端。
+
+## 技术栈（已确认）
+
+- **后端**：Go + Gin + SQLite
+- **SQLite 驱动与连接**：纯 Go 驱动（`glebarez/sqlite` + `modernc.org/sqlite`）、WAL 模式、强制外键、`busy_timeout`、单一连接池（`SetMaxOpenConns(1)`）
+- **数据访问与迁移**：GORM + `goose` 显式版本化 SQL 迁移（不依赖 `AutoMigrate`）
+- **配置 / 日志 / 校验 / UUID**：Viper + `log/slog`（配 `lumberjack.v2` 滚动日志）+ Gin 内置 Validator + `google/uuid`（UUIDv7）
+- **API 文档**：`swaggo/swag`（克制书写必要注解）+ 落地后归档 `docs/04-api-design/`
+- **架构与基础设施**：经典三层（`handler → service → repo/model`）+ 手动依赖注入；零外部中间件依赖；本地磁盘文件存储
+- **前端与多端**：Web、桌面端、移动端技术栈后续确定
+
+## 文档索引
+
+- [项目概览与技术选型](docs/01-project-overview.md)：项目定位、单仓多端形态、后端技术栈、模拟代币底层约定与跨端 API 契约
+- [全局业务码与统一响应](docs/04-api-design/00-error-codes.md)：统一响应结构与已落地的公共业务码清单
+- [工程与协作指南](docs/05-engineering-guide.md)：Git 分支/提交/合入规范、`.gitignore` 分层职责与 Swagger 书写约定
+
+## 长期约定
+
+- **轻量克制**：选型 SQLite，明确为单机轻量、简单、完整可演示（不上公网）的小项目；不做读写分离，不引入 Redis/MQ、限流组件、第三方分页库或过度抽象。
+- **模拟代币底线**：金额以整数“分”（`int64` / `INTEGER`，`100` = ¥1.00 = 1.00 代币）存储与传输；资金变更单事务原子更新（条件扣减 + 不可变流水），扣款写接口使用幂等键防重。
+- **跨端鉴权与用户体系**：仅 C 端与 B 端两端（无 `superadmin`、不做三端）；`AccountType` 为 `USER` / `ADMIN`，`Role` 为所属端互斥单角色（初始 `USER` / `ADMIN`，保留同端扩展性）。双 Token（短效 JWT Access Token + 落库可吊销/轮换 Refresh Token，Access 过期返 `401 TOKEN_EXPIRED`），全端统一 `Authorization: Bearer`，密码哈希用 `bcrypt`。
+- **主键与响应 VO**：数据库主键采用 `int64` 自增整数；响应体 VO 中显式将 `id` 类字段转为 `string` 返回，可通过 `Of(实体)` 工厂方法转换。
+- **运行时文案**：对外提示、启动/配置报错、内部错误与 `slog` 日志消息统一使用中文与半角符号（`slog` 字段 key 保留英文标识符）。
+- **文档边界**：文档只记录长期稳定的已确认事实，不写文件树，不提前编写未落地的业务、表结构或接口文档。
+- **Git 与 Ignore**：`main` 轻量主干流 + 短期分支 + Conventional Commits 中文摘要 + Squash Merge；根目录 `.gitignore` 仅管公共项与 AI 规则文件（忽略 `AGENTS.md`），各子项目目录各自维护 `.gitignore`。

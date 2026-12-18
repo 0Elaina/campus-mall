@@ -1,0 +1,127 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"flag"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/0Elaina/campus-mall/backend/internal/config"
+	"github.com/0Elaina/campus-mall/backend/internal/database"
+	"github.com/0Elaina/campus-mall/backend/internal/pkg/auth"
+	"github.com/0Elaina/campus-mall/backend/internal/pkg/filestore"
+	"github.com/0Elaina/campus-mall/backend/internal/pkg/logger"
+	"github.com/0Elaina/campus-mall/backend/internal/pkg/scheduler"
+	"github.com/0Elaina/campus-mall/backend/internal/router"
+	"github.com/0Elaina/campus-mall/backend/migrations"
+)
+
+const (
+	readHeaderTimeout = 10 * time.Second
+	shutdownTimeout   = 5 * time.Second
+)
+
+func main() {
+	configPath := flag.String("config", config.DefaultConfigPath, "配置文件路径")
+	flag.Parse()
+
+	if err := run(*configPath); err != nil {
+		fmt.Fprintf(os.Stderr, "服务启动失败: %v\n", err)
+		os.Exit(1)
+	}
+}
+
+func run(configPath string) error {
+	cfg, err := config.Load(configPath)
+	if err != nil {
+		return fmt.Errorf("加载配置失败: %w", err)
+	}
+
+	_, closeLog, err := logger.Init(cfg.Log)
+	if err != nil {
+		return fmt.Errorf("初始化日志失败: %w", err)
+	}
+	defer func() {
+		if err := closeLog(); err != nil {
+			fmt.Fprintf(os.Stderr, "关闭日志失败: %v\n", err)
+		}
+	}()
+
+	db, closeDB, err := database.Open(cfg.Database)
+	if err != nil {
+		return fmt.Errorf("打开数据库失败: %w", err)
+	}
+	defer func() {
+		if err := closeDB(); err != nil {
+			slog.Error("关闭数据库失败", "error", err)
+		}
+	}()
+
+	if err := database.Migrate(db, migrations.FS, "sql"); err != nil {
+		return fmt.Errorf("执行数据库迁移失败: %w", err)
+	}
+
+	store, err := filestore.NewLocalStore(cfg.Upload)
+	if err != nil {
+		return fmt.Errorf("初始化文件存储失败: %w", err)
+	}
+
+	tokens, err := auth.NewTokenManager(cfg.Auth)
+	if err != nil {
+		return fmt.Errorf("初始化令牌管理器失败: %w", err)
+	}
+
+	engine := router.New(router.Deps{
+		Server: cfg.Server,
+		DB:     db,
+		Store:  store,
+		Tokens: tokens,
+	})
+	srv := &http.Server{
+		Addr:              cfg.Server.Addr,
+		Handler:           engine,
+		ReadHeaderTimeout: readHeaderTimeout,
+	}
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	jobs := scheduler.New()
+	jobs.Start(ctx)
+	defer jobs.Wait()
+
+	errCh := make(chan error, 1)
+	go func() {
+		slog.Info("服务启动中", "addr", cfg.Server.Addr, "mode", cfg.Server.Mode)
+		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			errCh <- err
+		}
+		close(errCh)
+	}()
+
+	select {
+	case err := <-errCh:
+		stop()
+		if err != nil {
+			return fmt.Errorf("HTTP 服务异常退出: %w", err)
+		}
+		return nil
+	case <-ctx.Done():
+		slog.Info("收到退出信号, 开始关闭服务")
+	}
+
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
+	defer cancel()
+	if err := srv.Shutdown(shutdownCtx); err != nil {
+		return fmt.Errorf("优雅关闭服务失败: %w", err)
+	}
+
+	slog.Info("服务已安全停止")
+	return nil
+}

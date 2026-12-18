@@ -1,0 +1,64 @@
+# 工程与协作指南
+
+> 本文档记录已确认的工程、启动与协作约定；随着新模块落地持续补充。
+
+## 1. 本地基础环境、配置来源与启动
+
+- Go 工具链（当前开发环境为 `Go 1.27.4`）
+- Git（当前开发环境为 `Git 2.53.0`）
+- 后端无需安装 GCC/CGO，也无需启动 Redis、MySQL 等外部中间件
+- **后端配置加载顺序**（优先级由低到高）：
+  1. `backend/configs/config.yaml`（仓库内默认本地演示配置，默认监听 `:8080`、SQLite 路径 `data/campus-mall.db`、单滚动日志文件 `logs/app.log`；`auth.secret` 留空，不入库）
+  2. `backend/configs/config.local.yaml`（本地私密/个性化覆盖，已被 `backend/.gitignore` 忽略，用于存放至少 32 字节的 `auth.secret` 等敏感项）
+  3. 环境变量覆盖（前缀 `CAMPUS_MALL_`，层级以 `_` 连接，如 `CAMPUS_MALL_SERVER_ADDR`、`CAMPUS_MALL_AUTH_SECRET`、`CAMPUS_MALL_LOG_LEVEL`）
+- **本地启动后端**：
+  ```powershell
+  cd backend
+  go run ./cmd/server
+  ```
+  - 可通过 `-config <path>` 指定配置文件路径（默认 `configs/config.yaml`）。
+  - 启动后可访问 `GET http://localhost:8080/api/v1/health` 校验服务与 SQLite 连通性。
+
+## 2. Git 协作规范
+
+### 分支模型
+
+采用轻量主干流：
+
+- `main` 为唯一长期分支，始终保持可构建、可运行状态。
+- 所有开发、修复、文档与工程改动均从 `main` 切出短期工作分支：
+  - `feat/<简短主题>`：新功能开发
+  - `fix/<简短主题>`：缺陷修复
+  - `docs/<简短主题>`：文档变更
+  - `chore/<简短主题>`：工程配置、依赖或工具调整
+
+### 提交信息规范
+
+采用 Conventional Commits 单行格式，使用中文摘要：
+
+```text
+<type>(<scope>): <简短中文摘要>
+```
+
+- 常用 `type`：`feat`、`fix`、`docs`、`refactor`、`chore`、`test`
+- `scope` 按实际改动范围可选填写（如 `backend`、`web`、`docs`、`db`）
+
+### 合入策略与操作边界
+
+- **合入方式**：短期分支验收完成后，合入 `main` 默认采用 **Squash Merge**，保持主干提交历史简洁清晰。
+- **小步提交**：分支开发期间按单一内聚逻辑单元小步多次提交，控制单次提交体量。
+- **执行边界**：Agent 仅在当前工作分支执行按路径指定的本地 `git add <paths>` 与 `git commit`；初始化仓库、切分支、推送远程、合并分支、删除分支及改写历史操作由开发者本人执行。
+
+## 3. `.gitignore` 分层规则
+
+遵循「根目录管公共、各子项目自管其私有」原则：
+
+- **根目录 `.gitignore`**：仅忽略操作系统临时文件、IDE/编辑器配置以及 AI Agent 规则文件（如 `AGENTS.md`、`CLAUDE.md`、`.agents/` 等）。`CONTEXT.md` 属于项目文档，正常纳入 Git 跟踪。
+- **后端目录 `.gitignore`**：后端初始化时在后端目录内独立维护，管理 Go 构建产物、本地 `.env` 或敏感配置、SQLite 数据库及 WAL 临时文件（`*.db`、`*.db-wal`、`*.db-shm`）、本地上传文件目录及运行日志等。
+- **各客户端目录 `.gitignore`**：后续新增 Web、桌面端、移动端目录时，各自在其目录内独立维护忽略规则，不写回根目录 `.gitignore`。
+
+## 4. CI 与文档边界约定
+
+- **后端 CI**：`.github/workflows/backend-ci.yml` 在 `main` 分支的 `push` / `pull_request`（涉及 `backend/**` 或工作流本身）及手动触发时运行，基于 `ubuntu-latest`、`CGO_ENABLED=0` 自动对齐 `backend/go.mod` 中的 Go 版本，依次执行 `gofmt` 检查、`go vet ./...`、`go test ./...` 与 `go build ./...`。
+- **Swagger 适度原则**：使用 `swaggo/swag` 时仅保留必要注解（简要摘要、路由、核心参数/请求体与响应引用），严禁为简单接口堆砌冗长样板注解。
+- **文档不与代码抢职责**：长期文档只沉淀架构、选型、约定与已落地的契约事实，不手写目录文件树，不提前编写未实现模块的占位结构。

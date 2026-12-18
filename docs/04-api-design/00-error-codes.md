@@ -1,0 +1,34 @@
+# 全局业务码与统一响应
+
+## 统一响应格式
+
+所有接口统一返回以下 JSON 结构（`data` 与 `errors` 为空时省略，HTTP 状态码与对应 `ApiCode.HTTPStatus` 一致）：
+
+```json
+{
+  "code": "SUCCESS",
+  "message": "响应成功",
+  "data": {},
+  "errors": [
+    {
+      "field": "field_name",
+      "message": "错误原因"
+    }
+  ]
+}
+```
+
+## 公共业务码
+
+| HTTP 状态码 | 业务码 (`code`) | 默认文案 (`message`) | 说明 |
+| --- | --- | --- | --- |
+| 200 | `SUCCESS` | 响应成功 | 请求处理成功 |
+| 400 | `BAD_REQUEST` | 请求格式错误 | JSON 语法/类型错误或请求体缺失 |
+| 400 | `VALIDATION_ERROR` | 参数校验失败 | 字段校验未通过，明细见 `errors` |
+| 401 | `UNAUTHORIZED` | 未登录或认证失效 | 未携带凭证或凭证无效 |
+| 401 | `TOKEN_EXPIRED` | 登录凭证已过期 | Access Token 已过期，客户端可触发无感刷新 |
+| 403 | `FORBIDDEN` | 无权限访问 | 已认证但无对应资源或角色权限 |
+| 404 | `NOT_FOUND` | 资源不存在 | 路由或目标资源不存在 |
+| 405 | `METHOD_NOT_ALLOWED` | 不支持的请求方法 | 请求路径存在但 HTTP 方法不被允许 |
+| 409 | `CONFLICT` | 资源冲突 | 唯一性冲突或状态冲突 |
+| 500 | `INTERNAL_ERROR` | 服务器内部错误 | 未预期的服务端内部异常 |

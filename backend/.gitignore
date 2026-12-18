@@ -1,0 +1,28 @@
+# Go 构建与测试产物
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+bin/
+tmp/
+
+# 本地敏感配置与环境变量
+.env
+.env.*
+configs/config.local.yaml
+
+# SQLite 数据文件
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+data/
+
+# 本地上传文件与日志
+uploads/
+logs/
+*.log

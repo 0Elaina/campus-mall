@@ -1,0 +1,132 @@
+package config
+
+import (
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"github.com/spf13/viper"
+
+	"github.com/0Elaina/campus-mall/backend/internal/pkg/auth"
+	"github.com/0Elaina/campus-mall/backend/internal/pkg/filestore"
+	"github.com/0Elaina/campus-mall/backend/internal/pkg/logger"
+	"github.com/0Elaina/campus-mall/backend/internal/pkg/strx"
+)
+
+const (
+	DefaultConfigPath = "configs/config.yaml"
+	LocalConfigName   = "config.local.yaml"
+	EnvPrefix         = "CAMPUS_MALL"
+)
+
+// Config 后端全局配置根结构，按基础设施模块分块扩展。
+type Config struct {
+	Server   ServerConfig     `mapstructure:"server"`
+	Database DatabaseConfig   `mapstructure:"database"`
+	Auth     auth.TokenConfig `mapstructure:"auth"`
+	Upload   filestore.Config `mapstructure:"upload"`
+	Log      logger.Options   `mapstructure:"log"`
+}
+
+// ServerConfig HTTP 服务基础配置。
+type ServerConfig struct {
+	Addr               string   `mapstructure:"addr"`
+	Mode               string   `mapstructure:"mode"`
+	CORSAllowedOrigins []string `mapstructure:"cors_allowed_origins"`
+}
+
+// DatabaseConfig SQLite 基础配置。
+type DatabaseConfig struct {
+	Path   string `mapstructure:"path"`
+	LogSQL bool   `mapstructure:"log_sql"`
+}
+
+// Load 加载配置文件；若同目录存在 config.local.yaml 则自动合并覆盖，并支持 CAMPUS_MALL_* 环境变量覆盖。
+func Load(configPath string) (*Config, error) {
+	configPath = strx.DefaultIfBlank(configPath, DefaultConfigPath)
+
+	v := viper.New()
+	setDefaults(v)
+
+	v.SetConfigFile(configPath)
+	if err := v.ReadInConfig(); err != nil {
+		return nil, fmt.Errorf("读取配置文件 %q 失败: %w", configPath, err)
+	}
+
+	localPath := filepath.Join(filepath.Dir(configPath), LocalConfigName)
+	if _, err := os.Stat(localPath); err == nil {
+		v.SetConfigFile(localPath)
+		if err := v.MergeInConfig(); err != nil {
+			return nil, fmt.Errorf("合并本地配置 %q 失败: %w", localPath, err)
+		}
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return nil, fmt.Errorf("检查本地配置 %q 失败: %w", localPath, err)
+	}
+
+	v.SetEnvPrefix(EnvPrefix)
+	v.SetEnvKeyReplacer(strings.NewReplacer(".", "_"))
+	v.AutomaticEnv()
+
+	var cfg Config
+	if err := v.Unmarshal(&cfg); err != nil {
+		return nil, fmt.Errorf("解析配置失败: %w", err)
+	}
+
+	if err := cfg.validate(); err != nil {
+		return nil, err
+	}
+
+	return &cfg, nil
+}
+
+func setDefaults(v *viper.Viper) {
+	v.SetDefault("server.addr", ":8080")
+	v.SetDefault("server.mode", "debug")
+	v.SetDefault("server.cors_allowed_origins", []string{"http://localhost:5173"})
+
+	v.SetDefault("database.path", "data/campus-mall.db")
+	v.SetDefault("database.log_sql", false)
+
+	v.SetDefault("auth.issuer", "campus-mall")
+	v.SetDefault("auth.access_ttl", 30*time.Minute)
+	v.SetDefault("auth.refresh_ttl", 7*24*time.Hour)
+
+	v.SetDefault("upload.dir", "uploads")
+	v.SetDefault("upload.url_prefix", "/uploads")
+	v.SetDefault("upload.max_size_mb", int64(5))
+
+	v.SetDefault("log.level", "info")
+	v.SetDefault("log.format", "text")
+	v.SetDefault("log.console", true)
+	v.SetDefault("log.file_enabled", true)
+	v.SetDefault("log.file_path", "logs/app.log")
+	v.SetDefault("log.max_size_mb", 5)
+	v.SetDefault("log.max_backups", 3)
+	v.SetDefault("log.max_age_days", 7)
+	v.SetDefault("log.compress", true)
+}
+
+func (c *Config) validate() error {
+	if strx.IsBlank(c.Server.Addr) {
+		return errors.New("server.addr 不能为空")
+	}
+	if strx.IsBlank(c.Database.Path) {
+		return errors.New("database.path 不能为空")
+	}
+	if strx.IsBlank(c.Auth.Secret) || len(c.Auth.Secret) < auth.MinSecretLen {
+		return fmt.Errorf("auth.secret 长度不能少于 %d 字节(请在 configs/%s 或环境变量 %s_AUTH_SECRET 中配置)", auth.MinSecretLen, LocalConfigName, EnvPrefix)
+	}
+	if c.Auth.AccessTTL <= 0 || c.Auth.RefreshTTL <= 0 {
+		return errors.New("auth.access_ttl 和 auth.refresh_ttl 必须大于 0")
+	}
+	if strx.IsBlank(c.Upload.Dir) || strx.IsBlank(c.Upload.URLPrefix) {
+		return errors.New("upload.dir 和 upload.url_prefix 不能为空")
+	}
+	if c.Upload.MaxSizeMB <= 0 {
+		return errors.New("upload.max_size_mb 必须大于 0")
+	}
+	return nil
+}
