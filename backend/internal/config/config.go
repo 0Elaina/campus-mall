@@ -29,7 +29,14 @@ type Config struct {
 	Auth     auth.TokenConfig `mapstructure:"auth"`
 	Seed     SeedConfig       `mapstructure:"seed"`
 	Upload   filestore.Config `mapstructure:"upload"`
+	Order    OrderConfig      `mapstructure:"order"`
 	Log      logger.Options   `mapstructure:"log"`
+}
+
+// OrderConfig 订单超时关单与自动完成配置。
+type OrderConfig struct {
+	PayTimeout        time.Duration `mapstructure:"pay_timeout"`
+	AutoCompleteAfter time.Duration `mapstructure:"auto_complete_after"`
 }
 
 // SeedConfig 初始账号引导配置，仅在数据库尚无对应端账号时幂等创建。
@@ -106,6 +113,9 @@ func setDefaults(v *viper.Viper) {
 	v.SetDefault("upload.url_prefix", "/uploads")
 	v.SetDefault("upload.max_size_mb", int64(10))
 
+	v.SetDefault("order.pay_timeout", 15*time.Minute)
+	v.SetDefault("order.auto_complete_after", 24*time.Hour)
+
 	v.SetDefault("log.level", "info")
 	v.SetDefault("log.format", "text")
 	v.SetDefault("log.console", true)
@@ -135,6 +145,9 @@ func (c *Config) validate() error {
 	}
 	if c.Upload.MaxSizeMB <= 0 {
 		return errors.New("upload.max_size_mb 必须大于 0")
+	}
+	if c.Order.PayTimeout <= 0 || c.Order.AutoCompleteAfter <= 0 {
+		return errors.New("order.pay_timeout 和 order.auto_complete_after 必须大于 0")
 	}
 	if strx.HasText(c.Seed.Username) != strx.HasText(c.Seed.Password) {
 		return errors.New("seed.username 和 seed.password 必须同时配置或同时留空")

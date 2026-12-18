@@ -26,6 +26,10 @@ upload:
   url_prefix: "/uploads"
   max_size_mb: 10
 
+order:
+  pay_timeout: "15m"
+  auto_complete_after: "24h"
+
 log:
   level: "info"
   format: "text"
