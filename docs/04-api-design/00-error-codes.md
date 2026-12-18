@@ -88,3 +88,14 @@
 | --- | --- | --- | --- |
 | 404 | `ADDRESS_NOT_FOUND` | 收货地址不存在 | 目标收货地址不存在或不属于当前用户 |
 | 409 | `ADDRESS_LIMIT_EXCEEDED` | 收货地址数量已达上限 | 当前用户收货地址已达 10 条上限 |
+
+## 订单模块业务码
+
+| HTTP 状态码 | 业务码 (`code`) | 默认文案 (`message`) | 说明 |
+| --- | --- | --- | --- |
+| 400 | `ORDER_EMPTY_ITEMS` | 结算商品不能为空 | 购物车未勾选商品或直购商品列表为空 |
+| 400 | `ORDER_IDEMPOTENCY_KEY_REQUIRED` | 缺少幂等键请求头 Idempotency-Key | 创建或支付订单未携带 `Idempotency-Key` |
+| 404 | `ORDER_NOT_FOUND` | 订单不存在 | 目标订单不存在或不属于当前用户 |
+| 409 | `ORDER_STATUS_INVALID` | 当前订单状态不支持该操作 | 支付、确认、完成或取消时订单状态不符合要求 |
+| 409 | `ORDER_PAY_EXPIRED` | 订单已超过支付时限 | 支付时订单已超过 `pay_expires_at` 截止时间 |
+| 409 | `ORDER_IDEMPOTENCY_CONFLICT` | 幂等键冲突, 请求参数与历史记录不一致 | 下单幂等键复用但请求参数与原订单不一致 |
