@@ -262,6 +262,7 @@ func (s *Service) lockAndBuildItems(
 	}
 
 	orderItems := make([]OrderItem, 0, len(targets))
+	stockDeltas := make([]catalog.StockDelta, 0, len(targets))
 	var totalAmount int64
 	totalCount := 0
 
@@ -271,13 +272,10 @@ func (s *Service) lockAndBuildItems(
 			return nil, 0, 0, bizerr.New(catalog.PRODUCT_NOT_FOUND)
 		}
 
-		deducted, err := txProducts.DeductStockIfVisible(ctx, t.ProductID, t.Quantity)
-		if err != nil {
-			return nil, 0, 0, fmt.Errorf("扣减商品库存失败: %w", err)
-		}
-		if !deducted {
-			return nil, 0, 0, bizerr.New(catalog.INSUFFICIENT_STOCK)
-		}
+		stockDeltas = append(stockDeltas, catalog.StockDelta{
+			ProductID: t.ProductID,
+			Delta:     t.Quantity,
+		})
 
 		subtotal := p.PriceCents * int64(t.Quantity)
 		orderItems = append(orderItems, OrderItem{
@@ -290,6 +288,14 @@ func (s *Service) lockAndBuildItems(
 		})
 		totalAmount += subtotal
 		totalCount += t.Quantity
+	}
+
+	deducted, err := txProducts.DeductStockBatchIfVisible(ctx, stockDeltas)
+	if err != nil {
+		return nil, 0, 0, fmt.Errorf("批量扣减商品库存失败: %w", err)
+	}
+	if !deducted {
+		return nil, 0, 0, bizerr.New(catalog.INSUFFICIENT_STOCK)
 	}
 	return orderItems, totalAmount, totalCount, nil
 }

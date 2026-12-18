@@ -73,34 +73,6 @@ func (r *ProductRepo) AdjustStock(ctx context.Context, id int64, delta int) (boo
 	return res.RowsAffected == 1, res.Error
 }
 
-// DeductStockIfVisible 仅在商品在售、分类启用且库存充足时原子扣减库存，供下单事务使用。
-func (r *ProductRepo) DeductStockIfVisible(ctx context.Context, id int64, qty int) (bool, error) {
-	res := r.db.WithContext(ctx).
-		Model(&Product{}).
-		Where(
-			"id = ? AND status = ? AND stock >= ? AND EXISTS (SELECT 1 FROM categories WHERE categories.id = products.category_id AND categories.status = ?)",
-			id, ProductStatusOnSale, qty, CategoryStatusActive,
-		).
-		Update("stock", gorm.Expr("stock - ?", qty))
-	return res.RowsAffected == 1, res.Error
-}
-
-// RestoreStock 回补商品库存，供订单取消或超时关单事务使用。
-func (r *ProductRepo) RestoreStock(ctx context.Context, id int64, qty int) error {
-	return r.db.WithContext(ctx).
-		Model(&Product{}).
-		Where("id = ?", id).
-		Update("stock", gorm.Expr("stock + ?", qty)).Error
-}
-
-// AdjustSales 原子增减商品累计销量（保证销量不为负），供订单支付与已付取消事务使用。
-func (r *ProductRepo) AdjustSales(ctx context.Context, id int64, delta int) error {
-	return r.db.WithContext(ctx).
-		Model(&Product{}).
-		Where("id = ? AND sales_count + ? >= 0", id, delta).
-		Update("sales_count", gorm.Expr("sales_count + ?", delta)).Error
-}
-
 // DeductStockBatchIfVisible 批量原子扣减库存，仅当全部商品在售、分类启用且库存充足时成功。
 func (r *ProductRepo) DeductStockBatchIfVisible(ctx context.Context, items []StockDelta) (bool, error) {
 	ids, merged := normalizeStockDeltas(items)

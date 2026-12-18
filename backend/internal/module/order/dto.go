@@ -20,7 +20,7 @@ type CreateRequest struct {
 	RecipientName   string              `json:"recipient_name"`
 	RecipientPhone  string              `json:"recipient_phone"`
 	Remark          string              `json:"remark"`
-	Items           []DirectItemRequest `json:"items"`
+	Items           []DirectItemRequest `json:"items" binding:"omitempty,dive"`
 }
 
 type CancelRequest struct {

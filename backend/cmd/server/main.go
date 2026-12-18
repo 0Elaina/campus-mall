@@ -94,10 +94,12 @@ func run(configPath string) error {
 	}
 	accountSvc := account.NewService(db, accountRepo, sessionRepo, store)
 
+	orderRepo := order.NewRepo(db)
+
 	categoryRepo := catalog.NewCategoryRepo(db)
 	productRepo := catalog.NewProductRepo(db)
 	categorySvc := catalog.NewCategoryService(db, categoryRepo)
-	productSvc := catalog.NewProductService(db, productRepo, categoryRepo, store)
+	productSvc := catalog.NewProductService(db, productRepo, categoryRepo, store, orderRepo)
 
 	walletRepo := wallet.NewRepo(db)
 	walletSvc := wallet.NewService(db, walletRepo, accountRepo)
@@ -108,7 +110,6 @@ func run(configPath string) error {
 	addressRepo := address.NewRepo(db)
 	addressSvc := address.NewService(db, addressRepo, accountRepo)
 
-	orderRepo := order.NewRepo(db)
 	orderSvc := order.NewService(cfg.Order, db, orderRepo, accountRepo, productRepo, walletSvc, cartSvc, addressSvc)
 
 	engine := router.New(router.Deps{

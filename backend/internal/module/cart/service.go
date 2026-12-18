@@ -288,12 +288,22 @@ func (s *Service) Clear(ctx context.Context, accountID int64) (*CartSnapshot, er
 	return buildCartSnapshot(nil), nil
 }
 
-// LoadSelectedForOrderTx 在调用方事务内读取当前用户已勾选的购物车明细，供订单结算使用。
+// LoadSelectedForOrderTx 在调用方事务内读取当前用户已勾选且可购的购物车明细，供订单结算使用。
 func (s *Service) LoadSelectedForOrderTx(ctx context.Context, tx *gorm.DB, accountID int64) ([]ItemDetail, error) {
 	if tx == nil {
 		return nil, errors.New("数据库事务连接不能为空")
 	}
-	return s.repo.WithTx(tx).ListDetailsByAccount(ctx, accountID, true)
+	details, err := s.repo.WithTx(tx).ListDetailsByAccount(ctx, accountID, true)
+	if err != nil {
+		return nil, fmt.Errorf("查询待结算购物车商品失败: %w", err)
+	}
+	available := make([]ItemDetail, 0, len(details))
+	for _, d := range details {
+		if ok, _ := evaluateItemAvailability(d); ok {
+			available = append(available, d)
+		}
+	}
+	return available, nil
 }
 
 // DeleteProductsTx 在调用方事务内移除指定商品的购物车条目，供下单成功后清理已购商品。

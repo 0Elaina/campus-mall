@@ -47,20 +47,33 @@ type UpdateProductInput struct {
 	Status      string
 }
 
-// ProductService 封装商品查询、维护、封面图上传、批量上下架及原子库存调整逻辑。
-type ProductService struct {
-	db         *gorm.DB
-	products   *ProductRepo
-	categories *CategoryRepo
-	store      *filestore.LocalStore
+// CoverReferenceChecker 用于在清理旧商品封面文件前检查是否仍被历史订单快照引用。
+type CoverReferenceChecker interface {
+	IsCoverPathReferenced(ctx context.Context, coverPath string) (bool, error)
 }
 
-func NewProductService(db *gorm.DB, products *ProductRepo, categories *CategoryRepo, store *filestore.LocalStore) *ProductService {
+// ProductService 封装商品查询、维护、封面图上传、批量上下架及原子库存调整逻辑。
+type ProductService struct {
+	db           *gorm.DB
+	products     *ProductRepo
+	categories   *CategoryRepo
+	store        *filestore.LocalStore
+	coverChecker CoverReferenceChecker
+}
+
+func NewProductService(
+	db *gorm.DB,
+	products *ProductRepo,
+	categories *CategoryRepo,
+	store *filestore.LocalStore,
+	coverChecker CoverReferenceChecker,
+) *ProductService {
 	return &ProductService{
-		db:         db,
-		products:   products,
-		categories: categories,
-		store:      store,
+		db:           db,
+		products:     products,
+		categories:   categories,
+		store:        store,
+		coverChecker: coverChecker,
 	}
 }
 

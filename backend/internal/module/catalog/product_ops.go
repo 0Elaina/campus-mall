@@ -68,8 +68,20 @@ func (s *ProductService) UpdateCover(ctx context.Context, productID int64, fh *m
 	}
 
 	if oldCoverPath != "" && oldCoverPath != saved.URL {
-		if delErr := s.store.Delete(oldCoverPath); delErr != nil {
-			slog.WarnContext(ctx, "清理旧商品封面失败", "path", oldCoverPath, "error", delErr)
+		referenced := false
+		if s.coverChecker != nil {
+			ref, refErr := s.coverChecker.IsCoverPathReferenced(ctx, oldCoverPath)
+			if refErr != nil {
+				referenced = true
+				slog.WarnContext(ctx, "检查商品旧封面引用失败，已保留旧文件", "path", oldCoverPath, "error", refErr)
+			} else {
+				referenced = ref
+			}
+		}
+		if !referenced {
+			if delErr := s.store.Delete(oldCoverPath); delErr != nil {
+				slog.WarnContext(ctx, "清理旧商品封面失败", "path", oldCoverPath, "error", delErr)
+			}
 		}
 	}
 

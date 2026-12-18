@@ -6,6 +6,7 @@ import (
 	"github.com/0Elaina/campus-mall/backend/internal/middleware"
 	"github.com/0Elaina/campus-mall/backend/internal/pkg/apicode"
 	"github.com/0Elaina/campus-mall/backend/internal/pkg/apiresponse"
+	"github.com/0Elaina/campus-mall/backend/internal/pkg/bizerr"
 	"github.com/0Elaina/campus-mall/backend/internal/pkg/idparse"
 	"github.com/0Elaina/campus-mall/backend/internal/pkg/pagination"
 	"github.com/0Elaina/campus-mall/backend/internal/pkg/strx"
@@ -52,6 +53,13 @@ func (h *Handler) Create(c *gin.Context) {
 
 	directItems := make([]DirectItemInput, 0, len(req.Items))
 	for _, it := range req.Items {
+		if it.Quantity == nil {
+			apiresponse.Error(c, bizerr.NewWithErrors(apicode.VALIDATION_ERROR, bizerr.FieldError{
+				Field:   "quantity",
+				Message: "为必填项",
+			}))
+			return
+		}
 		pid, err := idparse.Parse(it.ProductID)
 		if err != nil {
 			apiresponse.Error(c, err)
