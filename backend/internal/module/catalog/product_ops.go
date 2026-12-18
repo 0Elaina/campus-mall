@@ -54,10 +54,9 @@ func (s *ProductService) UpdateCover(ctx context.Context, productID int64, fh *m
 		}
 		oldCoverPath = p.CoverPath
 
-		if err := txProducts.UpdateCoverPath(ctx, p.ID, saved.URL); err != nil {
+		if err := txProducts.UpdateCoverPath(ctx, p, saved.URL); err != nil {
 			return fmt.Errorf("更新商品封面路径失败: %w", err)
 		}
-		p.CoverPath = saved.URL
 		updated = p
 		return nil
 	})

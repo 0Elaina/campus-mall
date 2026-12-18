@@ -37,11 +37,10 @@ func (r *ProductRepo) Create(ctx context.Context, p *Product) error {
 	return r.db.WithContext(ctx).Create(p).Error
 }
 
-// UpdateInfo 仅更新商品基础资料与价格，不覆盖库存、销量与封面图路径。
+// UpdateInfo 仅更新商品基础资料与价格，不覆盖库存、销量与封面图路径，并由 GORM 同步回写 UpdatedAt。
 func (r *ProductRepo) UpdateInfo(ctx context.Context, p *Product) error {
 	return r.db.WithContext(ctx).
-		Model(&Product{}).
-		Where("id = ?", p.ID).
+		Model(p).
 		Updates(map[string]any{
 			"category_id": p.CategoryID,
 			"name":        p.Name,
@@ -51,10 +50,9 @@ func (r *ProductRepo) UpdateInfo(ctx context.Context, p *Product) error {
 		}).Error
 }
 
-func (r *ProductRepo) UpdateCoverPath(ctx context.Context, id int64, coverPath string) error {
+func (r *ProductRepo) UpdateCoverPath(ctx context.Context, p *Product, coverPath string) error {
 	return r.db.WithContext(ctx).
-		Model(&Product{}).
-		Where("id = ?", id).
+		Model(p).
 		Update("cover_path", coverPath).Error
 }
 

@@ -76,29 +76,42 @@ func (s *CategoryService) Update(ctx context.Context, in UpdateCategoryInput) (*
 		return nil, err
 	}
 
-	cat, err := s.repo.FindByID(ctx, in.ID)
-	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, bizerr.New(CATEGORY_NOT_FOUND)
+	var updated *Category
+	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		txRepo := s.repo.WithTx(tx)
+		cat, err := txRepo.FindByID(ctx, in.ID)
+		if err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return bizerr.New(CATEGORY_NOT_FOUND)
+			}
+			return fmt.Errorf("查询商品分类失败: %w", err)
 		}
-		return nil, fmt.Errorf("查询商品分类失败: %w", err)
-	}
 
-	status, err := parseCategoryStatus(in.Status, cat.Status)
+		status, err := parseCategoryStatus(in.Status, cat.Status)
+		if err != nil {
+			return err
+		}
+
+		cat.Name = name
+		cat.SortOrder = in.SortOrder
+		cat.Status = status
+		ok, err := txRepo.Update(ctx, cat)
+		if err != nil {
+			if errors.Is(err, gorm.ErrDuplicatedKey) {
+				return bizerr.New(CATEGORY_NAME_EXISTS)
+			}
+			return fmt.Errorf("更新商品分类失败: %w", err)
+		}
+		if !ok {
+			return bizerr.New(CATEGORY_NOT_FOUND)
+		}
+		updated = cat
+		return nil
+	})
 	if err != nil {
 		return nil, err
 	}
-
-	cat.Name = name
-	cat.SortOrder = in.SortOrder
-	cat.Status = status
-	if err := s.repo.Update(ctx, cat); err != nil {
-		if errors.Is(err, gorm.ErrDuplicatedKey) {
-			return nil, bizerr.New(CATEGORY_NAME_EXISTS)
-		}
-		return nil, fmt.Errorf("更新商品分类失败: %w", err)
-	}
-	return cat, nil
+	return updated, nil
 }
 
 // Delete 仅在分类下不存在任何商品时允许删除。

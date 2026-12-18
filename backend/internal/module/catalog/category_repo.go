@@ -23,15 +23,15 @@ func (r *CategoryRepo) Create(ctx context.Context, cat *Category) error {
 	return r.db.WithContext(ctx).Create(cat).Error
 }
 
-func (r *CategoryRepo) Update(ctx context.Context, cat *Category) error {
-	return r.db.WithContext(ctx).
-		Model(&Category{}).
-		Where("id = ?", cat.ID).
+func (r *CategoryRepo) Update(ctx context.Context, cat *Category) (bool, error) {
+	res := r.db.WithContext(ctx).
+		Model(cat).
 		Updates(map[string]any{
 			"name":       cat.Name,
 			"sort_order": cat.SortOrder,
 			"status":     cat.Status,
-		}).Error
+		})
+	return res.RowsAffected == 1, res.Error
 }
 
 func (r *CategoryRepo) Delete(ctx context.Context, id int64) (bool, error) {
