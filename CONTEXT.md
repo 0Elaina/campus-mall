@@ -11,7 +11,7 @@ Campus Mall 是一个轻量级校园超市系统，通过与人民币 1:1 对应
 - **数据访问与迁移**：GORM + `goose` 显式版本化 SQL 迁移（不依赖 `AutoMigrate`）
 - **配置 / 日志 / 校验 / UUID**：Viper + `log/slog`（配 `lumberjack.v2` 滚动日志）+ Gin 内置 Validator + `google/uuid`（UUIDv7）
 - **API 文档**：`swaggo/swag`（克制书写必要注解）+ 落地后归档 `docs/04-api-design/`
-- **架构与基础设施**：经典三层（`handler → service → repo/model`）+ 手动依赖注入；零外部中间件依赖；本地磁盘文件存储
+- **架构与基础设施**：按业务域纵向拆模块（`internal/module/<模块名>/`，单模块单包并按职责拆小文件，模块内维持 `handler → service → repo/model` 分工与手动依赖注入）；零外部中间件依赖；本地磁盘文件存储
 - **前端与多端**：Web、桌面端、移动端技术栈后续确定
 
 ## 文档索引

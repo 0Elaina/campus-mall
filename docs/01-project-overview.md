@@ -21,7 +21,7 @@
 | 配置管理 | Viper | 统一加载配置文件与环境变量 |
 | 日志 | Go 标准库 `log/slog` + `lumberjack.v2` | 结构化日志 + 单文件轻量滚动切分（默认 5MB / 最多 3 份归档 / 7 天 / 压缩） |
 | 参数校验 | Gin 内置 Validator | 统一入口校验请求参数 |
-| 架构与依赖注入 | 经典三层（`handler → service → repo/model`）+ 手动依赖注入 | 保持依赖清晰直观，不引入自动 DI 框架 |
+| 架构与依赖注入 | 模块化单体（`internal/module/<模块名>/` + 模块内 `handler → service → repo/model` 分文件）+ 手动依赖注入 | 按业务域纵向聚拢，单模块单包按职责拆小文件（控制文件体量），跨模块保持单向依赖，不引入自动 DI 框架 |
 | 标识与唯一号 | `github.com/google/uuid`（UUIDv7） | 时间有序，适用于幂等键、流水号或业务标识 |
 | 后台任务与轻量缓存 | 进程内轻量实现 + 数据库持久化状态 | 不引入 Redis/MQ 等外部中间件，不做限流组件，单进程开箱即跑 |
 | 文件与图片存储 | 纯本地磁盘存储（`gabriel-vasile/mimetype` 魔数校验） | 按 `<category>/<YYYY>/<MM>/<uuidv7>.<ext>` 落盘并挂 `/uploads` 静态路由，库内与接口统一存相对路径；按 `Rule` 扩展支持图片、PDF、文档、音频等格式 |
