@@ -5,6 +5,7 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/0Elaina/campus-mall/backend/internal/config"
+	"github.com/0Elaina/campus-mall/backend/internal/handler"
 	"github.com/0Elaina/campus-mall/backend/internal/middleware"
 	"github.com/0Elaina/campus-mall/backend/internal/pkg/apicode"
 	"github.com/0Elaina/campus-mall/backend/internal/pkg/apiresponse"
@@ -13,12 +14,13 @@ import (
 	"github.com/0Elaina/campus-mall/backend/internal/pkg/filestore"
 )
 
-// Deps 聚合路由装配所需的基础设施依赖，后续业务模块按需扩展。
+// Deps 聚合路由装配所需的基础设施与处理器依赖，后续业务模块按需扩展。
 type Deps struct {
-	Server config.ServerConfig
-	DB     *gorm.DB
-	Store  *filestore.LocalStore
-	Tokens *auth.TokenManager
+	Server      config.ServerConfig
+	DB          *gorm.DB
+	Store       *filestore.LocalStore
+	Tokens      *auth.TokenManager
+	AuthHandler *handler.AuthHandler
 }
 
 type healthStatus struct {
@@ -66,6 +68,18 @@ func New(deps Deps) *gin.Engine {
 		}
 		apiresponse.Success(c, healthStatus{Status: "ok"})
 	})
+
+	if deps.AuthHandler != nil {
+		authGroup := v1.Group("/auth")
+		authGroup.POST("/register", deps.AuthHandler.Register)
+		authGroup.POST("/login", deps.AuthHandler.Login(auth.AccountTypeUser))
+		authGroup.POST("/refresh", deps.AuthHandler.Refresh)
+		authGroup.POST("/logout", deps.AuthHandler.Logout)
+		authGroup.GET("/me", middleware.Auth(deps.Tokens), deps.AuthHandler.Me)
+
+		// 仅在路由层区分 B 端登录路径，底层逻辑完全复用。
+		v1.POST("/admin/auth/login", deps.AuthHandler.Login(auth.AccountTypeAdmin))
+	}
 
 	return r
 }

@@ -14,17 +14,21 @@ import (
 
 	"github.com/0Elaina/campus-mall/backend/internal/config"
 	"github.com/0Elaina/campus-mall/backend/internal/database"
+	"github.com/0Elaina/campus-mall/backend/internal/handler"
 	"github.com/0Elaina/campus-mall/backend/internal/pkg/auth"
 	"github.com/0Elaina/campus-mall/backend/internal/pkg/filestore"
 	"github.com/0Elaina/campus-mall/backend/internal/pkg/logger"
 	"github.com/0Elaina/campus-mall/backend/internal/pkg/scheduler"
+	"github.com/0Elaina/campus-mall/backend/internal/repo"
 	"github.com/0Elaina/campus-mall/backend/internal/router"
+	"github.com/0Elaina/campus-mall/backend/internal/service"
 	"github.com/0Elaina/campus-mall/backend/migrations"
 )
 
 const (
-	readHeaderTimeout = 10 * time.Second
-	shutdownTimeout   = 5 * time.Second
+	readHeaderTimeout      = 10 * time.Second
+	shutdownTimeout        = 5 * time.Second
+	sessionCleanupInterval = time.Hour
 )
 
 func main() {
@@ -77,11 +81,19 @@ func run(configPath string) error {
 		return fmt.Errorf("初始化令牌管理器失败: %w", err)
 	}
 
+	accountRepo := repo.NewAccountRepo(db)
+	sessionRepo := repo.NewSessionRepo(db)
+	authSvc := service.NewAuthService(accountRepo, sessionRepo, tokens)
+	if err := authSvc.EnsureSeedAccount(context.Background(), cfg.Seed, auth.AccountTypeAdmin, auth.RoleAdmin); err != nil {
+		return fmt.Errorf("引导初始账号失败: %w", err)
+	}
+
 	engine := router.New(router.Deps{
-		Server: cfg.Server,
-		DB:     db,
-		Store:  store,
-		Tokens: tokens,
+		Server:      cfg.Server,
+		DB:          db,
+		Store:       store,
+		Tokens:      tokens,
+		AuthHandler: handler.NewAuthHandler(authSvc),
 	})
 	srv := &http.Server{
 		Addr:              cfg.Server.Addr,
@@ -93,6 +105,13 @@ func run(configPath string) error {
 	defer stop()
 
 	jobs := scheduler.New()
+	if err := jobs.Add(scheduler.Job{
+		Name:     "cleanup_auth_sessions",
+		Interval: sessionCleanupInterval,
+		Run:      authSvc.CleanupSessions,
+	}); err != nil {
+		return fmt.Errorf("注册会话清理任务失败: %w", err)
+	}
 	jobs.Start(ctx)
 	defer jobs.Wait()
 
