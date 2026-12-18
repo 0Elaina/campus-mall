@@ -11,6 +11,7 @@ import (
 	authmod "github.com/0Elaina/campus-mall/backend/internal/module/auth"
 	"github.com/0Elaina/campus-mall/backend/internal/module/cart"
 	"github.com/0Elaina/campus-mall/backend/internal/module/catalog"
+	"github.com/0Elaina/campus-mall/backend/internal/module/order"
 	"github.com/0Elaina/campus-mall/backend/internal/module/wallet"
 	"github.com/0Elaina/campus-mall/backend/internal/pkg/apicode"
 	"github.com/0Elaina/campus-mall/backend/internal/pkg/apiresponse"
@@ -32,6 +33,7 @@ type Deps struct {
 	WalletHandler   *wallet.Handler
 	CartHandler     *cart.Handler
 	AddressHandler  *address.Handler
+	OrderHandler    *order.Handler
 }
 
 type healthStatus struct {
@@ -141,6 +143,19 @@ func New(deps Deps) *gin.Engine {
 		addressGroup.PATCH("/:id/default", deps.AddressHandler.SetDefault)
 		addressGroup.DELETE("/:id", deps.AddressHandler.Delete)
 	}
+	if deps.OrderHandler != nil {
+		orderGroup := v1.Group(
+			"/orders",
+			middleware.Auth(deps.Tokens),
+			middleware.RequireAccountType(pkgauth.AccountTypeUser),
+		)
+		orderGroup.POST("", deps.OrderHandler.Create)
+		orderGroup.GET("", deps.OrderHandler.ListMy)
+		orderGroup.GET("/:order_no", deps.OrderHandler.GetMy)
+		orderGroup.POST("/:order_no/pay", deps.OrderHandler.Pay)
+		orderGroup.POST("/:order_no/cancel", deps.OrderHandler.CancelMy)
+		orderGroup.POST("/:order_no/confirm", deps.OrderHandler.Confirm)
+	}
 
 	// 仅在路由层隔离 B 端管理入口。
 	managedGroup := v1.Group(
@@ -176,6 +191,13 @@ func New(deps Deps) *gin.Engine {
 		managedWallets.GET("/:account_id", deps.WalletHandler.GetAccountWallet)
 		managedWallets.POST("/:account_id/adjust", deps.WalletHandler.Adjust)
 		managedGroup.GET("/wallet-transactions", deps.WalletHandler.ListAllTransactions)
+	}
+	if deps.OrderHandler != nil {
+		managedOrders := managedGroup.Group("/orders")
+		managedOrders.GET("", deps.OrderHandler.ListAll)
+		managedOrders.GET("/:order_no", deps.OrderHandler.GetAny)
+		managedOrders.POST("/complete", deps.OrderHandler.BatchComplete)
+		managedOrders.POST("/:order_no/cancel", deps.OrderHandler.CancelAny)
 	}
 
 	return r

@@ -19,6 +19,7 @@ import (
 	authmod "github.com/0Elaina/campus-mall/backend/internal/module/auth"
 	"github.com/0Elaina/campus-mall/backend/internal/module/cart"
 	"github.com/0Elaina/campus-mall/backend/internal/module/catalog"
+	"github.com/0Elaina/campus-mall/backend/internal/module/order"
 	"github.com/0Elaina/campus-mall/backend/internal/module/wallet"
 	pkgauth "github.com/0Elaina/campus-mall/backend/internal/pkg/auth"
 	"github.com/0Elaina/campus-mall/backend/internal/pkg/filestore"
@@ -32,6 +33,7 @@ const (
 	readHeaderTimeout      = 10 * time.Second
 	shutdownTimeout        = 5 * time.Second
 	sessionCleanupInterval = time.Hour
+	orderScanInterval      = time.Minute
 )
 
 func main() {
@@ -92,10 +94,12 @@ func run(configPath string) error {
 	}
 	accountSvc := account.NewService(db, accountRepo, sessionRepo, store)
 
+	orderRepo := order.NewRepo(db)
+
 	categoryRepo := catalog.NewCategoryRepo(db)
 	productRepo := catalog.NewProductRepo(db)
 	categorySvc := catalog.NewCategoryService(db, categoryRepo)
-	productSvc := catalog.NewProductService(db, productRepo, categoryRepo, store)
+	productSvc := catalog.NewProductService(db, productRepo, categoryRepo, store, orderRepo)
 
 	walletRepo := wallet.NewRepo(db)
 	walletSvc := wallet.NewService(db, walletRepo, accountRepo)
@@ -105,6 +109,8 @@ func run(configPath string) error {
 
 	addressRepo := address.NewRepo(db)
 	addressSvc := address.NewService(db, addressRepo, accountRepo)
+
+	orderSvc := order.NewService(cfg.Order, db, orderRepo, accountRepo, productRepo, walletSvc, cartSvc, addressSvc)
 
 	engine := router.New(router.Deps{
 		Server:          cfg.Server,
@@ -118,6 +124,7 @@ func run(configPath string) error {
 		WalletHandler:   wallet.NewHandler(walletSvc),
 		CartHandler:     cart.NewHandler(cartSvc),
 		AddressHandler:  address.NewHandler(addressSvc),
+		OrderHandler:    order.NewHandler(orderSvc),
 	})
 	srv := &http.Server{
 		Addr:              cfg.Server.Addr,
@@ -135,6 +142,20 @@ func run(configPath string) error {
 		Run:      authSvc.CleanupSessions,
 	}); err != nil {
 		return fmt.Errorf("注册会话清理任务失败: %w", err)
+	}
+	if err := jobs.Add(scheduler.Job{
+		Name:     "close_expired_orders",
+		Interval: orderScanInterval,
+		Run:      orderSvc.CloseExpiredOrders,
+	}); err != nil {
+		return fmt.Errorf("注册超时关单任务失败: %w", err)
+	}
+	if err := jobs.Add(scheduler.Job{
+		Name:     "auto_complete_orders",
+		Interval: orderScanInterval,
+		Run:      orderSvc.AutoCompletePaidOrders,
+	}); err != nil {
+		return fmt.Errorf("注册自动完成订单任务失败: %w", err)
 	}
 	jobs.Start(ctx)
 	defer jobs.Wait()
