@@ -3,19 +3,17 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { MotionConfig } from 'framer-motion'
 import { RouterProvider } from 'react-router'
 import { Toaster } from 'sonner'
-import { setUnauthorizedHandler } from '@/lib/http'
-import { queryClient } from '@/lib/query-client'
-import { router } from '@/router'
-import { loginPathFor, setSessionResetHandler } from '@/stores/auth'
+import { router } from '@/app/router'
+import { http, queryClient, useAuthStore } from '@/app/runtime'
 
 export default function App() {
   useEffect(() => {
-    setUnauthorizedHandler((scope) => {
-      void router.navigate(loginPathFor(scope), { replace: true })
+    http.setUnauthorizedHandler(() => {
+      void router.navigate('/login', { replace: true })
     })
-    setSessionResetHandler((scope) => {
-      void queryClient.cancelQueries({ queryKey: [scope] })
-      queryClient.removeQueries({ queryKey: [scope] })
+    useAuthStore.getState().setSessionResetHandler(() => {
+      void queryClient.cancelQueries({ queryKey: ['private'] })
+      queryClient.removeQueries({ queryKey: ['private'] })
     })
   }, [])
 
