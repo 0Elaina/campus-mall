@@ -26,7 +26,8 @@ import { Link, Outlet, useLocation } from 'react-router'
 import { useLogout } from '@/features/auth/hooks'
 import { useStoreInfo } from '@/features/store/queries'
 import { useAuthStore } from '@/lib/runtime'
-import { adminNavItems, AdminSidebarContent } from './AdminSidebar'
+import { adminNavItems } from '../nav-items'
+import { AdminSidebarContent } from './AdminSidebar'
 
 export function AdminShell() {
   const [collapsed, setCollapsed] = useState(false)

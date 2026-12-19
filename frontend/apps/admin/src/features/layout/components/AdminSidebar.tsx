@@ -5,18 +5,12 @@ import {
   TooltipTrigger,
 } from '@campus-mall/ui/components/tooltip'
 import {
-  LayoutDashboard,
   PanelLeftClose,
   PanelLeftOpen,
-  Settings,
   Store,
 } from 'lucide-react'
 import { NavLink } from 'react-router'
-
-export const adminNavItems = [
-  { to: '/', label: '工作台', icon: LayoutDashboard, end: true },
-  { to: '/settings', label: '个人设置', icon: Settings, end: false },
-] as const
+import { adminNavItems } from '../nav-items'
 
 interface AdminSidebarContentProps {
   storeName: string
