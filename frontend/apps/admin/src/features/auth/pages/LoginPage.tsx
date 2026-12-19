@@ -4,6 +4,7 @@ import { Badge } from '@campus-mall/ui/components/badge'
 import { Button } from '@campus-mall/ui/components/button'
 import { Input } from '@campus-mall/ui/components/input'
 import { Label } from '@campus-mall/ui/components/label'
+import { Skeleton } from '@campus-mall/ui/components/skeleton'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation } from '@tanstack/react-query'
 import { motion } from 'framer-motion'
@@ -28,10 +29,23 @@ export function LoginPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const setSession = useAuthStore((state) => state.setSession)
-  const { data: store } = useStoreInfo()
+  const { data: store, isLoading: storeLoading, isError: storeError } = useStoreInfo()
 
   const storeName = store?.name || '校园便利店'
   const isOpen = store?.status === 'OPEN'
+  const renderStoreValue = (value?: string, className?: string) => {
+    if (storeLoading) {
+      return <Skeleton className="ml-auto h-3.5 w-24" />
+    }
+    if (storeError) {
+      return <span className="ml-auto text-muted-foreground">暂未获取</span>
+    }
+    return (
+      <span className={cn('ml-auto truncate text-right', className)}>
+        {value?.trim() || '暂未配置'}
+      </span>
+    )
+  }
 
   const {
     register,
@@ -130,16 +144,12 @@ export function LoginPage() {
             <div className="flex items-center gap-2.5">
               <Clock className="size-3.5 shrink-0 text-primary" />
               <span className="font-medium text-foreground">营业时段</span>
-              <span className="ml-auto tabular-num">
-                {store?.business_hours || '08:00-23:00'}
-              </span>
+              {renderStoreValue(store?.business_hours, 'tabular-num')}
             </div>
             <div className="flex items-center gap-2.5">
               <MapPin className="size-3.5 shrink-0 text-citrus-strong" />
               <span className="font-medium text-foreground">自提地点</span>
-              <span className="ml-auto truncate text-right">
-                {store?.pickup_address || '学生活动中心一楼北侧'}
-              </span>
+              {renderStoreValue(store?.pickup_address)}
             </div>
           </div>
         </section>

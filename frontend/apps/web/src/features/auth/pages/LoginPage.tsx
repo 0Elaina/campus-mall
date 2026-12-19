@@ -19,7 +19,7 @@ export function LoginPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const setSession = useAuthStore((state) => state.setSession)
-  const { data: store } = useStoreInfo()
+  const { data: store, isLoading: storeLoading, isError: storeError } = useStoreInfo()
 
   const {
     register,
@@ -54,6 +54,8 @@ export function LoginPage() {
       title="欢迎回到校园便利店"
       description="登录你的 C 端账号，管理个人资料与后续购物订单。"
       store={store}
+      storeLoading={storeLoading}
+      storeError={storeError}
       footer={
         <>
           还没有账号？{' '}

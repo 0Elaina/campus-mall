@@ -11,10 +11,11 @@ import { Input } from '@campus-mall/ui/components/input'
 import { Label } from '@campus-mall/ui/components/label'
 import { Separator } from '@campus-mall/ui/components/separator'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Camera, Loader2 } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
+import { authKeys } from '@/features/auth/hooks'
 import { accountApi, useAuthStore } from '@/lib/runtime'
 import {
   profileSchema,
@@ -28,7 +29,8 @@ interface ProfileFormProps {
 
 export function ProfileForm({ account }: ProfileFormProps) {
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const updateAccount = useAuthStore((state) => state.updateAccount)
+  const queryClient = useQueryClient()
+  const patchAccount = useAuthStore((state) => state.patchAccount)
 
   const {
     register,
@@ -41,13 +43,26 @@ export function ProfileForm({ account }: ProfileFormProps) {
   })
 
   useEffect(() => {
-    reset({ nickname: account.nickname })
-  }, [account.nickname, reset])
+    if (!isDirty) {
+      reset({ nickname: account.nickname })
+    }
+  }, [account.nickname, isDirty, reset])
+
+  const syncAccountCache = (
+    updated: Account,
+    patch: Partial<Pick<Account, 'nickname' | 'avatar_path'>>,
+  ) => {
+    patchAccount(updated.id, patch)
+    queryClient.setQueryData<Account>(
+      [...authKeys.me, updated.id],
+      (prev) => (prev ? { ...prev, ...patch } : { ...updated, ...patch }),
+    )
+  }
 
   const avatarMutation = useMutation({
     mutationFn: (file: File) => accountApi.uploadAvatar(file),
     onSuccess: (updated) => {
-      updateAccount(updated)
+      syncAccountCache(updated, { avatar_path: updated.avatar_path })
       toast.success('头像已更新')
     },
   })
@@ -56,7 +71,7 @@ export function ProfileForm({ account }: ProfileFormProps) {
     mutationFn: (values: ProfileFormValues) =>
       accountApi.updateProfile({ nickname: values.nickname }),
     onSuccess: (updated) => {
-      updateAccount(updated)
+      syncAccountCache(updated, { nickname: updated.nickname })
       reset({ nickname: updated.nickname })
       toast.success('昵称已保存')
     },

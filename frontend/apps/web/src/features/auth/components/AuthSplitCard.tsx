@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { cn, type StoreInfo } from '@campus-mall/shared'
 import { Badge } from '@campus-mall/ui/components/badge'
+import { Skeleton } from '@campus-mall/ui/components/skeleton'
 import { motion } from 'framer-motion'
 import { ArrowLeft, Clock, MapPin, Store } from 'lucide-react'
 import { Link } from 'react-router'
@@ -10,6 +11,8 @@ interface AuthSplitCardProps {
   title: string
   description: string
   store?: StoreInfo
+  storeLoading?: boolean
+  storeError?: boolean
   children: ReactNode
   footer: ReactNode
 }
@@ -19,11 +22,26 @@ export function AuthSplitCard({
   title,
   description,
   store,
+  storeLoading = false,
+  storeError = false,
   children,
   footer,
 }: AuthSplitCardProps) {
   const storeName = store?.name || '校园便利店'
   const isOpen = store?.status === 'OPEN'
+  const renderStoreValue = (value?: string, className?: string) => {
+    if (storeLoading) {
+      return <Skeleton className="ml-auto h-3.5 w-24" />
+    }
+    if (storeError) {
+      return <span className="ml-auto text-muted-foreground">暂未获取</span>
+    }
+    return (
+      <span className={cn('ml-auto truncate text-right', className)}>
+        {value?.trim() || '暂未配置'}
+      </span>
+    )
+  }
 
   return (
     <main className="canvas-paper relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-10 sm:px-6">
@@ -107,16 +125,12 @@ export function AuthSplitCard({
             <div className="flex items-center gap-2.5">
               <Clock className="size-3.5 shrink-0 text-primary" />
               <span className="font-medium text-foreground">营业时间</span>
-              <span className="ml-auto tabular-num">
-                {store?.business_hours || '08:00-23:00'}
-              </span>
+              {renderStoreValue(store?.business_hours, 'tabular-num')}
             </div>
             <div className="flex items-center gap-2.5">
               <MapPin className="size-3.5 shrink-0 text-citrus-strong" />
               <span className="font-medium text-foreground">自提地点</span>
-              <span className="ml-auto truncate text-right">
-                {store?.pickup_address || '学生活动中心一楼北侧'}
-              </span>
+              {renderStoreValue(store?.pickup_address)}
             </div>
           </div>
         </section>

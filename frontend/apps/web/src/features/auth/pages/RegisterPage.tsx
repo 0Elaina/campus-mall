@@ -19,7 +19,7 @@ export function RegisterPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const setSession = useAuthStore((state) => state.setSession)
-  const { data: store } = useStoreInfo()
+  const { data: store, isLoading: storeLoading, isError: storeError } = useStoreInfo()
 
   const {
     register,
@@ -64,6 +64,8 @@ export function RegisterPage() {
       title="创建校园便利店账号"
       description="几秒钟开启账户，享受便捷的宿舍配送与到店自提体验。"
       store={store}
+      storeLoading={storeLoading}
+      storeError={storeError}
       footer={
         <>
           已有账号？{' '}
