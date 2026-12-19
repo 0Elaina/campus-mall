@@ -2,8 +2,11 @@ package router
 
 import (
 	"github.com/gin-gonic/gin"
+	swaggerFiles "github.com/swaggo/files"
+	ginSwagger "github.com/swaggo/gin-swagger"
 	"gorm.io/gorm"
 
+	_ "github.com/0Elaina/campus-mall/backend/docs"
 	"github.com/0Elaina/campus-mall/backend/internal/config"
 	"github.com/0Elaina/campus-mall/backend/internal/middleware"
 	"github.com/0Elaina/campus-mall/backend/internal/module/account"
@@ -70,6 +73,9 @@ func New(deps Deps) *gin.Engine {
 
 	if deps.Store != nil {
 		r.Static(deps.Store.URLPrefix(), deps.Store.Dir())
+	}
+	if deps.Server.Mode != gin.ReleaseMode {
+		r.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
 	}
 
 	v1 := r.Group("/api/v1")
