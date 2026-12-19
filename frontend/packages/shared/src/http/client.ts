@@ -5,8 +5,8 @@ import axios, {
 } from 'axios'
 import { toast } from 'sonner'
 import { ApiError, isApiError } from './api-error'
-import type { AuthStore } from './auth-store'
-import type { ApiResponse, AuthSession } from './types'
+import type { AuthStore } from '../auth/auth-store'
+import type { ApiResponse, AuthSession } from '../types/api'
 
 declare module 'axios' {
   interface AxiosRequestConfig {

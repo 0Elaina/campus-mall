@@ -1,5 +1,5 @@
 import { create, type StoreApi, type UseBoundStore } from 'zustand'
-import type { Account, AccountType, AuthSession } from './types'
+import type { Account, AccountType, AuthSession } from '../types/api'
 
 export interface AuthState {
   accountType: AccountType
