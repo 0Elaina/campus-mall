@@ -294,6 +294,7 @@ B 端分页查询与筛选全量商品列表（含下架商品与禁用分类下
 | category_id | string | query | ❌ | 分类 ID |
 | keyword | string | query | ❌ | 按名称或简介模糊匹配 |
 | status | string | query | ❌ | 状态筛选：`ON_SALE`、`OFF_SALE` |
+| max_stock | int | query | ❌ | 最大库存阈值（`>= 0`），用于筛选低库存或售罄商品 |
 | sort | string | query | ❌ | 排序：`newest`、`price_asc`、`price_desc`、`sales_desc` |
 
 **响应示例**
