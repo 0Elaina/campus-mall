@@ -12,6 +12,7 @@ import (
 
 	"github.com/0Elaina/campus-mall/backend/internal/config"
 	"github.com/0Elaina/campus-mall/backend/internal/database"
+	"github.com/0Elaina/campus-mall/backend/internal/pkg/timex"
 	"github.com/0Elaina/campus-mall/backend/migrations"
 )
 
@@ -56,9 +57,12 @@ func run(configPath string, reset bool) error {
 	}
 
 	var (
-		catCreated  int
-		prodCreated int
+		catCreated   int
+		prodCreated  int
+		userCreated  int
+		orderCreated int
 	)
+	now := timex.NowUTC()
 	err = db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if reset {
 			if err := resetDemoData(ctx, tx); err != nil {
@@ -68,11 +72,19 @@ func run(configPath string, reset bool) error {
 		if err := seedStoreDefaults(ctx, tx); err != nil {
 			return err
 		}
-		_, cc, pc, err := seedCatalog(ctx, tx, coverURLs)
+		products, cc, pc, err := seedCatalog(ctx, tx, coverURLs)
 		if err != nil {
 			return err
 		}
-		catCreated, prodCreated = cc, pc
+		users, uc, err := seedUsers(ctx, tx, now)
+		if err != nil {
+			return err
+		}
+		oc, err := seedOrdersAndWallets(ctx, tx, users, products, now)
+		if err != nil {
+			return err
+		}
+		catCreated, prodCreated, userCreated, orderCreated = cc, pc, uc, oc
 		return nil
 	})
 	if err != nil {
@@ -80,8 +92,8 @@ func run(configPath string, reset bool) error {
 	}
 
 	fmt.Printf(
-		"演示数据灌入完成: 新增分类 %d 个, 新增商品 %d 个, 新生成封面 %d 张\n",
-		catCreated, prodCreated, coverCreated,
+		"演示数据灌入完成: 新增分类 %d 个, 新增商品 %d 个, 新生成封面 %d 张, 新增用户 %d 个, 新增订单 %d 笔\n",
+		catCreated, prodCreated, coverCreated, userCreated, orderCreated,
 	)
 	return nil
 }
