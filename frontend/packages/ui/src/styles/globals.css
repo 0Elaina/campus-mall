@@ -1,0 +1,196 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@source "../components";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --radius: 0.875rem;
+
+  /* 暖白米纸底与层级表面 */
+  --background: #faf8f4;
+  --foreground: #1f2421;
+  --card: #ffffff;
+  --card-foreground: #1f2421;
+  --popover: #ffffff;
+  --popover-foreground: #1f2421;
+
+  /* 抹茶绿主色 */
+  --primary: #2f7d57;
+  --primary-hover: #266948;
+  --primary-soft: #e8f3ec;
+  --primary-foreground: #ffffff;
+
+  /* 柔和辅助面与悬停态（对齐官方 shadcn 语义） */
+  --secondary: #f3efe7;
+  --secondary-foreground: #2c332e;
+  --muted: #f3efe7;
+  --muted-foreground: #636b64;
+  --accent: #eaf2ec;
+  --accent-foreground: #1f2421;
+
+  /* 柑橘橙品牌点缀 */
+  --citrus: #e67a2e;
+  --citrus-strong: #c45d18;
+  --citrus-soft: #fdf0e6;
+  --citrus-foreground: #ffffff;
+
+  /* 状态色 */
+  --destructive: #c94a3f;
+  --destructive-soft: #fbeceb;
+  --destructive-foreground: #ffffff;
+  --warning: #d4821a;
+  --warning-soft: #fdf4e4;
+  --info: #3572a5;
+  --info-soft: #ebf3f9;
+
+  /* 描边、输入框与焦点环 */
+  --border: #e6e0d4;
+  --input: #ddd6c7;
+  --ring: #2f7d57;
+
+  /* 柔光阴影体系 */
+  --shadow-card:
+    0 1px 2px rgba(31, 36, 33, 0.04),
+    0 8px 24px -12px rgba(31, 36, 33, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --shadow-elevated:
+    0 2px 6px rgba(31, 36, 33, 0.05),
+    0 18px 40px -16px rgba(31, 36, 33, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  --shadow-glass:
+    0 8px 32px -12px rgba(31, 36, 33, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.7);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-foreground: var(--primary-foreground);
+
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-citrus: var(--citrus);
+  --color-citrus-strong: var(--citrus-strong);
+  --color-citrus-soft: var(--citrus-soft);
+  --color-citrus-foreground: var(--citrus-foreground);
+
+  --color-destructive: var(--destructive);
+  --color-destructive-soft: var(--destructive-soft);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --radius-sm: calc(var(--radius) - 6px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 6px);
+  --radius-2xl: calc(var(--radius) + 12px);
+
+  --shadow-card: var(--shadow-card);
+  --shadow-elevated: var(--shadow-elevated);
+  --shadow-glass: var(--shadow-glass);
+
+  --font-sans:
+    "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui,
+    -apple-system, sans-serif;
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  html {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--background);
+    color: var(--foreground);
+  }
+
+  ::selection {
+    background-color: var(--primary-soft);
+    color: var(--primary);
+  }
+}
+
+/* 日系暖白米纸背景 + 轻微抹茶/柑橘天光漫反射 */
+.canvas-paper {
+  background-color: var(--background);
+  background-image:
+    radial-gradient(60rem 36rem at 8% -6%, rgba(47, 125, 87, 0.08), transparent 62%),
+    radial-gradient(52rem 34rem at 96% 8%, rgba(230, 122, 46, 0.09), transparent 60%),
+    radial-gradient(48rem 28rem at 50% 108%, rgba(47, 125, 87, 0.05), transparent 65%);
+}
+
+/* 次表面高斯磨砂光学浮层 */
+.surface-glass {
+  background-color: rgba(255, 253, 249, 0.76);
+  backdrop-filter: blur(18px) saturate(180%);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  border: 1px solid rgba(230, 224, 212, 0.8);
+  box-shadow: var(--shadow-glass);
+}
+
+/* 卡片微距高光质感 */
+.surface-card {
+  background-color: var(--card);
+  border: 1px solid rgba(230, 224, 212, 0.9);
+  box-shadow: var(--shadow-card);
+}
+
+/* 价格、代币、KPI 等宽数字排版 */
+.tabular-num {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+/* 杂志冷标辅助文案 */
+.eyebrow {
+  font-size: 0.6875rem;
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+/* 轻量阻尼按压回弹 */
+.pressable {
+  transition:
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 160ms ease,
+    border-color 160ms ease,
+    box-shadow 180ms ease;
+}
+
+.pressable:active:not(:disabled) {
+  transform: scale(0.975);
+}

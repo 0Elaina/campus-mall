@@ -1,0 +1,20 @@
+{
+  "$schema": "https://ui.shadcn.com/schema.json",
+  "style": "new-york",
+  "rsc": false,
+  "tsx": true,
+  "tailwind": {
+    "config": "",
+    "css": "src/styles/globals.css",
+    "baseColor": "neutral",
+    "cssVariables": true
+  },
+  "iconLibrary": "lucide",
+  "aliases": {
+    "components": "@campus-mall/ui/components",
+    "utils": "@campus-mall/shared",
+    "ui": "@campus-mall/ui/components",
+    "lib": "@campus-mall/ui/lib",
+    "hooks": "@campus-mall/ui/hooks"
+  }
+}
