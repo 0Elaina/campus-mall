@@ -36,14 +36,27 @@ export function useLogout(redirectTo = '/login') {
     mutationFn: async () => {
       const refreshToken = useAuthStore.getState().session?.refresh_token
       if (!refreshToken) {
-        return
+        return { refreshToken: undefined, serverRevoked: true }
       }
-      await authApi.logout(refreshToken)
+      try {
+        await authApi.logout(refreshToken)
+        return { refreshToken, serverRevoked: true }
+      } catch {
+        return { refreshToken, serverRevoked: false }
+      }
     },
     meta: { silentError: true },
-    onSettled: () => {
+    onSuccess: ({ refreshToken, serverRevoked }) => {
+      const currentRefreshToken = useAuthStore.getState().session?.refresh_token
+      if (refreshToken && currentRefreshToken !== refreshToken) {
+        return
+      }
       clearLocalSession()
-      toast.success('已退出管理后台')
+      if (serverRevoked) {
+        toast.success('已退出管理后台')
+      } else {
+        toast.warning('已在本地退出，服务端会话注销未确认')
+      }
       void navigate(redirectTo, { replace: true })
     },
   })

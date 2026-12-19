@@ -42,16 +42,20 @@ export function RegisterPage() {
         password: values.password,
         nickname: values.nickname || undefined,
       }),
-    onSuccess: (session) => {
-      setSession(session)
-      toast.success('注册成功，已自动登录')
-      const state = location.state as { from?: unknown } | null
-      void navigate(resolveSafeRedirect(state?.from, '/'), { replace: true })
-    },
   })
 
   const onSubmit = (values: RegisterFormValues) => {
-    registerMutation.mutate(values)
+    registerMutation.mutate(values, {
+      onSuccess: (session) => {
+        if (useAuthStore.getState().session) {
+          return
+        }
+        setSession(session)
+        toast.success('注册成功，已自动登录')
+        const state = location.state as { from?: unknown } | null
+        void navigate(resolveSafeRedirect(state?.from, '/'), { replace: true })
+      },
+    })
   }
 
   return (

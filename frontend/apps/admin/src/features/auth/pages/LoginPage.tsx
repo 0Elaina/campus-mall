@@ -44,13 +44,21 @@ export function LoginPage() {
 
   const loginMutation = useMutation({
     mutationFn: (values: LoginFormValues) => authApi.loginAdmin(values),
-    onSuccess: (session) => {
-      setSession(session)
-      toast.success(`欢迎进入工作台，${session.account.nickname}`)
-      const state = location.state as { from?: unknown } | null
-      void navigate(resolveSafeRedirect(state?.from, '/'), { replace: true })
-    },
   })
+
+  const onSubmit = (values: LoginFormValues) => {
+    loginMutation.mutate(values, {
+      onSuccess: (session) => {
+        if (useAuthStore.getState().session) {
+          return
+        }
+        setSession(session)
+        toast.success(`欢迎进入工作台，${session.account.nickname}`)
+        const state = location.state as { from?: unknown } | null
+        void navigate(resolveSafeRedirect(state?.from, '/'), { replace: true })
+      },
+    })
+  }
 
   return (
     <main className="canvas-paper flex min-h-screen items-center justify-center px-4 py-10 sm:px-6">
@@ -161,7 +169,7 @@ export function LoginPage() {
           </div>
 
           <form
-            onSubmit={handleSubmit((values) => loginMutation.mutate(values))}
+            onSubmit={handleSubmit(onSubmit)}
             className="space-y-4"
             noValidate
           >

@@ -7,7 +7,7 @@ import { Loader2, ShieldAlert } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
-import { accountApi, clearLocalSession } from '@/lib/runtime'
+import { accountApi, clearLocalSession, useAuthStore } from '@/lib/runtime'
 import {
   changePasswordSchema,
   type ChangePasswordFormValues,
@@ -26,12 +26,26 @@ export function SecurityForm() {
   })
 
   const passwordMutation = useMutation({
-    mutationFn: (values: ChangePasswordFormValues) =>
-      accountApi.changePassword({
+    mutationFn: async (values: ChangePasswordFormValues) => {
+      const currentSession = useAuthStore.getState().session
+      await accountApi.changePassword({
         old_password: values.oldPassword,
         new_password: values.newPassword,
-      }),
-    onSuccess: () => {
+      })
+      return {
+        accountId: currentSession?.account.id,
+        refreshToken: currentSession?.refresh_token,
+      }
+    },
+    onSuccess: ({ accountId, refreshToken }) => {
+      const currentSession = useAuthStore.getState().session
+      const sameSession =
+        currentSession?.account.id === accountId &&
+        currentSession?.refresh_token === refreshToken
+      if (!sameSession) {
+        toast.success('密码已修改，原会话将在刷新或令牌过期后失效')
+        return
+      }
       clearLocalSession()
       toast.success('密码已修改，请使用新密码重新登录')
       void navigate('/login', { replace: true })
@@ -42,7 +56,7 @@ export function SecurityForm() {
     <div className="max-w-md space-y-5">
       <div className="flex items-start gap-3 rounded-2xl border border-warning/25 bg-warning-soft/80 p-3.5 text-xs leading-relaxed text-foreground">
         <ShieldAlert className="mt-0.5 size-4 shrink-0 text-warning" />
-        <p>修改密码后，全部已登录管理端会话会立即失效，需要使用新密码重新登录。</p>
+        <p>修改密码后，本机将退出并需要重新登录；其他管理端设备的刷新令牌会立即吊销，已签发的短期访问令牌在过期前仍可使用。</p>
       </div>
 
       <form

@@ -32,16 +32,20 @@ export function LoginPage() {
 
   const loginMutation = useMutation({
     mutationFn: (values: LoginFormValues) => authApi.loginUser(values),
-    onSuccess: (session) => {
-      setSession(session)
-      toast.success(`欢迎回来，${session.account.nickname}`)
-      const state = location.state as { from?: unknown } | null
-      void navigate(resolveSafeRedirect(state?.from, '/'), { replace: true })
-    },
   })
 
   const onSubmit = (values: LoginFormValues) => {
-    loginMutation.mutate(values)
+    loginMutation.mutate(values, {
+      onSuccess: (session) => {
+        if (useAuthStore.getState().session) {
+          return
+        }
+        setSession(session)
+        toast.success(`欢迎回来，${session.account.nickname}`)
+        const state = location.state as { from?: unknown } | null
+        void navigate(resolveSafeRedirect(state?.from, '/'), { replace: true })
+      },
+    })
   }
 
   return (
