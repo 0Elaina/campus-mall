@@ -7,11 +7,12 @@ import {
   CardTitle,
 } from '@campus-mall/ui/components/card'
 import { createBrowserRouter, Link } from 'react-router'
+import { ProfilePage } from '@/features/account/pages/ProfilePage'
 import { LoginPage } from '@/features/auth/pages/LoginPage'
 import { RegisterPage } from '@/features/auth/pages/RegisterPage'
 import { CustomerShell } from '@/features/layout/components/CustomerShell'
 import { HomePage } from '@/features/store/pages/HomePage'
-import { GuestOnly } from '@/router/guards'
+import { GuestOnly, RequireAuth } from '@/router/guards'
 
 export const router = createBrowserRouter([
   {
@@ -25,6 +26,10 @@ export const router = createBrowserRouter([
     element: <CustomerShell />,
     children: [
       { path: '/', element: <HomePage /> },
+      {
+        element: <RequireAuth />,
+        children: [{ path: '/profile', element: <ProfilePage /> }],
+      },
     ],
   },
   {
