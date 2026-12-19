@@ -50,9 +50,7 @@ export function WorkspacePage() {
       <div className="grid gap-5 lg:grid-cols-[1.35fr_0.95fr]">
         <Card className="surface-card rounded-3xl">
           <CardHeader className="flex flex-row items-start justify-between gap-4 space-y-0">
-            <CardTitle className="text-lg">
-              {store?.name || '店铺信息'}
-            </CardTitle>
+            <CardTitle className="text-lg">店铺信息</CardTitle>
             {store && (
               <Badge
                 variant="outline"
