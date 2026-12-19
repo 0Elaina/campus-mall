@@ -76,19 +76,16 @@ export function createAuthStore(accountType: AccountType): AuthStore {
       }
     },
     updateAccount: (account) => {
-      set((state) => {
-        const current = state.session
-        if (
-          !current ||
-          account.account_type !== accountType ||
-          current.account.id !== account.id
-        ) {
-          return state
-        }
-        const next: AuthSession = { ...current, account }
-        writeSession(storageKey, next)
-        return { session: next }
-      })
+      if (account.account_type !== accountType) {
+        return
+      }
+      const latest = readSession(storageKey, accountType) ?? get().session
+      if (!latest || latest.account.id !== account.id) {
+        return
+      }
+      const next: AuthSession = { ...latest, account }
+      writeSession(storageKey, next)
+      set({ session: next })
     },
     clearSession: () => {
       const prev = get().session

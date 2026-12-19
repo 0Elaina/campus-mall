@@ -137,7 +137,11 @@ export function createHttpClient({
           { refresh_token: latest.refresh_token },
           { timeout },
         )
-        if (!isEpochActive(startEpoch)) {
+        const currentAfterRefresh = authStore.getState().syncFromStorage()
+        if (
+          !isEpochActive(startEpoch) ||
+          currentAfterRefresh?.refresh_token !== latest.refresh_token
+        ) {
           throw staleSessionError()
         }
         const body = res.data
@@ -156,6 +160,7 @@ export function createHttpClient({
         if (isApiError(err) && err.code === 'SESSION_CHANGED') {
           throw err
         }
+        const currentOnError = authStore.getState().syncFromStorage()
         if (!isEpochActive(startEpoch)) {
           throw staleSessionError()
         }
@@ -166,6 +171,9 @@ export function createHttpClient({
             : new ApiError(0, 'UNKNOWN_ERROR', '发生未知错误, 请稍后重试')
 
         if (isAuthInvalidationError(apiErr)) {
+          if (currentOnError?.refresh_token !== latest.refresh_token) {
+            throw staleSessionError()
+          }
           authStore.getState().clearSession()
           toast.error(
             apiErr.code === 'ACCOUNT_DISABLED'
@@ -208,6 +216,12 @@ export function createHttpClient({
 
   rawClient.interceptors.response.use(
     (response) => {
+      const config = response.config
+      if (config && !config.skipAuth && config._sessionEpoch !== undefined) {
+        if (!isEpochActive(config._sessionEpoch)) {
+          return Promise.reject(staleSessionError())
+        }
+      }
       const body = response.data
       if (!isApiEnvelope(body)) {
         return body
