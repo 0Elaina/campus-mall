@@ -12,6 +12,7 @@ import (
 	"github.com/0Elaina/campus-mall/backend/internal/module/cart"
 	"github.com/0Elaina/campus-mall/backend/internal/module/catalog"
 	"github.com/0Elaina/campus-mall/backend/internal/module/order"
+	"github.com/0Elaina/campus-mall/backend/internal/module/stats"
 	"github.com/0Elaina/campus-mall/backend/internal/module/wallet"
 	"github.com/0Elaina/campus-mall/backend/internal/pkg/apicode"
 	"github.com/0Elaina/campus-mall/backend/internal/pkg/apiresponse"
@@ -34,6 +35,7 @@ type Deps struct {
 	CartHandler     *cart.Handler
 	AddressHandler  *address.Handler
 	OrderHandler    *order.Handler
+	StatsHandler    *stats.Handler
 }
 
 type healthStatus struct {
@@ -198,6 +200,12 @@ func New(deps Deps) *gin.Engine {
 		managedOrders.GET("/:order_no", deps.OrderHandler.GetAny)
 		managedOrders.POST("/complete", deps.OrderHandler.BatchComplete)
 		managedOrders.POST("/:order_no/cancel", deps.OrderHandler.CancelAny)
+	}
+	if deps.StatsHandler != nil {
+		managedStats := managedGroup.Group("/stats")
+		managedStats.GET("/overview", deps.StatsHandler.Overview)
+		managedStats.GET("/trends", deps.StatsHandler.Trends)
+		managedStats.GET("/top-products", deps.StatsHandler.TopProducts)
 	}
 
 	return r

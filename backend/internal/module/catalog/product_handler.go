@@ -33,6 +33,7 @@ func NewProductHandler(svc *ProductService) *ProductHandler {
 // @Param category_id query string false "分类 ID"
 // @Param keyword query string false "名称或简介关键字"
 // @Param status query string false "上架状态(ON_SALE/OFF_SALE, 仅管理端生效)"
+// @Param max_stock query int false "最大库存阈值(>=0, 仅管理端生效)"
 // @Param sort query string false "排序(newest/price_asc/price_desc/sales_desc)"
 // @Success 200 {object} apiresponse.ApiResponse{data=pagination.Result[ProductVO]}
 // @Router /products [get]
@@ -58,6 +59,7 @@ func (h *ProductHandler) List(onlyVisible bool) gin.HandlerFunc {
 			CategoryID:  categoryID,
 			Keyword:     query.Keyword,
 			Status:      query.Status,
+			MaxStock:    query.MaxStock,
 			Sort:        query.Sort,
 			OnlyVisible: onlyVisible,
 			Page:        query.Query,

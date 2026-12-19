@@ -52,6 +52,7 @@ type ListProductsQuery struct {
 	CategoryID string `form:"category_id"`
 	Keyword    string `form:"keyword"`
 	Status     string `form:"status"`
+	MaxStock   *int   `form:"max_stock"`
 	Sort       string `form:"sort"`
 }
 
