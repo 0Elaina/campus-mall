@@ -14,9 +14,9 @@
 | 框架与构建 | React 19 + TypeScript 6 + Vite 8 | 现代 SPA 工程，开发代理 `/api` 与 `/uploads` 至 `http://localhost:8080` |
 | 路由 / 服务端状态 / 表格 | React Router 8 + TanStack Query 5 + TanStack Table 9 | C 端商城与 B 端后台按路由隔离，共用 API 与鉴权底座 |
 | 客户端状态与表单校验 | Zustand 5 + React Hook Form 7 + Zod 4 | 轻量会话与 UI 状态管理，表单统一 Zod 校验 |
-| HTTP 与 AI 流式 | `axios` + 原生 `fetch`（`ReadableStream`） | 常规 REST 走 `axios` 拦截器（双 Token 无感刷新），AI SSE 流式走原生 `fetch` |
-| 样式、组件与动效 | Tailwind CSS v4 + shadcn/ui（Radix UI）+ `lucide-react` + `sonner` + `framer-motion` | 日系清爽便利店视觉风格（暖白米纸底 + 抹茶/柑橘点缀 + 磨砂浮层 + 弹簧微动效） |
-| 图表 / 内容 / 日期 / 类型 | Recharts 3 + `react-markdown`（`remark-gfm`）+ `dayjs` + `openapi-typescript` | B 端经营图表与 AI Markdown 回复渲染；注意 `backend/docs/swagger.json` 为 Swagger 2.0，接入 `openapi-typescript` 前需先转换为 OpenAPI 3.x |
+| HTTP 与 AI 流式 | `axios` + 原生 `fetch`（`ReadableStream`） | 常规 REST 走 `axios` 拦截器（信封解包 + 按端 `USER`/`ADMIN` 双槽单飞刷新），AI SSE 流式走原生 `fetch` |
+| 样式、组件与动效 | Tailwind CSS v4 + shadcn/ui（Radix UI）+ `lucide-react` + `sonner` + `framer-motion` | 日系清爽便利店视觉风格（暖白米纸底 + 抹茶/柑橘点缀 + 磨砂浮层 + 弹簧微动效）；全局请求异常由 TanStack Query 统一通过 `sonner` 提示（`meta.silentError` 可按需关闭） |
+| 图表 / 内容 / 日期 / 类型 | Recharts 3 + `react-markdown`（`remark-gfm`）+ `dayjs` | B 端经营图表与 AI Markdown 回复渲染；因 `backend/docs/swagger.json` 为 Swagger 2.0（`openapi-typescript` v7 仅支持 OpenAPI 3.x），前端当前按模块手写显式 TS 类型 |
 
 ## 3. 后端技术选型
 

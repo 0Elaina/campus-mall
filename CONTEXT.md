@@ -49,4 +49,5 @@ Campus Mall 是一个轻量级校园超市系统，通过与人民币 1:1 对应
 - **运行时文案**：对外提示、启动/配置报错、内部错误与 `slog` 日志消息统一使用中文与半角符号（`slog` 字段 key 保留英文标识符）。
 - **文档边界**：文档只记录长期稳定的已确认事实，不写文件树，不提前编写未落地的业务、表结构或接口文档。
 - **Git 与 Ignore**：`main` 保留纯净后端底座（供开发者自行手写前端练习）；`dev` 为 AI 迭代完整全栈项目的独立长期分支，所有迭代均从 `dev` 切短分支并 Squash Merge 回 `dev`（不合回 `main`）；Conventional Commits 中文摘要；根目录 `.gitignore` 仅管公共项与 AI 规则文件（忽略 `AGENTS.md`），`backend/`、`frontend/` 与各子项目目录各自维护 `.gitignore`。
-- **Web 视觉美学**：日系清爽便利店风格（暖白米纸底 + 鲜活抹茶/柑橘点缀 + 次表面磨砂浮层 + 细腻弹簧微动效）；C 端商城与 B 端后台同处 `frontend/apps/web` 按路由隔离。
+- **Web 视觉美学**：日系清爽便利店风格（暖白米纸底 + 鲜活抹茶/柑橘点缀 + 次表面磨砂浮层 + 细腻弹簧微动效）；C 端商城与 B 端后台同处 `frontend/apps/web` 按路由隔离，登录态按 `USER`/`ADMIN` 双槽独立持久化（支持同浏览器双开演示）。
+- **Web 工程约定**：业务代码直接使用 `axios`（`http` 解包与按端单飞刷新）+ TanStack Query 原生 API 与全局 `sonner` 错误提示（支持 `meta.silentError` 关闭），不建空服务中间层；接口 TS 类型按模块手写显式定义（因 `backend/docs/swagger.json` 为 Swagger 2.0）。
