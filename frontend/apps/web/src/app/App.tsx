@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { TooltipProvider } from '@campus-mall/ui/components/tooltip'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { MotionConfig } from 'framer-motion'
 import { RouterProvider } from 'react-router'
@@ -16,8 +17,10 @@ export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <MotionConfig reducedMotion="user">
-        <RouterProvider router={router} />
-        <Toaster position="top-center" richColors closeButton />
+        <TooltipProvider>
+          <RouterProvider router={router} />
+          <Toaster position="top-center" richColors closeButton />
+        </TooltipProvider>
       </MotionConfig>
     </QueryClientProvider>
   )
