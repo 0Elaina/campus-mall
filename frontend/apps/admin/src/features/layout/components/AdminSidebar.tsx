@@ -43,20 +43,14 @@ export function AdminSidebarContent({
             <Store className="size-4" />
           </span>
           {!collapsed && (
-            <div className="min-w-0 leading-none">
-              <p className="truncate text-sm font-semibold text-foreground">
-                {storeName}
-              </p>
-              <p className="eyebrow mt-1 text-[9px]">Admin Console</p>
-            </div>
+            <p className="truncate text-sm font-semibold text-foreground">
+              {storeName}
+            </p>
           )}
         </div>
       </div>
 
       <nav aria-label="后台导航" className="flex-1 space-y-1 p-3">
-        {!collapsed && (
-          <p className="eyebrow px-3 pb-2 pt-1 text-[10px]">Workspace</p>
-        )}
         {adminNavItems.map(({ to, label, icon: Icon, end }) => {
           const link = (
             <NavLink

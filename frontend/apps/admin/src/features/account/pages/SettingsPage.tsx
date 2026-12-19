@@ -8,7 +8,6 @@ import { Badge } from '@campus-mall/ui/components/badge'
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from '@campus-mall/ui/components/card'
@@ -50,7 +49,7 @@ export function SettingsPage() {
                 {account.nickname}
               </h2>
               <Badge variant="outline" className="rounded-full text-[11px]">
-                {account.role}
+                管理员
               </Badge>
             </div>
             <p className="text-xs tabular-num text-muted-foreground">
@@ -82,9 +81,6 @@ export function SettingsPage() {
           <Card className="surface-card rounded-3xl">
             <CardHeader>
               <CardTitle className="text-base">基本资料</CardTitle>
-              <CardDescription>
-                修改管理员显示昵称或更换个人头像。
-              </CardDescription>
             </CardHeader>
             <CardContent>
               <ProfileForm account={account} />
@@ -95,10 +91,7 @@ export function SettingsPage() {
         <TabsContent value="security" className="mt-0">
           <Card className="surface-card rounded-3xl">
             <CardHeader>
-              <CardTitle className="text-base">修改登录密码</CardTitle>
-              <CardDescription>
-                更新管理后台登录密码，保障门店运营安全。
-              </CardDescription>
+              <CardTitle className="text-base">修改密码</CardTitle>
             </CardHeader>
             <CardContent>
               <SecurityForm />

@@ -11,7 +11,6 @@ import { Button } from '@campus-mall/ui/components/button'
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from '@campus-mall/ui/components/card'
@@ -44,26 +43,16 @@ export function WorkspacePage() {
       transition={{ type: 'spring', stiffness: 320, damping: 28 }}
       className="flex flex-col gap-6"
     >
-      <div className="space-y-1.5">
-        <p className="eyebrow text-primary">Overview · Workspace</p>
-        <h2 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-          你好，{account?.nickname || '管理员'}
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          这里是校园便利店管理控制台。商品、订单与经营统计模块将按分支逐步接入。
-        </p>
-      </div>
+      <h2 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+        你好，{account?.nickname || '管理员'}
+      </h2>
 
       <div className="grid gap-5 lg:grid-cols-[1.35fr_0.95fr]">
         <Card className="surface-card rounded-3xl">
           <CardHeader className="flex flex-row items-start justify-between gap-4 space-y-0">
-            <div className="space-y-1">
-              <p className="eyebrow">Store Status</p>
-              <CardTitle className="text-lg">
-                {store?.name || '门店基础信息'}
-              </CardTitle>
-              <CardDescription>来自当前公开店铺配置</CardDescription>
-            </div>
+            <CardTitle className="text-lg">
+              {store?.name || '店铺信息'}
+            </CardTitle>
             {store && (
               <Badge
                 variant="outline"
@@ -150,7 +139,7 @@ export function WorkspacePage() {
 
                 {store?.updated_at && (
                   <p className="text-right text-[11px] tabular-num text-muted-foreground">
-                    最近更新：{formatDateTime(store.updated_at)}
+                    更新于 {formatDateTime(store.updated_at)}
                   </p>
                 )}
               </>
@@ -160,9 +149,7 @@ export function WorkspacePage() {
 
         <Card className="surface-card flex flex-col rounded-3xl">
           <CardHeader>
-            <p className="eyebrow">Current Admin</p>
-            <CardTitle className="text-lg">当前管理员账号</CardTitle>
-            <CardDescription>独立 origin 会话，安全隔离</CardDescription>
+            <CardTitle className="text-lg">当前账号</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-1 flex-col justify-between gap-5">
             {account && (
@@ -198,7 +185,7 @@ export function WorkspacePage() {
                   角色权限
                 </span>
                 <Badge variant="outline" className="rounded-full">
-                  {account?.role || 'ADMIN'}
+                  管理员
                 </Badge>
               </div>
               <Button

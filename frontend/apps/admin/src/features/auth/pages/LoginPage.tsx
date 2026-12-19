@@ -15,7 +15,6 @@ import {
   LayoutDashboard,
   Loader2,
   MapPin,
-  ShieldCheck,
 } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { useLocation, useNavigate } from 'react-router'
@@ -101,12 +100,9 @@ export function LoginPage() {
               <span className="flex size-10 items-center justify-center rounded-2xl bg-foreground text-background shadow-sm">
                 <LayoutDashboard className="size-5" />
               </span>
-              <div className="leading-none">
-                <p className="text-sm font-semibold text-foreground">
-                  {storeName}
-                </p>
-                <p className="eyebrow mt-1 text-[9px]">Admin Console</p>
-              </div>
+              <p className="text-sm font-semibold text-foreground">
+                {storeName}
+              </p>
             </div>
 
             {store && (
@@ -128,16 +124,11 @@ export function LoginPage() {
             )}
           </div>
 
-          <div className="relative my-10 space-y-5">
-            <p className="eyebrow text-primary">Store Workspace</p>
+          <div className="relative my-10 space-y-3">
             <h2 className="text-3xl font-semibold leading-[1.25] tracking-tight text-foreground">
-              清晰克制的
-              <br />
-              门店经营控制台。
+              管理后台
             </h2>
-            <p className="max-w-xs text-sm leading-relaxed text-muted-foreground">
-              统一管理店铺营业状态、商品库存、订单履约、模拟代币流水与 C 端账号。
-            </p>
+            <p className="text-sm text-muted-foreground">{storeName}</p>
           </div>
 
           <div className="relative space-y-2.5 rounded-2xl border border-white/80 bg-white/65 p-4 text-xs text-muted-foreground shadow-xs backdrop-blur-md">
@@ -169,13 +160,9 @@ export function LoginPage() {
                 B 端
               </Badge>
             </div>
-            <p className="eyebrow text-primary">Console · Sign In</p>
             <h1 className="text-2xl font-semibold tracking-tight text-foreground">
               管理后台登录
             </h1>
-            <p className="text-sm text-muted-foreground">
-              仅限 B 端管理员账号登录，与 C 端商城会话完全隔离。
-            </p>
           </div>
 
           <form
@@ -243,11 +230,6 @@ export function LoginPage() {
               进入工作台
             </Button>
           </form>
-
-          <div className="mt-6 flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
-            <ShieldCheck className="size-3.5 text-primary" />
-            <span>管理员账号由系统启动引导配置</span>
-          </div>
         </section>
       </motion.div>
     </main>
