@@ -16,6 +16,7 @@ import (
 	"github.com/0Elaina/campus-mall/backend/internal/database"
 	"github.com/0Elaina/campus-mall/backend/internal/module/account"
 	"github.com/0Elaina/campus-mall/backend/internal/module/address"
+	"github.com/0Elaina/campus-mall/backend/internal/module/ai"
 	authmod "github.com/0Elaina/campus-mall/backend/internal/module/auth"
 	"github.com/0Elaina/campus-mall/backend/internal/module/cart"
 	"github.com/0Elaina/campus-mall/backend/internal/module/catalog"
@@ -130,6 +131,8 @@ func run(configPath string) error {
 	statsRepo := stats.NewRepo(db)
 	statsSvc := stats.NewService(db, statsRepo)
 
+	aiSvc := ai.NewService(cfg.AI, categorySvc, productSvc, storeSvc, orderSvc, walletSvc, statsSvc)
+
 	engine := router.New(router.Deps{
 		Server:          cfg.Server,
 		DB:              db,
@@ -145,6 +148,7 @@ func run(configPath string) error {
 		OrderHandler:    order.NewHandler(orderSvc),
 		StatsHandler:    stats.NewHandler(statsSvc),
 		StoreHandler:    storemod.NewHandler(storeSvc),
+		AIHandler:       ai.NewHandler(aiSvc),
 	})
 	srv := &http.Server{
 		Addr:              cfg.Server.Addr,
