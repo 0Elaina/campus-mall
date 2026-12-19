@@ -12,6 +12,7 @@ declare module 'axios' {
   interface AxiosRequestConfig {
     skipAuth?: boolean
     _retried?: boolean
+    _accountId?: string
   }
 }
 
@@ -75,6 +76,11 @@ export function createHttpClient({
   const rawClient = axios.create({ baseURL, timeout })
   let unauthorizedHandler: (() => void) | null = null
   let refreshPromise: Promise<string> | null = null
+  let refreshAccountId: string | undefined
+
+  function sessionChangedError(): ApiError {
+    return new ApiError(401, 'SESSION_CHANGED', '登录状态已变更', [], true)
+  }
 
   function redirectToLogin(): void {
     if (unauthorizedHandler) {
@@ -86,21 +92,27 @@ export function createHttpClient({
     }
   }
 
-  function refreshAccessToken(): Promise<string> {
-    if (refreshPromise) {
+  function refreshAccessToken(expectedAccountId?: string): Promise<string> {
+    if (refreshPromise && refreshAccountId === expectedAccountId) {
       return refreshPromise
     }
 
-    const refreshToken = authStore.getState().session?.refresh_token
+    const currentSession = authStore.getState().session
+    const refreshToken = currentSession?.refresh_token
     if (!refreshToken) {
-      authStore.getState().clearSession()
-      redirectToLogin()
+      if (!expectedAccountId) {
+        authStore.getState().clearSession()
+        redirectToLogin()
+      }
       return Promise.reject(
         new ApiError(401, 'TOKEN_EXPIRED', '登录已过期, 请重新登录', [], true),
       )
     }
+    if (expectedAccountId && currentSession.account.id !== expectedAccountId) {
+      return Promise.reject(sessionChangedError())
+    }
 
-    refreshPromise = axios
+    const task = axios
       .post<ApiResponse<AuthSession>>(
         `${baseURL}/auth/refresh`,
         { refresh_token: refreshToken },
@@ -111,10 +123,19 @@ export function createHttpClient({
         if (body.code !== SUCCESS_CODE || !body.data) {
           throw new ApiError(res.status, body.code, body.message, body.errors)
         }
+        if (authStore.getState().session?.refresh_token !== refreshToken) {
+          throw sessionChangedError()
+        }
         authStore.getState().setSession(body.data)
         return body.data.access_token
       })
       .catch((err: unknown) => {
+        if (isApiError(err) && err.code === 'SESSION_CHANGED') {
+          throw err
+        }
+        if (authStore.getState().session?.refresh_token !== refreshToken) {
+          throw sessionChangedError()
+        }
         const apiErr = isApiError(err)
           ? err
           : axios.isAxiosError(err)
@@ -140,19 +161,25 @@ export function createHttpClient({
         throw apiErr
       })
       .finally(() => {
-        refreshPromise = null
+        if (refreshPromise === task) {
+          refreshPromise = null
+          refreshAccountId = undefined
+        }
       })
 
-    return refreshPromise
+    refreshAccountId = expectedAccountId
+    refreshPromise = task
+    return task
   }
 
   rawClient.interceptors.request.use((config: InternalAxiosRequestConfig) => {
     if (config.skipAuth) {
       return config
     }
-    const accessToken = authStore.getState().session?.access_token
-    if (accessToken) {
-      config.headers.Authorization = `Bearer ${accessToken}`
+    const session = authStore.getState().session
+    if (session?.access_token) {
+      config.headers.Authorization = `Bearer ${session.access_token}`
+      config._accountId = session.account.id
     }
     return config
   })
@@ -190,7 +217,21 @@ export function createHttpClient({
         apiError.status === 401 &&
         apiError.code === 'TOKEN_EXPIRED'
       ) {
-        const nextToken = await refreshAccessToken()
+        const current = authStore.getState().session
+        if (config._accountId && current?.account.id !== config._accountId) {
+          return Promise.reject(sessionChangedError())
+        }
+        const nextToken =
+          current?.access_token &&
+          config.headers.Authorization !== `Bearer ${current.access_token}`
+            ? current.access_token
+            : await refreshAccessToken(config._accountId)
+        if (
+          config._accountId &&
+          authStore.getState().session?.account.id !== config._accountId
+        ) {
+          return Promise.reject(sessionChangedError())
+        }
         config._retried = true
         config.headers.Authorization = `Bearer ${nextToken}`
         return rawClient.request(config)
