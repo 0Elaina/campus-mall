@@ -11,7 +11,7 @@
     "lint:web": "pnpm --filter web lint",
     "lint:admin": "pnpm --filter admin lint",
     "lint": "pnpm --filter web lint && pnpm --filter admin lint",
-    "typecheck": "pnpm --filter @campus-mall/shared exec tsc --noEmit && pnpm --filter web exec tsc -b --noEmit && pnpm --filter admin exec tsc -b --noEmit",
+    "typecheck": "pnpm --filter @campus-mall/shared exec tsc --noEmit && pnpm --filter @campus-mall/ui exec tsc --noEmit && pnpm --filter web exec tsc -b --noEmit && pnpm --filter admin exec tsc -b --noEmit",
     "preview:web": "pnpm --filter web preview",
     "preview:admin": "pnpm --filter admin preview"
   }
