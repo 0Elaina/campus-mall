@@ -3,18 +3,18 @@
 ## 1. 项目定位与仓库形态
 
 - **项目目标**：构建一个基于 SQLite 的单机轻量、简单、完整可演示（不面向公网上线）的校园超市系统，支持通过与人民币 1:1 对应的模拟代币完成真实交易链路。
-- **演进路线**：先建设跨端中立的后端服务与 Web 端（`frontend/apps/web`），Web 完成后再扩展桌面端与移动端。
-- **仓库形态**：单仓 Monorepo，顶层拆为 `backend/`（Go 后端）与 `frontend/`（`pnpm` workspace 管理 `apps/*` 与 `packages/*`），共享同一套 `docs/` 与 API 契约。
+- **演进路线**：先建设跨端中立的后端服务以及 Web C 端（`frontend/apps/web`）、Web B 端（`frontend/apps/admin`），再扩展桌面端与移动端。
+- **仓库形态**：单仓 Monorepo，顶层拆为 `backend/`（Go 后端）与 `frontend/`（`pnpm` workspace 管理 `apps/*` 与 `packages/*`，共享 `@campus-mall/shared` 源码底座包），共享同一套 `docs/` 与 API 契约。
 
-## 2. Web 前端技术选型（`frontend/apps/web`）
+## 2. Web 前端技术选型（`frontend/`）
 
 | 维度 | 选型 | 说明 |
 | --- | --- | --- |
-| 包管理与工作区 | `pnpm` workspace | `frontend/` 下统一维护 `pnpm-workspace.yaml` 与 `pnpm-lock.yaml` |
-| 框架与构建 | React 19 + TypeScript 6 + Vite 8 | 现代 SPA 工程，开发代理 `/api` 与 `/uploads` 至 `http://localhost:8080` |
-| 路由 / 服务端状态 / 表格 | React Router 8 + TanStack Query 5 + TanStack Table 9 | C 端商城与 B 端后台按路由隔离，共用 API 与鉴权底座 |
-| 客户端状态与表单校验 | Zustand 5 + React Hook Form 7 + Zod 4 | 轻量会话与 UI 状态管理，表单统一 Zod 校验 |
-| HTTP 与 AI 流式 | `axios` + 原生 `fetch`（`ReadableStream`） | 常规 REST 走 `axios` 拦截器（信封解包 + 按端 `USER`/`ADMIN` 双槽单飞刷新），AI SSE 流式走原生 `fetch` |
+| 包管理与工作区 | `pnpm` workspace | `frontend/` 下统一维护 `pnpm-workspace.yaml`、`pnpm-lock.yaml` 与 `packages/shared`（`@campus-mall/shared`） |
+| 框架与构建 | React 19 + TypeScript 6 + Vite 8 | C 端（`:5173`）与 B 端（`:5174`）独立应用构建，开发代理 `/api` 与 `/uploads` 至 `http://localhost:8080` |
+| 路由 / 服务端状态 / 表格 | React Router 8 + TanStack Query 5 + TanStack Table 9 | 应用内统一按 `src/app/` + `src/features/<业务域>/` 组织；表格与图表依赖仅装在 `apps/admin` |
+| 客户端状态与表单校验 | Zustand 5 + React Hook Form 7 + Zod 4 | 单端认证状态工厂沉淀在 `packages/shared`，表单统一 Zod 校验 |
+| HTTP 与 AI 流式 | `axios` + 原生 `fetch`（`ReadableStream`） | 常规 REST 走 `packages/shared` 的 `createHttpClient`（信封解包 + `sessionEpoch` + 跨标签 `navigator.locks` 无感刷新），AI SSE 流式走原生 `fetch` |
 | 样式、组件与动效 | Tailwind CSS v4 + shadcn/ui（Radix UI）+ `lucide-react` + `sonner` + `framer-motion` | 日系清爽便利店视觉风格（暖白米纸底 + 抹茶/柑橘点缀 + 磨砂浮层 + 弹簧微动效）；全局请求异常由 TanStack Query 统一通过 `sonner` 提示（`meta.silentError` 可按需关闭） |
 | 图表 / 内容 / 日期 / 类型 | Recharts 3 + `react-markdown`（`remark-gfm`）+ `dayjs` | B 端经营图表与 AI Markdown 回复渲染；因 `backend/docs/swagger.json` 为 Swagger 2.0（`openapi-typescript` v7 仅支持 OpenAPI 3.x），前端当前按模块手写显式 TS 类型 |
 

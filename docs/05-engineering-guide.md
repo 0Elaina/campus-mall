@@ -28,9 +28,9 @@
   - 默认生成 6 个分类、24 件商品（含低库存与下架示例，封面自动生成至 `uploads/products/seed/`）、2 个 C 端演示账号（`demo_student` / `demo_lily`，密码均为 `Demo@123456`）、宿舍地址、充值流水及跨近 7 天四态订单（含 1 笔昨日支付、今日全额退款示例）。
   - 可通过 `-config <path>` 指定配置文件路径。
 
-- **本地启动 Web 前端（`frontend/apps/web`）**：
-  - 开发环境要求 Node.js（当前为 `v24.13.0`）与 `pnpm`（当前为 `11.9.0`）；在 `frontend/` 目录执行 `pnpm dev:web`（监听 `http://localhost:5173`，自动代理 `/api` 与 `/uploads` 至 `http://localhost:8080`）。
-  - 常用工作区脚本：`pnpm build:web`、`pnpm lint:web`、`pnpm preview:web`。
+- **本地启动 Web 前端（`frontend/apps/web` 与 `frontend/apps/admin`）**：
+  - 开发环境要求 Node.js（当前为 `v24.13.0`）与 `pnpm`（当前为 `11.9.0`）；在 `frontend/` 目录分别执行 `pnpm dev:web`（C 端 `http://localhost:5173`）与 `pnpm dev:admin`（B 端 `http://localhost:5174`），两者均自动代理 `/api` 与 `/uploads` 至 `http://localhost:8080`。
+  - 常用工作区脚本：`pnpm typecheck`、`pnpm lint`、`pnpm build`、`pnpm preview:web`、`pnpm preview:admin`。
   - 已知工具链兼容说明：`openapi-typescript` v7 要求 OpenAPI 3.x 输入（当前 `backend/docs/swagger.json` 为 Swagger 2.0，后续接入代码生成前需先经转换），且 `pnpm peers check` 存在 `openapi-typescript@7.13.0` 与 `typescript@6.0.3` 的 peer 提示。
 
 ## 2. Git 协作规范
@@ -76,7 +76,7 @@
 ## 4. CI 与文档边界约定
 
 - **后端 CI**：`.github/workflows/backend-ci.yml` 在 `main`、`dev` 分支的 `push` / `pull_request`（涉及 `backend/**` 或工作流本身）及手动触发时运行，基于 `ubuntu-latest`、`CGO_ENABLED=0` 自动对齐 `backend/go.mod` 中的 Go 版本，依次执行 `gofmt` 检查、`go vet ./...`、`go test ./...` 与 `go build ./...`。
-- **前端 CI**：`.github/workflows/web-ci.yml` 在 `dev` 分支的 `push` / `pull_request`（涉及 `frontend/**` 或工作流本身）及手动触发时运行，基于 `ubuntu-latest`、Node 24 与 `frontend/package.json` 的 `packageManager` 指定的 `pnpm`，在 `frontend/` 目录依次执行 `pnpm install --frozen-lockfile`、`tsc -b --noEmit`、`pnpm lint:web` 与 `pnpm build:web`。
+- **前端 CI**：`.github/workflows/web-ci.yml` 在 `dev` 分支的 `push` / `pull_request`（涉及 `frontend/**` 或工作流本身）及手动触发时运行，基于 `ubuntu-latest`、Node 24 与 `frontend/package.json` 的 `packageManager` 指定的 `pnpm`，在 `frontend/` 目录依次执行 `pnpm install --frozen-lockfile`、`pnpm typecheck`、`pnpm lint` 与 `pnpm build`（覆盖 `packages/shared`、`apps/web` 与 `apps/admin`）。
 - **Swagger 适度原则**：使用 `swaggo/swag` 时仅保留必要注解（简要摘要、路由、核心参数/请求体与响应引用），严禁为简单接口堆砌冗长样板注解。
 - **Swagger 产物与访问**：非 `release` 模式下启动后端后访问 `http://localhost:8080/swagger/index.html`（OpenAPI JSON 位于 `backend/docs/swagger.json` 并随仓库入库）；新增或调整接口后在 `backend/` 执行 `swag init -g main.go -d cmd/server,internal -o docs --parseInternal --parseDependency --parseDepth 2` 刷新生成产物并执行 `gofmt -w docs`。
 - **文档不与代码抢职责**：长期文档只沉淀架构、选型、约定与已落地的契约事实，不手写目录文件树，不提前编写未实现模块的占位结构。

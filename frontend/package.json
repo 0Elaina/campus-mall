@@ -1,11 +1,18 @@
 {
-  "name": "campus-mall",
+  "name": "campus-mall-frontend",
   "private": true,
   "packageManager": "pnpm@11.9.0",
   "scripts": {
     "dev:web": "pnpm --filter web dev",
+    "dev:admin": "pnpm --filter admin dev",
     "build:web": "pnpm --filter web build",
+    "build:admin": "pnpm --filter admin build",
+    "build": "pnpm --filter web build && pnpm --filter admin build",
     "lint:web": "pnpm --filter web lint",
-    "preview:web": "pnpm --filter web preview"
+    "lint:admin": "pnpm --filter admin lint",
+    "lint": "pnpm --filter web lint && pnpm --filter admin lint",
+    "typecheck": "pnpm --filter @campus-mall/shared exec tsc --noEmit && pnpm --filter web exec tsc -b --noEmit && pnpm --filter admin exec tsc -b --noEmit",
+    "preview:web": "pnpm --filter web preview",
+    "preview:admin": "pnpm --filter admin preview"
   }
 }

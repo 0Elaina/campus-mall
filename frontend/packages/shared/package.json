@@ -16,5 +16,8 @@
   "peerDependencies": {
     "@tanstack/react-query": "^5.108.8",
     "sonner": "^2.0.8"
+  },
+  "devDependencies": {
+    "typescript": "~6.0.3"
   }
 }

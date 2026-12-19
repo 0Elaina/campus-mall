@@ -12,7 +12,7 @@ Campus Mall 是一个轻量级校园超市系统，通过与人民币 1:1 对应
 - **配置 / 日志 / 校验 / UUID**：Viper + `log/slog`（配 `lumberjack.v2` 滚动日志）+ Gin 内置 Validator + `google/uuid`（UUIDv7）
 - **API 文档**：`swaggo/swag`（克制书写必要注解）+ 落地后归档 `docs/04-api-design/`
 - **架构与基础设施**：按业务域纵向拆模块（`internal/module/<模块名>/`，单模块单包并按职责拆小文件，模块内维持 `handler → service → repo/model` 分工与手动依赖注入）；零外部中间件依赖；本地磁盘文件存储
-- **前端与多端**：`frontend/` 内采用 `pnpm` workspace Monorepo（`apps/*` + `packages/*`，根目录仅保留 `backend/`、`frontend/`、`docs/` 等顶层目录）；Web 端位于 `frontend/apps/web`，已确认栈为 **React 19 + TypeScript 6 + Vite 8 + React Router 8 + TanStack Query 5 / Table 9 + Zustand 5 + Zod 4 + React Hook Form 7 + axios（AI SSE 用原生 `fetch`）+ Tailwind CSS v4 + shadcn/ui（Radix UI）+ `lucide-react` + `sonner` + `framer-motion` + Recharts 3 + `react-markdown`/`remark-gfm` + `dayjs` + `openapi-typescript`**；桌面端与移动端后续扩展。
+- **前端与多端**：`frontend/` 内采用 `pnpm` workspace Monorepo（`apps/web` C 端商城、`apps/admin` B 端后台、`packages/shared` `@campus-mall/shared` 跨端底座包；根目录仅保留 `backend/`、`frontend/`、`docs/` 等顶层目录），已确认栈为 **React 19 + TypeScript 6 + Vite 8 + React Router 8 + TanStack Query 5 / Table 9 + Zustand 5 + Zod 4 + React Hook Form 7 + axios（AI SSE 用原生 `fetch`）+ Tailwind CSS v4 + shadcn/ui（Radix UI）+ `lucide-react` + `sonner` + `framer-motion` + Recharts 3 + `react-markdown`/`remark-gfm` + `dayjs`**；桌面端与移动端后续扩展。
 
 ## 文档索引
 
@@ -49,5 +49,5 @@ Campus Mall 是一个轻量级校园超市系统，通过与人民币 1:1 对应
 - **运行时文案**：对外提示、启动/配置报错、内部错误与 `slog` 日志消息统一使用中文与半角符号（`slog` 字段 key 保留英文标识符）。
 - **文档边界**：文档只记录长期稳定的已确认事实，不写文件树，不提前编写未落地的业务、表结构或接口文档。
 - **Git 与 Ignore**：`main` 保留纯净后端底座（供开发者自行手写前端练习）；`dev` 为 AI 迭代完整全栈项目的独立长期分支，所有迭代均从 `dev` 切短分支并 Squash Merge 回 `dev`（不合回 `main`）；Conventional Commits 中文摘要；根目录 `.gitignore` 仅管公共项与 AI 规则文件（忽略 `AGENTS.md`），`backend/`、`frontend/` 与各子项目目录各自维护 `.gitignore`。
-- **Web 视觉美学**：日系清爽便利店风格（暖白米纸底 + 鲜活抹茶/柑橘点缀 + 次表面磨砂浮层 + 细腻弹簧微动效）；C 端商城与 B 端后台同处 `frontend/apps/web` 按路由隔离，登录态按 `USER`/`ADMIN` 双槽独立持久化（支持同浏览器双开演示）。
-- **Web 工程约定**：业务代码直接使用 `axios`（`http` 解包与按端单飞刷新）+ TanStack Query 原生 API 与全局 `sonner` 错误提示（支持 `meta.silentError` 关闭），不建空服务中间层；私有查询 Key 以 `'USER'` / `'ADMIN'` 作为首段，退出或切号时自动取消并清理对应端缓存；接口 TS 类型按模块手写显式定义（因 `backend/docs/swagger.json` 为 Swagger 2.0）。
+- **Web 视觉美学**：日系清爽便利店风格（暖白米纸底 + 鲜活抹茶/柑橘点缀 + 次表面磨砂浮层 + 细腻弹簧微动效）；C 端商城（`frontend/apps/web`）与 B 端后台（`frontend/apps/admin`）拆为独立应用，天然按 origin 隔离登录态并支持同浏览器双开演示。
+- **前端工程约定**：各应用统一采用 `src/app/`（运行时装配、守卫与路由）+ `src/features/<业务域>/`（按业务域内聚）结构，跨应用底座统一沉淀于 `frontend/packages/shared`（`@campus-mall/shared`，源码导出）。业务代码直接使用 `http`（单端认证、信封解包、`sessionEpoch` + `navigator.locks` 跨标签刷新）+ TanStack Query 原生 API 与全局 `sonner` 错误提示（支持 `meta.silentError` 关闭）；私有查询 Key 以 `'private'` 作为首段，退出或切号时自动取消并清理私有缓存；接口 TS 类型按模块手写显式定义（因 `backend/docs/swagger.json` 为 Swagger 2.0）。
