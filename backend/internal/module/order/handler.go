@@ -24,6 +24,7 @@ func NewHandler(svc *Service) *Handler {
 // Create 创建待支付订单
 // @Summary 创建订单
 // @Tags Order
+// @Security BearerAuth
 // @Param Idempotency-Key header string true "幂等键"
 // @Param body body CreateRequest true "下单信息"
 // @Success 200 {object} apiresponse.ApiResponse{data=OrderVO}
@@ -93,10 +94,12 @@ func (h *Handler) Create(c *gin.Context) {
 // ListMy 分页查询当前用户订单
 // @Summary 查询我的订单列表
 // @Tags Order
+// @Security BearerAuth
 // @Param page query int false "页码"
 // @Param page_size query int false "每页数量"
 // @Param status query string false "订单状态"
 // @Param fulfillment_type query string false "履约方式(DELIVERY/PICKUP)"
+// @Param order_no query string false "订单号"
 // @Success 200 {object} apiresponse.ApiResponse{data=pagination.Result[OrderVO]}
 // @Router /orders [get]
 func (h *Handler) ListMy(c *gin.Context) {
@@ -131,6 +134,7 @@ func (h *Handler) ListMy(c *gin.Context) {
 // GetMy 查询当前用户单笔订单详情
 // @Summary 查询我的订单详情
 // @Tags Order
+// @Security BearerAuth
 // @Param order_no path string true "订单号"
 // @Success 200 {object} apiresponse.ApiResponse{data=OrderVO}
 // @Router /orders/{order_no} [get]
@@ -154,6 +158,7 @@ func (h *Handler) GetMy(c *gin.Context) {
 // Pay 使用模拟代币支付订单
 // @Summary 代币支付订单
 // @Tags Order
+// @Security BearerAuth
 // @Param Idempotency-Key header string true "幂等键"
 // @Param order_no path string true "订单号"
 // @Success 200 {object} apiresponse.ApiResponse{data=OrderVO}
@@ -182,6 +187,7 @@ func (h *Handler) Pay(c *gin.Context) {
 // CancelMy 买家取消订单（未付回补库存，已付全额退款）
 // @Summary 取消我的订单
 // @Tags Order
+// @Security BearerAuth
 // @Param order_no path string true "订单号"
 // @Param body body CancelRequest false "取消原因"
 // @Success 200 {object} apiresponse.ApiResponse{data=OrderVO}
@@ -220,6 +226,7 @@ func (h *Handler) CancelMy(c *gin.Context) {
 // Confirm 买家自助确认收货或确认已自提
 // @Summary 确认完成订单
 // @Tags Order
+// @Security BearerAuth
 // @Param order_no path string true "订单号"
 // @Success 200 {object} apiresponse.ApiResponse{data=OrderVO}
 // @Router /orders/{order_no}/confirm [post]

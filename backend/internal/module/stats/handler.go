@@ -18,6 +18,7 @@ func NewHandler(svc *Service) *Handler {
 // Overview 查询 B 端经营概览指标
 // @Summary 查询经营概览
 // @Tags Stats
+// @Security BearerAuth
 // @Param low_stock_threshold query int false "低库存预警阈值(>=0, 默认 10)"
 // @Success 200 {object} apiresponse.ApiResponse{data=OverviewVO}
 // @Router /admin/stats/overview [get]
@@ -40,6 +41,7 @@ func (h *Handler) Overview(c *gin.Context) {
 // Trends 查询近 N 天经营趋势（UTC+8）
 // @Summary 查询经营趋势
 // @Tags Stats
+// @Security BearerAuth
 // @Param days query int false "统计天数(7/14/30, 默认 7)"
 // @Success 200 {object} apiresponse.ApiResponse{data=TrendsVO}
 // @Router /admin/stats/trends [get]
@@ -62,6 +64,7 @@ func (h *Handler) Trends(c *gin.Context) {
 // TopProducts 查询热销商品排行
 // @Summary 查询热销商品排行
 // @Tags Stats
+// @Security BearerAuth
 // @Param range query string false "统计范围(all/7d/14d/30d, 默认 all)"
 // @Param limit query int false "返回条数(1~50, 默认 10)"
 // @Success 200 {object} apiresponse.ApiResponse{data=TopProductsVO}

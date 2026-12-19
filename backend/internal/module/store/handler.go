@@ -20,7 +20,6 @@ func NewHandler(svc *Service) *Handler {
 // @Tags Store
 // @Success 200 {object} apiresponse.ApiResponse{data=StoreVO}
 // @Router /store [get]
-// @Router /admin/store [get]
 func (h *Handler) Get(c *gin.Context) {
 	settings, err := h.svc.Get(c.Request.Context())
 	if err != nil {
@@ -31,9 +30,20 @@ func (h *Handler) Get(c *gin.Context) {
 	apiresponse.Success(c, StoreVOOf(settings))
 }
 
+// GetManaged 管理端查询店铺信息与置顶公告
+// @Summary 查询店铺信息与公告（管理端）
+// @Tags Store
+// @Security BearerAuth
+// @Success 200 {object} apiresponse.ApiResponse{data=StoreVO}
+// @Router /admin/store [get]
+func (h *Handler) GetManaged(c *gin.Context) {
+	h.Get(c)
+}
+
 // Update 全量更新店铺信息、营业状态与置顶公告
 // @Summary 更新店铺信息与公告
 // @Tags Store
+// @Security BearerAuth
 // @Param body body UpdateRequest true "店铺设置"
 // @Success 200 {object} apiresponse.ApiResponse{data=StoreVO}
 // @Router /admin/store [put]

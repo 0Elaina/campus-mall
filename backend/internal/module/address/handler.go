@@ -21,6 +21,7 @@ func NewHandler(svc *Service) *Handler {
 // List 查询当前用户的收货地址列表
 // @Summary 查询收货地址列表
 // @Tags Address
+// @Security BearerAuth
 // @Success 200 {object} apiresponse.ApiResponse{data=[]VO}
 // @Router /addresses [get]
 func (h *Handler) List(c *gin.Context) {
@@ -42,6 +43,7 @@ func (h *Handler) List(c *gin.Context) {
 // Create 新增收货地址
 // @Summary 新增收货地址
 // @Tags Address
+// @Security BearerAuth
 // @Param body body SaveRequest true "收货地址信息"
 // @Success 200 {object} apiresponse.ApiResponse{data=VO}
 // @Router /addresses [post]
@@ -76,6 +78,7 @@ func (h *Handler) Create(c *gin.Context) {
 // Update 编辑指定收货地址
 // @Summary 编辑收货地址
 // @Tags Address
+// @Security BearerAuth
 // @Param id path string true "地址 ID"
 // @Param body body SaveRequest true "收货地址信息"
 // @Success 200 {object} apiresponse.ApiResponse{data=VO}
@@ -117,6 +120,7 @@ func (h *Handler) Update(c *gin.Context) {
 // SetDefault 将指定收货地址设为默认地址
 // @Summary 设为默认收货地址
 // @Tags Address
+// @Security BearerAuth
 // @Param id path string true "地址 ID"
 // @Success 200 {object} apiresponse.ApiResponse{data=VO}
 // @Router /addresses/{id}/default [patch]
@@ -145,6 +149,7 @@ func (h *Handler) SetDefault(c *gin.Context) {
 // Delete 删除指定收货地址
 // @Summary 删除收货地址
 // @Tags Address
+// @Security BearerAuth
 // @Param id path string true "地址 ID"
 // @Success 200 {object} apiresponse.ApiResponse
 // @Router /addresses/{id} [delete]

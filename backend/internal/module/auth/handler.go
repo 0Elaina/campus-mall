@@ -120,6 +120,7 @@ func (h *Handler) Logout(c *gin.Context) {
 // Me 获取当前已认证账号信息
 // @Summary 获取当前账号信息
 // @Tags Auth
+// @Security BearerAuth
 // @Success 200 {object} apiresponse.ApiResponse{data=account.VO}
 // @Router /auth/me [get]
 func (h *Handler) Me(c *gin.Context) {

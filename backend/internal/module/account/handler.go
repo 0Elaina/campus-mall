@@ -29,6 +29,7 @@ func NewHandler(svc *Service) *Handler {
 // UpdateProfile 修改当前登录账号昵称
 // @Summary 修改个人昵称
 // @Tags Account
+// @Security BearerAuth
 // @Param body body UpdateProfileRequest true "资料信息"
 // @Success 200 {object} apiresponse.ApiResponse{data=VO}
 // @Router /account/profile [patch]
@@ -57,6 +58,8 @@ func (h *Handler) UpdateProfile(c *gin.Context) {
 // UpdateAvatar 上传并更换当前登录账号头像
 // @Summary 上传个人头像
 // @Tags Account
+// @Security BearerAuth
+// @Accept multipart/form-data
 // @Param file formData file true "头像图片"
 // @Success 200 {object} apiresponse.ApiResponse{data=VO}
 // @Router /account/avatar [post]
@@ -91,6 +94,7 @@ func (h *Handler) UpdateAvatar(c *gin.Context) {
 // ChangePassword 修改当前登录账号密码并吊销全部会话
 // @Summary 修改登录密码
 // @Tags Account
+// @Security BearerAuth
 // @Param body body ChangePasswordRequest true "密码信息"
 // @Success 200 {object} apiresponse.ApiResponse
 // @Router /account/password [put]
@@ -118,6 +122,7 @@ func (h *Handler) ChangePassword(c *gin.Context) {
 // List 分页筛选指定端类型账号列表
 // @Summary 分页查询账号列表
 // @Tags Account
+// @Security BearerAuth
 // @Param page query int false "页码"
 // @Param page_size query int false "每页数量"
 // @Param keyword query string false "用户名或昵称关键字"
@@ -150,6 +155,7 @@ func (h *Handler) List(accountType pkgauth.AccountType) gin.HandlerFunc {
 // BatchUpdateStatus 批量启用或禁用指定端类型账号
 // @Summary 批量更新账号状态
 // @Tags Account
+// @Security BearerAuth
 // @Param body body BatchUpdateStatusRequest true "批量状态更新参数"
 // @Success 200 {object} apiresponse.ApiResponse{data=BatchUpdateStatusVO}
 // @Router /admin/accounts/status [patch]
@@ -178,6 +184,7 @@ func (h *Handler) BatchUpdateStatus(accountType pkgauth.AccountType) gin.Handler
 // ResetPassword 重置指定端类型账号密码并吊销其全部会话
 // @Summary 重置账号密码
 // @Tags Account
+// @Security BearerAuth
 // @Param id path string true "账号 ID"
 // @Param body body ResetPasswordRequest true "新密码"
 // @Success 200 {object} apiresponse.ApiResponse

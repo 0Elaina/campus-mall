@@ -184,15 +184,15 @@ func New(deps Deps) *gin.Engine {
 	}
 	if deps.CategoryHandler != nil {
 		managedCategories := managedGroup.Group("/categories")
-		managedCategories.GET("", deps.CategoryHandler.List(false))
+		managedCategories.GET("", deps.CategoryHandler.ListAll)
 		managedCategories.POST("", deps.CategoryHandler.Create)
 		managedCategories.PUT("/:id", deps.CategoryHandler.Update)
 		managedCategories.DELETE("/:id", deps.CategoryHandler.Delete)
 	}
 	if deps.ProductHandler != nil {
 		managedProducts := managedGroup.Group("/products")
-		managedProducts.GET("", deps.ProductHandler.List(false))
-		managedProducts.GET("/:id", deps.ProductHandler.Detail(false))
+		managedProducts.GET("", deps.ProductHandler.ListAll)
+		managedProducts.GET("/:id", deps.ProductHandler.DetailAny)
 		managedProducts.POST("", deps.ProductHandler.Create)
 		managedProducts.PUT("/:id", deps.ProductHandler.Update)
 		managedProducts.POST("/:id/cover", deps.ProductHandler.UpdateCover)
@@ -220,7 +220,7 @@ func New(deps Deps) *gin.Engine {
 	}
 	if deps.StoreHandler != nil {
 		managedStore := managedGroup.Group("/store")
-		managedStore.GET("", deps.StoreHandler.Get)
+		managedStore.GET("", deps.StoreHandler.GetManaged)
 		managedStore.PUT("", deps.StoreHandler.Update)
 	}
 

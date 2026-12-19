@@ -42,6 +42,8 @@ const (
 // @version 1.0
 // @description 轻量级校园超市后端 API（模拟代币 1:1 RMB）
 // @BasePath /api/v1
+// @accept json
+// @produce json
 // @securityDefinitions.apikey BearerAuth
 // @in header
 // @name Authorization

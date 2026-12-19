@@ -32,12 +32,9 @@ func NewProductHandler(svc *ProductService) *ProductHandler {
 // @Param page_size query int false "每页数量"
 // @Param category_id query string false "分类 ID"
 // @Param keyword query string false "名称或简介关键字"
-// @Param status query string false "上架状态(ON_SALE/OFF_SALE, 仅管理端生效)"
-// @Param max_stock query int false "最大库存阈值(>=0, 仅管理端生效)"
 // @Param sort query string false "排序(newest/price_asc/price_desc/sales_desc)"
 // @Success 200 {object} apiresponse.ApiResponse{data=pagination.Result[ProductVO]}
 // @Router /products [get]
-// @Router /admin/products [get]
 func (h *ProductHandler) List(onlyVisible bool) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		var query ListProductsQuery
@@ -80,7 +77,6 @@ func (h *ProductHandler) List(onlyVisible bool) gin.HandlerFunc {
 // @Param id path string true "商品 ID"
 // @Success 200 {object} apiresponse.ApiResponse{data=ProductVO}
 // @Router /products/{id} [get]
-// @Router /admin/products/{id} [get]
 func (h *ProductHandler) Detail(onlyVisible bool) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		id, err := idparse.Parse(c.Param("id"))
@@ -99,9 +95,38 @@ func (h *ProductHandler) Detail(onlyVisible bool) gin.HandlerFunc {
 	}
 }
 
+// ListAll 分页查询全量商品列表（含下架商品与禁用分类下的商品）
+// @Summary 分页查询全量商品列表
+// @Tags Catalog
+// @Security BearerAuth
+// @Param page query int false "页码"
+// @Param page_size query int false "每页数量"
+// @Param category_id query string false "分类 ID"
+// @Param keyword query string false "名称或简介关键字"
+// @Param status query string false "上架状态(ON_SALE/OFF_SALE)"
+// @Param max_stock query int false "最大库存阈值(>=0)"
+// @Param sort query string false "排序(newest/price_asc/price_desc/sales_desc)"
+// @Success 200 {object} apiresponse.ApiResponse{data=pagination.Result[ProductVO]}
+// @Router /admin/products [get]
+func (h *ProductHandler) ListAll(c *gin.Context) {
+	h.List(false)(c)
+}
+
+// DetailAny 查询任意商品详情（含下架商品）
+// @Summary 查询全量商品详情
+// @Tags Catalog
+// @Security BearerAuth
+// @Param id path string true "商品 ID"
+// @Success 200 {object} apiresponse.ApiResponse{data=ProductVO}
+// @Router /admin/products/{id} [get]
+func (h *ProductHandler) DetailAny(c *gin.Context) {
+	h.Detail(false)(c)
+}
+
 // Create 新增商品
 // @Summary 新增商品
 // @Tags Catalog
+// @Security BearerAuth
 // @Param body body CreateProductRequest true "商品信息"
 // @Success 200 {object} apiresponse.ApiResponse{data=ProductVO}
 // @Router /admin/products [post]
@@ -137,6 +162,7 @@ func (h *ProductHandler) Create(c *gin.Context) {
 // Update 编辑商品基础信息与价格（不覆盖库存与封面路径）
 // @Summary 编辑商品信息
 // @Tags Catalog
+// @Security BearerAuth
 // @Param id path string true "商品 ID"
 // @Param body body UpdateProductRequest true "商品信息"
 // @Success 200 {object} apiresponse.ApiResponse{data=ProductVO}
@@ -179,6 +205,8 @@ func (h *ProductHandler) Update(c *gin.Context) {
 // UpdateCover 上传并更换商品封面主图
 // @Summary 上传商品封面图
 // @Tags Catalog
+// @Security BearerAuth
+// @Accept multipart/form-data
 // @Param id path string true "商品 ID"
 // @Param file formData file true "封面图片"
 // @Success 200 {object} apiresponse.ApiResponse{data=ProductVO}
@@ -214,6 +242,7 @@ func (h *ProductHandler) UpdateCover(c *gin.Context) {
 // BatchUpdateStatus 批量上架或下架商品
 // @Summary 批量更新商品上架状态
 // @Tags Catalog
+// @Security BearerAuth
 // @Param body body BatchUpdateProductStatusRequest true "批量状态更新参数"
 // @Success 200 {object} apiresponse.ApiResponse{data=BatchUpdateProductStatusVO}
 // @Router /admin/products/status [patch]
@@ -236,6 +265,7 @@ func (h *ProductHandler) BatchUpdateStatus(c *gin.Context) {
 // AdjustStock 按增量原子增减商品库存
 // @Summary 调整商品库存
 // @Tags Catalog
+// @Security BearerAuth
 // @Param id path string true "商品 ID"
 // @Param body body AdjustStockRequest true "库存增量(正数补货, 负数扣减)"
 // @Success 200 {object} apiresponse.ApiResponse{data=ProductVO}
