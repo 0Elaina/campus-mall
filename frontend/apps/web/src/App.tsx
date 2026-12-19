@@ -6,12 +6,16 @@ import { Toaster } from 'sonner'
 import { setUnauthorizedHandler } from '@/lib/http'
 import { queryClient } from '@/lib/query-client'
 import { router } from '@/router'
-import { loginPathFor } from '@/stores/auth'
+import { loginPathFor, setSessionResetHandler } from '@/stores/auth'
 
 export default function App() {
   useEffect(() => {
     setUnauthorizedHandler((scope) => {
       void router.navigate(loginPathFor(scope), { replace: true })
+    })
+    setSessionResetHandler((scope) => {
+      void queryClient.cancelQueries({ queryKey: [scope] })
+      queryClient.removeQueries({ queryKey: [scope] })
     })
   }, [])
 
