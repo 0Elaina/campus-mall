@@ -54,6 +54,6 @@
 
 ## 10. AI 智能导购与经营问答（`ai`）
 
-- **轻量接入与默认关闭**：基于 OpenAI 兼容 `/chat/completions` HTTP 接口与原生 Function Calling，无独立表与外部中间件；默认 `ai.enabled = false`（启用时密钥仅经本地配置或环境变量注入，未启用返回 `503 AI_DISABLED`）。
+- **轻量接入与默认关闭**：基于 `github.com/sashabaranov/go-openai` 对接 OpenAI 兼容 `/chat/completions` 接口与原生 Function Calling，无独立表与外部中间件；默认 `ai.enabled = false`（启用时密钥仅经本地配置或环境变量注入，未启用返回 `503 AI_DISABLED`）。
 - **SSE 流式与无状态多轮**：请求体携带最近对话历史（1~20 条，仅限 `user`/`assistant`，单条不超过 2000 字符）；开流前校验走统一 JSON 信封，开流后推送 `status`、`delta`、`done`、`error` 四类 SSE 事件。
 - **严格只读与双端隔离**：所有工具均复用既有业务 `Service` 且仅只读查询；C 端强制绑定本人身份查询分类/在售商品/店铺/本人订单/本人钱包并随 `done` 事件下发真实推荐商品摘要卡片（最多 6 条），B 端仅开放经营概览/趋势/热销/低库存/订单/店铺只读工具。

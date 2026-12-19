@@ -1,24 +1,26 @@
 package ai
 
-func toolDefsFor(audience Audience) []ToolDef {
+import openai "github.com/sashabaranov/go-openai"
+
+func toolDefsFor(audience Audience) []openai.Tool {
 	if audience == AudienceMerchant {
 		return merchantToolDefs
 	}
 	return customerToolDefs
 }
 
-var customerToolDefs = []ToolDef{
+var customerToolDefs = []openai.Tool{
 	{
-		Type: "function",
-		Function: FunctionDef{
+		Type: openai.ToolTypeFunction,
+		Function: &openai.FunctionDefinition{
 			Name:        "list_categories",
 			Description: "查询当前启用的商品分类列表",
 			Parameters:  map[string]any{"type": "object", "properties": map[string]any{}},
 		},
 	},
 	{
-		Type: "function",
-		Function: FunctionDef{
+		Type: openai.ToolTypeFunction,
+		Function: &openai.FunctionDefinition{
 			Name:        "search_products",
 			Description: "检索当前在售且分类启用的商品列表，支持关键字、分类、排序与价格上限(分)筛选",
 			Parameters: map[string]any{
@@ -34,16 +36,16 @@ var customerToolDefs = []ToolDef{
 		},
 	},
 	{
-		Type: "function",
-		Function: FunctionDef{
+		Type: openai.ToolTypeFunction,
+		Function: &openai.FunctionDefinition{
 			Name:        "get_store_info",
 			Description: "查询店铺名称、营业状态(OPEN/CLOSED)、营业时间、自提点地址、联系电话和置顶公告",
 			Parameters:  map[string]any{"type": "object", "properties": map[string]any{}},
 		},
 	},
 	{
-		Type: "function",
-		Function: FunctionDef{
+		Type: openai.ToolTypeFunction,
+		Function: &openai.FunctionDefinition{
 			Name:        "get_my_orders",
 			Description: "查询当前登录用户自己的订单列表与状态",
 			Parameters: map[string]any{
@@ -56,8 +58,8 @@ var customerToolDefs = []ToolDef{
 		},
 	},
 	{
-		Type: "function",
-		Function: FunctionDef{
+		Type: openai.ToolTypeFunction,
+		Function: &openai.FunctionDefinition{
 			Name:        "get_my_wallet",
 			Description: "查询当前登录用户自己的模拟代币钱包余额(单位: 分)",
 			Parameters:  map[string]any{"type": "object", "properties": map[string]any{}},
@@ -65,10 +67,10 @@ var customerToolDefs = []ToolDef{
 	},
 }
 
-var merchantToolDefs = []ToolDef{
+var merchantToolDefs = []openai.Tool{
 	{
-		Type: "function",
-		Function: FunctionDef{
+		Type: openai.ToolTypeFunction,
+		Function: &openai.FunctionDefinition{
 			Name:        "get_stats_overview",
 			Description: "查询经营概览核心指标(今日/累计成交额、退款额、净额、待办订单数、在售/低库存商品数、用户总数、充值总额与代币总余额)",
 			Parameters: map[string]any{
@@ -80,8 +82,8 @@ var merchantToolDefs = []ToolDef{
 		},
 	},
 	{
-		Type: "function",
-		Function: FunctionDef{
+		Type: openai.ToolTypeFunction,
+		Function: &openai.FunctionDefinition{
 			Name:        "get_stats_trends",
 			Description: "查询近 7/14/30 个 UTC+8 自然日的经营趋势(成交单数、成交额、退款单数、退款额、净额、新增用户)",
 			Parameters: map[string]any{
@@ -93,8 +95,8 @@ var merchantToolDefs = []ToolDef{
 		},
 	},
 	{
-		Type: "function",
-		Function: FunctionDef{
+		Type: openai.ToolTypeFunction,
+		Function: &openai.FunctionDefinition{
 			Name:        "get_top_products",
 			Description: "查询热销商品排行，range 显式区分累计销量(all)与近期成交明细聚合(7d/14d/30d)",
 			Parameters: map[string]any{
@@ -107,8 +109,8 @@ var merchantToolDefs = []ToolDef{
 		},
 	},
 	{
-		Type: "function",
-		Function: FunctionDef{
+		Type: openai.ToolTypeFunction,
+		Function: &openai.FunctionDefinition{
 			Name:        "list_low_stock_products",
 			Description: "查询库存小于等于阈值的商品列表(含售罄商品)",
 			Parameters: map[string]any{
@@ -121,8 +123,8 @@ var merchantToolDefs = []ToolDef{
 		},
 	},
 	{
-		Type: "function",
-		Function: FunctionDef{
+		Type: openai.ToolTypeFunction,
+		Function: &openai.FunctionDefinition{
 			Name:        "list_orders",
 			Description: "查询平台最近订单列表",
 			Parameters: map[string]any{
@@ -137,8 +139,8 @@ var merchantToolDefs = []ToolDef{
 		},
 	},
 	{
-		Type: "function",
-		Function: FunctionDef{
+		Type: openai.ToolTypeFunction,
+		Function: &openai.FunctionDefinition{
 			Name:        "get_store_info",
 			Description: "查询店铺基础信息、营业状态与置顶公告",
 			Parameters:  map[string]any{"type": "object", "properties": map[string]any{}},

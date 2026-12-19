@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"strings"
 
+	openai "github.com/sashabaranov/go-openai"
+
 	"github.com/0Elaina/campus-mall/backend/internal/module/catalog"
 	"github.com/0Elaina/campus-mall/backend/internal/module/order"
 	"github.com/0Elaina/campus-mall/backend/internal/module/stats"
@@ -67,7 +69,7 @@ func (ts *toolSession) collectProduct(p catalog.Product) {
 	ts.products = append(ts.products, card)
 }
 
-func (ts *toolSession) execute(ctx context.Context, call ToolCall) string {
+func (ts *toolSession) execute(ctx context.Context, call openai.ToolCall) string {
 	name := call.Function.Name
 	ts.recordTool(name)
 

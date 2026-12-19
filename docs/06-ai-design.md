@@ -2,7 +2,7 @@
 
 ## 1. 定位与技术路线
 
-- **轻量实时架构**：校园超市商品体量小且价格、库存、订单与营业态均为强实时结构化数据，采用 **OpenAI 兼容 `/chat/completions` HTTP API（Go 标准库 `net/http`，零新增第三方依赖）+ 原生 Function Calling（工具调用）**，不引入向量数据库、RAG 切片管道或外部 Python 服务。
+- **轻量实时架构**：校园超市商品体量小且价格、库存、订单与营业态均为强实时结构化数据，采用 **OpenAI 兼容 `/chat/completions` 流式接口（基于 `github.com/sashabaranov/go-openai`）+ 原生 Function Calling（工具调用）**，不引入向量数据库、RAG 切片管道或外部 Python 服务。
 - **双端共用、工具严格隔离**：单个 `ai` 模块同时服务 C 端智能导购客服（`AudienceCustomer`）与 B 端经营问答助手（`AudienceMerchant`），通过路由层区分鉴权与可用工具集。
 - **无状态多轮与默认关闭**：请求体携带最近对话历史（最多 20 条，单条最多 2000 字符），不新增数据库表与迁移；`ai.enabled` 默认 `false`，密钥不入库（仅经 `config.local.yaml` 或 `CAMPUS_MALL_AI_API_KEY` 注入），未启用时不影响服务启动，调用返回 `503 AI_DISABLED`。
 

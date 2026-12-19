@@ -8,6 +8,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	openai "github.com/sashabaranov/go-openai"
+
 	"github.com/0Elaina/campus-mall/backend/internal/config"
 	"github.com/0Elaina/campus-mall/backend/internal/module/catalog"
 	"github.com/0Elaina/campus-mall/backend/internal/module/order"
@@ -65,7 +67,7 @@ func NewService(
 }
 
 // Prepare 在开启 SSE 响应流前校验功能开关、消息列表合法性并注入服务端系统提示词。
-func (s *Service) Prepare(audience Audience, raw []MessageItem) ([]ChatMessage, error) {
+func (s *Service) Prepare(audience Audience, raw []MessageItem) ([]openai.ChatCompletionMessage, error) {
 	if !s.cfg.Enabled || s.client == nil {
 		return nil, bizerr.New(AI_DISABLED)
 	}
@@ -76,15 +78,15 @@ func (s *Service) Prepare(audience Audience, raw []MessageItem) ([]ChatMessage, 
 		})
 	}
 
-	messages := make([]ChatMessage, 0, len(raw)+1)
-	messages = append(messages, ChatMessage{
-		Role:    "system",
+	messages := make([]openai.ChatCompletionMessage, 0, len(raw)+1)
+	messages = append(messages, openai.ChatCompletionMessage{
+		Role:    openai.ChatMessageRoleSystem,
 		Content: systemPromptFor(audience),
 	})
 
 	for i, item := range raw {
 		role := strings.TrimSpace(item.Role)
-		if role != "user" && role != "assistant" {
+		if role != openai.ChatMessageRoleUser && role != openai.ChatMessageRoleAssistant {
 			return nil, bizerr.NewWithErrors(apicode.VALIDATION_ERROR, bizerr.FieldError{
 				Field:   fmt.Sprintf("messages[%d].role", i),
 				Message: "仅允许取值 user 或 assistant",
@@ -103,13 +105,13 @@ func (s *Service) Prepare(audience Audience, raw []MessageItem) ([]ChatMessage, 
 				Message: fmt.Sprintf("长度不能超过 %d 个字符", maxMessageRunes),
 			})
 		}
-		messages = append(messages, ChatMessage{
+		messages = append(messages, openai.ChatCompletionMessage{
 			Role:    role,
 			Content: content,
 		})
 	}
 
-	if messages[len(messages)-1].Role != "user" {
+	if messages[len(messages)-1].Role != openai.ChatMessageRoleUser {
 		return nil, bizerr.NewWithErrors(apicode.VALIDATION_ERROR, bizerr.FieldError{
 			Field:   "messages",
 			Message: "最后一条消息必须为用户提问(role=user)",
@@ -119,7 +121,7 @@ func (s *Service) Prepare(audience Audience, raw []MessageItem) ([]ChatMessage, 
 }
 
 // Stream 执行多轮流式工具调用循环，通过 emitter 实时推送 status/delta/done 事件。
-func (s *Service) Stream(ctx context.Context, audience Audience, userID int64, messages []ChatMessage, emit StreamEmitter) error {
+func (s *Service) Stream(ctx context.Context, audience Audience, userID int64, messages []openai.ChatCompletionMessage, emit StreamEmitter) error {
 	if !s.cfg.Enabled || s.client == nil {
 		return bizerr.New(AI_DISABLED)
 	}
@@ -155,8 +157,8 @@ func (s *Service) Stream(ctx context.Context, audience Audience, userID int64, m
 				return err
 			}
 			result := session.execute(ctx, call)
-			messages = append(messages, ChatMessage{
-				Role:       "tool",
+			messages = append(messages, openai.ChatCompletionMessage{
+				Role:       openai.ChatMessageRoleTool,
 				ToolCallID: call.ID,
 				Content:    result,
 			})
