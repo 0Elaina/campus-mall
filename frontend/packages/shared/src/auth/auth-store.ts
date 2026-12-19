@@ -7,6 +7,10 @@ export interface AuthState {
   session: AuthSession | null
   setSession: (session: AuthSession) => void
   updateAccount: (account: Account) => void
+  patchAccount: (
+    accountId: string,
+    patch: Partial<Pick<Account, 'nickname' | 'avatar_path'>>,
+  ) => void
   clearSession: () => void
 }
 
@@ -34,6 +38,23 @@ export function createAuthStore(accountType: AccountType): AuthStore {
               return state
             }
             return { session: { ...state.session, account } }
+          })
+        },
+        patchAccount: (accountId, patch) => {
+          set((state) => {
+            if (
+              !state.session ||
+              state.session.account.account_type !== accountType ||
+              state.session.account.id !== accountId
+            ) {
+              return state
+            }
+            return {
+              session: {
+                ...state.session,
+                account: { ...state.session.account, ...patch },
+              },
+            }
           })
         },
         clearSession: () => set({ session: null }),
