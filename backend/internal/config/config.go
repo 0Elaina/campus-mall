@@ -36,13 +36,13 @@ type Config struct {
 
 // AIConfig OpenAI 兼容流式大模型接入配置（默认关闭，密钥不入库）。
 type AIConfig struct {
-	Enabled      bool          `mapstructure:"enabled"`
-	BaseURL      string        `mapstructure:"base_url"`
-	Model        string        `mapstructure:"model"`
+	Enabled         bool          `mapstructure:"enabled"`
+	BaseURL         string        `mapstructure:"base_url"`
+	Model           string        `mapstructure:"model"`
 	APIKey          string        `mapstructure:"api_key"`
 	ReasoningEffort string        `mapstructure:"reasoning_effort"`
 	Timeout         time.Duration `mapstructure:"timeout"`
-	MaxToolSteps int           `mapstructure:"max_tool_steps"`
+	MaxToolSteps    int           `mapstructure:"max_tool_steps"`
 }
 
 // OrderConfig 订单超时关单与自动完成配置。
