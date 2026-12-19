@@ -6,7 +6,6 @@
     "dev:web": "pnpm --filter web dev",
     "build:web": "pnpm --filter web build",
     "lint:web": "pnpm --filter web lint",
-    "preview:web": "pnpm --filter web preview",
-    "gen:api": "pnpm --filter web gen:api"
+    "preview:web": "pnpm --filter web preview"
   }
 }
