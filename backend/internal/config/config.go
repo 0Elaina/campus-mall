@@ -39,8 +39,9 @@ type AIConfig struct {
 	Enabled      bool          `mapstructure:"enabled"`
 	BaseURL      string        `mapstructure:"base_url"`
 	Model        string        `mapstructure:"model"`
-	APIKey       string        `mapstructure:"api_key"`
-	Timeout      time.Duration `mapstructure:"timeout"`
+	APIKey          string        `mapstructure:"api_key"`
+	ReasoningEffort string        `mapstructure:"reasoning_effort"`
+	Timeout         time.Duration `mapstructure:"timeout"`
 	MaxToolSteps int           `mapstructure:"max_tool_steps"`
 }
 
@@ -131,6 +132,7 @@ func setDefaults(v *viper.Viper) {
 	v.SetDefault("ai.base_url", "https://api.deepseek.com/v1")
 	v.SetDefault("ai.model", "deepseek-flash")
 	v.SetDefault("ai.api_key", "")
+	v.SetDefault("ai.reasoning_effort", "none")
 	v.SetDefault("ai.timeout", 30*time.Second)
 	v.SetDefault("ai.max_tool_steps", 4)
 

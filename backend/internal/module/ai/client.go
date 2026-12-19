@@ -17,8 +17,9 @@ import (
 
 // Client 封装基于 github.com/sashabaranov/go-openai 的 OpenAI 兼容流式对话客户端。
 type Client struct {
-	sdk   *openai.Client
-	model string
+	sdk             *openai.Client
+	model           string
+	reasoningEffort string
 }
 
 func NewClient(cfg config.AIConfig) *Client {
@@ -26,8 +27,9 @@ func NewClient(cfg config.AIConfig) *Client {
 	sdkCfg.BaseURL = strings.TrimRight(strings.TrimSpace(cfg.BaseURL), "/")
 	sdkCfg.HTTPClient = &http.Client{Timeout: cfg.Timeout}
 	return &Client{
-		sdk:   openai.NewClientWithConfig(sdkCfg),
-		model: strings.TrimSpace(cfg.Model),
+		sdk:             openai.NewClientWithConfig(sdkCfg),
+		model:           strings.TrimSpace(cfg.Model),
+		reasoningEffort: strings.TrimSpace(cfg.ReasoningEffort),
 	}
 }
 
@@ -40,11 +42,12 @@ func (c *Client) StreamChat(
 	onDelta func(content string) error,
 ) (openai.ChatCompletionMessage, error) {
 	stream, err := c.sdk.CreateChatCompletionStream(ctx, openai.ChatCompletionRequest{
-		Model:      c.model,
-		Messages:   messages,
-		Tools:      tools,
-		ToolChoice: toolChoice,
-		Stream:     true,
+		Model:           c.model,
+		Messages:        messages,
+		Tools:           tools,
+		ToolChoice:      toolChoice,
+		ReasoningEffort: c.reasoningEffort,
+		Stream:          true,
 	})
 	if err != nil {
 		return openai.ChatCompletionMessage{}, fmt.Errorf("请求上游模型流式接口失败: %w", err)

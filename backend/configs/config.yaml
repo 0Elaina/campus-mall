@@ -36,6 +36,8 @@ ai:
   base_url: "https://api.deepseek.com/v1"
   model: "deepseek-flash"
   api_key: ""
+  # 默认关闭思考模式以兼容无状态跨请求多轮对话; 其他不识别该字段的兼容端点可设为空串 ""
+  reasoning_effort: "none"
   timeout: "30s"
   max_tool_steps: 4
 
