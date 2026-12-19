@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react'
 import { cn, type StoreInfo } from '@campus-mall/shared'
 import { Badge } from '@campus-mall/ui/components/badge'
+import { BrandIcon } from '@campus-mall/ui/components/brand-icon'
 import { BrandMark } from '@campus-mall/ui/components/brand-mark'
 import { Skeleton } from '@campus-mall/ui/components/skeleton'
 import { motion } from 'framer-motion'
-import { ArrowLeft, Clock, MapPin, Store } from 'lucide-react'
+import { ArrowLeft, Clock, MapPin } from 'lucide-react'
 import { Link } from 'react-router'
 
 interface AuthSplitCardProps {
@@ -75,9 +76,7 @@ export function AuthSplitCard({
 
           <div className="relative flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <span className="flex size-10 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-sm">
-                <Store className="size-5" />
-              </span>
+              <BrandIcon className="size-10" />
             </div>
 
             {store && (
@@ -125,9 +124,7 @@ export function AuthSplitCard({
         <section className="flex flex-col justify-center bg-card/95 p-7 sm:p-10">
           <div className="mb-7 space-y-2">
             <div className="mb-4 flex items-center gap-2 lg:hidden">
-              <span className="flex size-8 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-                <Store className="size-4" />
-              </span>
+              <BrandIcon className="size-8" />
               <BrandMark size="sm" />
             </div>
             <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">

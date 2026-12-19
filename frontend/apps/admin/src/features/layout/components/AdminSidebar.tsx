@@ -1,4 +1,5 @@
 import { cn } from '@campus-mall/shared'
+import { BrandIcon } from '@campus-mall/ui/components/brand-icon'
 import { BrandMark } from '@campus-mall/ui/components/brand-mark'
 import {
   Tooltip,
@@ -8,7 +9,6 @@ import {
 import {
   PanelLeftClose,
   PanelLeftOpen,
-  Store,
 } from 'lucide-react'
 import { NavLink } from 'react-router'
 import { adminNavItems } from '../nav-items'
@@ -38,9 +38,7 @@ export function AdminSidebarContent({
             collapsed && 'justify-center',
           )}
         >
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-foreground text-background shadow-xs">
-            <Store className="size-4" />
-          </span>
+          <BrandIcon variant="admin" className="size-9" />
           {!collapsed && <BrandMark size="sm" />}
         </div>
       </div>

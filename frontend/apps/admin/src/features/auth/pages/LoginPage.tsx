@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { cn, resolveSafeRedirect } from '@campus-mall/shared'
 import { Badge } from '@campus-mall/ui/components/badge'
+import { BrandIcon } from '@campus-mall/ui/components/brand-icon'
 import { BrandMark } from '@campus-mall/ui/components/brand-mark'
 import { Button } from '@campus-mall/ui/components/button'
 import { Input } from '@campus-mall/ui/components/input'
@@ -13,7 +14,6 @@ import {
   Clock,
   Eye,
   EyeOff,
-  LayoutDashboard,
   Loader2,
   MapPin,
 } from 'lucide-react'
@@ -97,9 +97,7 @@ export function LoginPage() {
 
           <div className="relative flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <span className="flex size-10 items-center justify-center rounded-2xl bg-foreground text-background shadow-sm">
-                <LayoutDashboard className="size-5" />
-              </span>
+              <BrandIcon variant="admin" className="size-10" />
             </div>
 
             {store && (
@@ -144,9 +142,7 @@ export function LoginPage() {
           <div className="mb-7 space-y-2">
             <div className="mb-4 flex items-center justify-between lg:hidden">
               <div className="flex items-center gap-2">
-                <span className="flex size-8 items-center justify-center rounded-xl bg-foreground text-background">
-                  <LayoutDashboard className="size-4" />
-                </span>
+                <BrandIcon variant="admin" className="size-8" />
                 <BrandMark size="sm" />
               </div>
               <Badge variant="outline" className="rounded-full">

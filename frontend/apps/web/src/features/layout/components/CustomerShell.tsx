@@ -5,6 +5,7 @@ import {
 } from '@campus-mall/shared'
 import { Avatar, AvatarFallback, AvatarImage } from '@campus-mall/ui/components/avatar'
 import { Badge } from '@campus-mall/ui/components/badge'
+import { BrandIcon } from '@campus-mall/ui/components/brand-icon'
 import { BrandMark } from '@campus-mall/ui/components/brand-mark'
 import { Button } from '@campus-mall/ui/components/button'
 import {
@@ -44,9 +45,7 @@ export function CustomerShell() {
               to="/"
               className="pressable group flex items-center gap-2.5 rounded-full py-1 pl-1 pr-2"
             >
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm transition-transform group-hover:scale-105">
-                <Store className="size-4" />
-              </span>
+              <BrandIcon className="size-8 transition-transform group-hover:scale-105" />
               <BrandMark size="sm" />
             </Link>
 
