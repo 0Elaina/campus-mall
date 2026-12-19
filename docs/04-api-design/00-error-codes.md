@@ -98,4 +98,10 @@
 | 404 | `ORDER_NOT_FOUND` | 订单不存在 | 目标订单不存在或不属于当前用户 |
 | 409 | `ORDER_STATUS_INVALID` | 当前订单状态不支持该操作 | 支付、确认、完成或取消时订单状态不符合要求 |
 | 409 | `ORDER_PAY_EXPIRED` | 订单已超过支付时限 | 支付时订单已超过 `pay_expires_at` 截止时间 |
-| 409 | `ORDER_IDEMPOTENCY_CONFLICT` | 幂等键冲突, 请求参数与历史记录不一致 | 下单幂等键复用但请求参数与原订单不一致 |
+| 409 | `ORDER_IDEMPOTENCY_CONFLICT` | 幂等键冲突, 请求参数与历史记录不一致 | 下单或支付幂等键复用冲突 |
+
+## 店铺模块业务码
+
+| HTTP 状态码 | 业务码 (`code`) | 默认文案 (`message`) | 说明 |
+| --- | --- | --- | --- |
+| 409 | `STORE_CLOSED` | 当前店铺已打烊, 暂停接受新订单 | 店铺状态为 `CLOSED` 时拒绝创建新订单 |
