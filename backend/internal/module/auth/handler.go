@@ -51,6 +51,7 @@ func (h *Handler) Register(c *gin.Context) {
 // @Param body body LoginRequest true "登录凭证"
 // @Success 200 {object} apiresponse.ApiResponse{data=ResultVO}
 // @Router /auth/login [post]
+// @Router /admin/auth/login [post]
 func (h *Handler) Login(expectedAccountType pkgauth.AccountType) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		var req LoginRequest
@@ -119,6 +120,7 @@ func (h *Handler) Logout(c *gin.Context) {
 // Me 获取当前已认证账号信息
 // @Summary 获取当前账号信息
 // @Tags Auth
+// @Security BearerAuth
 // @Success 200 {object} apiresponse.ApiResponse{data=account.VO}
 // @Router /auth/me [get]
 func (h *Handler) Me(c *gin.Context) {

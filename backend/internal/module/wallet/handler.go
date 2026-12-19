@@ -23,6 +23,7 @@ func NewHandler(svc *Service) *Handler {
 // GetMyWallet 查询当前登录 C 端用户的钱包余额
 // @Summary 查询我的钱包
 // @Tags Wallet
+// @Security BearerAuth
 // @Success 200 {object} apiresponse.ApiResponse{data=WalletVO}
 // @Router /wallet [get]
 func (h *Handler) GetMyWallet(c *gin.Context) {
@@ -44,6 +45,7 @@ func (h *Handler) GetMyWallet(c *gin.Context) {
 // Recharge 执行 C 端 1:1 模拟充值
 // @Summary 模拟充值代币
 // @Tags Wallet
+// @Security BearerAuth
 // @Param Idempotency-Key header string true "幂等键"
 // @Param body body RechargeRequest true "充值金额(分)与备注"
 // @Success 200 {object} apiresponse.ApiResponse{data=MutationVO}
@@ -78,10 +80,13 @@ func (h *Handler) Recharge(c *gin.Context) {
 // ListMyTransactions 分页查询当前登录用户的账务流水
 // @Summary 查询我的钱包流水
 // @Tags Wallet
+// @Security BearerAuth
 // @Param page query int false "页码"
 // @Param page_size query int false "每页数量"
 // @Param biz_type query string false "业务类型(RECHARGE/ORDER_PAY/ORDER_REFUND/MANUAL_ADJUST)"
 // @Param direction query string false "方向(IN/OUT)"
+// @Param tx_no query string false "流水号"
+// @Param biz_no query string false "关联业务单号"
 // @Success 200 {object} apiresponse.ApiResponse{data=pagination.Result[TransactionVO]}
 // @Router /wallet/transactions [get]
 func (h *Handler) ListMyTransactions(c *gin.Context) {
@@ -117,6 +122,7 @@ func (h *Handler) ListMyTransactions(c *gin.Context) {
 // GetAccountWallet 查询指定 C 端账号的钱包余额
 // @Summary 查询指定用户钱包
 // @Tags Wallet
+// @Security BearerAuth
 // @Param account_id path string true "C 端账号 ID"
 // @Success 200 {object} apiresponse.ApiResponse{data=WalletVO}
 // @Router /admin/wallets/{account_id} [get]
@@ -139,6 +145,7 @@ func (h *Handler) GetAccountWallet(c *gin.Context) {
 // Adjust 对指定 C 端用户钱包执行人工调账
 // @Summary 人工调整用户钱包余额
 // @Tags Wallet
+// @Security BearerAuth
 // @Param Idempotency-Key header string true "幂等键"
 // @Param account_id path string true "C 端账号 ID"
 // @Param body body AdjustRequest true "调账增量与原因"
@@ -181,6 +188,7 @@ func (h *Handler) Adjust(c *gin.Context) {
 // ListAllTransactions 分页审计全平台钱包流水
 // @Summary 分页查询全平台账务流水
 // @Tags Wallet
+// @Security BearerAuth
 // @Param page query int false "页码"
 // @Param page_size query int false "每页数量"
 // @Param account_id query string false "C 端账号 ID"

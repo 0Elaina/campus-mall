@@ -14,6 +14,7 @@ import (
 // ListAll 分页查询全平台订单
 // @Summary 分页查询全平台订单
 // @Tags Order
+// @Security BearerAuth
 // @Param page query int false "页码"
 // @Param page_size query int false "每页数量"
 // @Param account_id query string false "C 端账号 ID"
@@ -57,6 +58,7 @@ func (h *Handler) ListAll(c *gin.Context) {
 // GetAny 查询任意订单详情
 // @Summary 查询订单详情
 // @Tags Order
+// @Security BearerAuth
 // @Param order_no path string true "订单号"
 // @Success 200 {object} apiresponse.ApiResponse{data=OrderVO}
 // @Router /admin/orders/{order_no} [get]
@@ -73,6 +75,7 @@ func (h *Handler) GetAny(c *gin.Context) {
 // BatchComplete 批量完成已支付订单
 // @Summary 批量完成订单
 // @Tags Order
+// @Security BearerAuth
 // @Param body body BatchCompleteRequest true "订单号列表"
 // @Success 200 {object} apiresponse.ApiResponse{data=BatchCompleteVO}
 // @Router /admin/orders/complete [post]
@@ -95,6 +98,7 @@ func (h *Handler) BatchComplete(c *gin.Context) {
 // CancelAny 商家取消订单并处理全额退款
 // @Summary 取消订单并退款
 // @Tags Order
+// @Security BearerAuth
 // @Param order_no path string true "订单号"
 // @Param body body CancelRequest true "取消原因"
 // @Success 200 {object} apiresponse.ApiResponse{data=OrderVO}

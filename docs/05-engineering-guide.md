@@ -61,4 +61,5 @@
 
 - **后端 CI**：`.github/workflows/backend-ci.yml` 在 `main` 分支的 `push` / `pull_request`（涉及 `backend/**` 或工作流本身）及手动触发时运行，基于 `ubuntu-latest`、`CGO_ENABLED=0` 自动对齐 `backend/go.mod` 中的 Go 版本，依次执行 `gofmt` 检查、`go vet ./...`、`go test ./...` 与 `go build ./...`。
 - **Swagger 适度原则**：使用 `swaggo/swag` 时仅保留必要注解（简要摘要、路由、核心参数/请求体与响应引用），严禁为简单接口堆砌冗长样板注解。
+- **Swagger 产物与访问**：非 `release` 模式下启动后端后访问 `http://localhost:8080/swagger/index.html`（OpenAPI JSON 位于 `backend/docs/swagger.json` 并随仓库入库）；新增或调整接口后在 `backend/` 执行 `swag init -g main.go -d cmd/server,internal -o docs --parseInternal --parseDependency --parseDepth 2` 刷新生成产物并执行 `gofmt -w docs`。
 - **文档不与代码抢职责**：长期文档只沉淀架构、选型、约定与已落地的契约事实，不手写目录文件树，不提前编写未实现模块的占位结构。

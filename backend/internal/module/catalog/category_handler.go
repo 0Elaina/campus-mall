@@ -32,9 +32,20 @@ func (h *CategoryHandler) List(onlyActive bool) gin.HandlerFunc {
 	}
 }
 
+// ListAll 查询全量商品分类列表（含已禁用分类）
+// @Summary 查询全量商品分类列表
+// @Tags Catalog
+// @Security BearerAuth
+// @Success 200 {object} apiresponse.ApiResponse{data=[]CategoryVO}
+// @Router /admin/categories [get]
+func (h *CategoryHandler) ListAll(c *gin.Context) {
+	h.List(false)(c)
+}
+
 // Create 新增商品分类
 // @Summary 新增商品分类
 // @Tags Catalog
+// @Security BearerAuth
 // @Param body body CreateCategoryRequest true "分类信息"
 // @Success 200 {object} apiresponse.ApiResponse{data=CategoryVO}
 // @Router /admin/categories [post]
@@ -61,6 +72,7 @@ func (h *CategoryHandler) Create(c *gin.Context) {
 // Update 编辑商品分类
 // @Summary 编辑商品分类
 // @Tags Catalog
+// @Security BearerAuth
 // @Param id path string true "分类 ID"
 // @Param body body UpdateCategoryRequest true "分类信息"
 // @Success 200 {object} apiresponse.ApiResponse{data=CategoryVO}
@@ -95,6 +107,7 @@ func (h *CategoryHandler) Update(c *gin.Context) {
 // Delete 删除无关联商品的分类
 // @Summary 删除商品分类
 // @Tags Catalog
+// @Security BearerAuth
 // @Param id path string true "分类 ID"
 // @Success 200 {object} apiresponse.ApiResponse
 // @Router /admin/categories/{id} [delete]

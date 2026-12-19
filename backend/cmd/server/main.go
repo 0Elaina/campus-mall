@@ -38,6 +38,16 @@ const (
 	orderScanInterval      = time.Minute
 )
 
+// @title Campus Mall API
+// @version 1.0
+// @description 轻量级校园超市后端 API（模拟代币 1:1 RMB）
+// @BasePath /api/v1
+// @accept json
+// @produce json
+// @securityDefinitions.apikey BearerAuth
+// @in header
+// @name Authorization
+// @description 填写 Bearer <access_token>
 func main() {
 	configPath := flag.String("config", config.DefaultConfigPath, "配置文件路径")
 	flag.Parse()
