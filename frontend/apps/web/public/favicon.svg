@@ -1,0 +1,36 @@
+<svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="2" y1="0" x2="30" y2="32" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3c976b" />
+      <stop offset="54%" stop-color="#286d4b" />
+      <stop offset="100%" stop-color="#194b32" />
+    </linearGradient>
+    <radialGradient id="ga" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(27 5) rotate(135) scale(20)">
+      <stop offset="0%" stop-color="#89e0b1" stop-opacity="0.3" />
+      <stop offset="100%" stop-color="#89e0b1" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="gb" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(5 29) rotate(-35) scale(18)">
+      <stop offset="0%" stop-color="#f2954e" stop-opacity="0.28" />
+      <stop offset="100%" stop-color="#f2954e" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="back" x1="15" y1="10" x2="25" y2="25" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.46" />
+      <stop offset="100%" stop-color="#d5efe1" stop-opacity="0.28" />
+    </linearGradient>
+    <linearGradient id="front" x1="8" y1="10" x2="22" y2="25" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="100%" stop-color="#e6f5ec" />
+    </linearGradient>
+    <linearGradient id="handle" x1="11" y1="6" x2="21" y2="13" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffd199" />
+      <stop offset="100%" stop-color="#f08338" />
+    </linearGradient>
+  </defs>
+  <rect width="32" height="32" rx="8.5" fill="url(#bg)" />
+  <rect width="32" height="32" rx="8.5" fill="url(#ga)" />
+  <rect width="32" height="32" rx="8.5" fill="url(#gb)" />
+  <path d="M12.2 12.6V11C12.2 8.9 13.9 7.2 16 7.2C18.1 7.2 19.8 8.9 19.8 11V12.6" stroke="url(#handle)" stroke-width="2.4" stroke-linecap="round" />
+  <path d="M18.2 12.2H22.1C23.5 12.2 24.6 13.2 24.8 14.6L25.6 21.1C25.8 22.8 24.5 24.3 22.8 24.3H15.8L18.2 12.2Z" fill="url(#back)" />
+  <path d="M9.9 12.2H18.4C19.6 12.2 20.5 13.3 20.3 14.4L19.7 16.9C19.5 17.8 18.7 18.4 17.8 18.4H13.4C12.4 18.4 11.7 19.2 11.9 20.1C12.1 20.9 12.8 21.5 13.7 21.5H20.8C22 21.5 22.9 22.6 22.5 23.7C22.2 24.1 21.7 24.3 21.1 24.3H9.3C7.6 24.3 6.3 22.8 6.5 21.1L7.3 14.6C7.5 13.2 8.6 12.2 9.9 12.2Z" fill="url(#front)" />
+  <rect x="0.5" y="0.5" width="31" height="31" rx="8" stroke="white" stroke-opacity="0.18" stroke-width="1" />
+</svg>

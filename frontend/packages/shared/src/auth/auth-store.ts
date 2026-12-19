@@ -1,12 +1,18 @@
 import { create, type StoreApi, type UseBoundStore } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { Account, AccountType, AuthSession } from '../types/api'
+import { newIdempotencyKey } from '../utils/format'
 
 export interface AuthState {
   accountType: AccountType
   session: AuthSession | null
-  setSession: (session: AuthSession) => void
+  sessionKey: string | null
+  setSession: (session: AuthSession, options?: { preserveKey?: boolean }) => void
   updateAccount: (account: Account) => void
+  patchAccount: (
+    accountId: string,
+    patch: Partial<Pick<Account, 'nickname' | 'avatar_path'>>,
+  ) => void
   clearSession: () => void
 }
 
@@ -18,11 +24,17 @@ export function createAuthStore(accountType: AccountType): AuthStore {
       (set) => ({
         accountType,
         session: null,
-        setSession: (session) => {
+        sessionKey: null,
+        setSession: (session, options) => {
           if (session.account.account_type !== accountType) {
             return
           }
-          set({ session })
+          set((state) => ({
+            session,
+            sessionKey: options?.preserveKey
+              ? state.sessionKey
+              : newIdempotencyKey(),
+          }))
         },
         updateAccount: (account) => {
           set((state) => {
@@ -36,11 +48,31 @@ export function createAuthStore(accountType: AccountType): AuthStore {
             return { session: { ...state.session, account } }
           })
         },
-        clearSession: () => set({ session: null }),
+        patchAccount: (accountId, patch) => {
+          set((state) => {
+            if (
+              !state.session ||
+              state.session.account.account_type !== accountType ||
+              state.session.account.id !== accountId
+            ) {
+              return state
+            }
+            return {
+              session: {
+                ...state.session,
+                account: { ...state.session.account, ...patch },
+              },
+            }
+          })
+        },
+        clearSession: () => set({ session: null, sessionKey: null }),
       }),
       {
         name: `campus-mall:session:${accountType}`,
-        partialize: (state) => ({ session: state.session }),
+        partialize: (state) => ({
+          session: state.session,
+          sessionKey: state.sessionKey,
+        }),
       },
     ),
   )
