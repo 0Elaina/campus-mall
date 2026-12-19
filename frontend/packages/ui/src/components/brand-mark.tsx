@@ -11,27 +11,23 @@ interface BrandMarkProps {
 
 const SIZE_CLASSES: Record<
   BrandMarkSize,
-  { root: string; serif: string; dot: string }
+  { root: string; serif: string }
 > = {
   sm: {
     root: 'text-[17px] leading-none',
     serif: 'text-[1.18em]',
-    dot: 'ml-[1px] size-[5px] translate-y-[-1px]',
   },
   md: {
     root: 'text-2xl leading-none',
     serif: 'text-[1.16em]',
-    dot: 'ml-0.5 size-1.5 translate-y-[-1px]',
   },
   lg: {
     root: 'text-[2.6rem] leading-[1.02]',
     serif: 'text-[1.16em]',
-    dot: 'ml-1 size-2.5 translate-y-[-2px]',
   },
   hero: {
     root: 'text-[3.1rem] leading-[1.02] sm:text-[4.25rem]',
     serif: 'text-[1.14em]',
-    dot: 'ml-1.5 size-3 translate-y-[-3px] sm:size-3.5',
   },
 }
 
@@ -61,13 +57,6 @@ export function BrandMark({
       >
         Mall
       </span>
-      <span
-        aria-hidden="true"
-        className={cn(
-          'inline-block shrink-0 rounded-full bg-citrus shadow-[0_0_10px_rgba(230,122,46,0.4)]',
-          styles.dot,
-        )}
-      />
     </Tag>
   )
 }
