@@ -8,7 +8,10 @@
     "./components/*": "./src/components/*.tsx"
   },
   "dependencies": {
-    "@campus-mall/shared": "workspace:*"
+    "@campus-mall/shared": "workspace:*",
+    "class-variance-authority": "^0.7.1",
+    "cn": "^0.5.2",
+    "radix-ui": "^1.9.1"
   },
   "peerDependencies": {
     "react": "^19.3.1",

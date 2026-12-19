@@ -18,17 +18,19 @@
   --primary-soft: #e8f3ec;
   --primary-foreground: #ffffff;
 
-  /* 柔和辅助面与文字 */
+  /* 柔和辅助面与悬停态（对齐官方 shadcn 语义） */
   --secondary: #f3efe7;
   --secondary-foreground: #2c332e;
   --muted: #f3efe7;
   --muted-foreground: #636b64;
+  --accent: #eaf2ec;
+  --accent-foreground: #1f2421;
 
-  /* 柑橘橙点缀 */
-  --accent: #e67a2e;
-  --accent-strong: #c45d18;
-  --accent-soft: #fdf0e6;
-  --accent-foreground: #ffffff;
+  /* 柑橘橙品牌点缀 */
+  --citrus: #e67a2e;
+  --citrus-strong: #c45d18;
+  --citrus-soft: #fdf0e6;
+  --citrus-foreground: #ffffff;
 
   /* 状态色 */
   --destructive: #c94a3f;
@@ -78,9 +80,11 @@
   --color-muted-foreground: var(--muted-foreground);
 
   --color-accent: var(--accent);
-  --color-accent-strong: var(--accent-strong);
-  --color-accent-soft: var(--accent-soft);
   --color-accent-foreground: var(--accent-foreground);
+  --color-citrus: var(--citrus);
+  --color-citrus-strong: var(--citrus-strong);
+  --color-citrus-soft: var(--citrus-soft);
+  --color-citrus-foreground: var(--citrus-foreground);
 
   --color-destructive: var(--destructive);
   --color-destructive-soft: var(--destructive-soft);
