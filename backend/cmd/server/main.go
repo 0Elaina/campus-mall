@@ -112,13 +112,13 @@ func run(configPath string) error {
 	addressRepo := address.NewRepo(db)
 	addressSvc := address.NewService(db, addressRepo, accountRepo)
 
-	orderSvc := order.NewService(cfg.Order, db, orderRepo, accountRepo, productRepo, walletSvc, cartSvc, addressSvc)
+	storeRepo := storemod.NewRepo(db)
+	storeSvc := storemod.NewService(db, storeRepo)
+
+	orderSvc := order.NewService(cfg.Order, db, orderRepo, accountRepo, productRepo, walletSvc, cartSvc, addressSvc, storeSvc)
 
 	statsRepo := stats.NewRepo(db)
 	statsSvc := stats.NewService(db, statsRepo)
-
-	storeRepo := storemod.NewRepo(db)
-	storeSvc := storemod.NewService(db, storeRepo)
 
 	engine := router.New(router.Deps{
 		Server:          cfg.Server,

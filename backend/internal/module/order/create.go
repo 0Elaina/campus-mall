@@ -114,6 +114,10 @@ func (s *Service) Create(ctx context.Context, in CreateInput) (*Detail, error) {
 			return fmt.Errorf("校验下单幂等记录失败: %w", err)
 		}
 
+		if err := s.stores.EnsureOpenTx(ctx, tx); err != nil {
+			return err
+		}
+
 		snapshot, err := s.resolveFulfillment(ctx, tx, in.AccountID, fulfillment, in.AddressID, pickupName, pickupPhone)
 		if err != nil {
 			return err
