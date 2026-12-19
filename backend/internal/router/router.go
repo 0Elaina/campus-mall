@@ -13,6 +13,7 @@ import (
 	"github.com/0Elaina/campus-mall/backend/internal/module/catalog"
 	"github.com/0Elaina/campus-mall/backend/internal/module/order"
 	"github.com/0Elaina/campus-mall/backend/internal/module/stats"
+	"github.com/0Elaina/campus-mall/backend/internal/module/store"
 	"github.com/0Elaina/campus-mall/backend/internal/module/wallet"
 	"github.com/0Elaina/campus-mall/backend/internal/pkg/apicode"
 	"github.com/0Elaina/campus-mall/backend/internal/pkg/apiresponse"
@@ -36,6 +37,7 @@ type Deps struct {
 	AddressHandler  *address.Handler
 	OrderHandler    *order.Handler
 	StatsHandler    *stats.Handler
+	StoreHandler    *store.Handler
 }
 
 type healthStatus struct {
@@ -105,6 +107,9 @@ func New(deps Deps) *gin.Engine {
 
 	if deps.CategoryHandler != nil {
 		v1.GET("/categories", deps.CategoryHandler.List(true))
+	}
+	if deps.StoreHandler != nil {
+		v1.GET("/store", deps.StoreHandler.Get)
 	}
 	if deps.ProductHandler != nil {
 		v1.GET("/products", deps.ProductHandler.List(true))
@@ -206,6 +211,11 @@ func New(deps Deps) *gin.Engine {
 		managedStats.GET("/overview", deps.StatsHandler.Overview)
 		managedStats.GET("/trends", deps.StatsHandler.Trends)
 		managedStats.GET("/top-products", deps.StatsHandler.TopProducts)
+	}
+	if deps.StoreHandler != nil {
+		managedStore := managedGroup.Group("/store")
+		managedStore.GET("", deps.StoreHandler.Get)
+		managedStore.PUT("", deps.StoreHandler.Update)
 	}
 
 	return r

@@ -13,6 +13,7 @@ import (
 	"github.com/0Elaina/campus-mall/backend/internal/module/address"
 	"github.com/0Elaina/campus-mall/backend/internal/module/cart"
 	"github.com/0Elaina/campus-mall/backend/internal/module/catalog"
+	"github.com/0Elaina/campus-mall/backend/internal/module/store"
 	"github.com/0Elaina/campus-mall/backend/internal/module/wallet"
 	"github.com/0Elaina/campus-mall/backend/internal/pkg/bizerr"
 	"github.com/0Elaina/campus-mall/backend/internal/pkg/pagination"
@@ -42,6 +43,7 @@ type Service struct {
 	wallets   *wallet.Service
 	carts     *cart.Service
 	addresses *address.Service
+	stores    *store.Service
 }
 
 func NewService(
@@ -53,6 +55,7 @@ func NewService(
 	wallets *wallet.Service,
 	carts *cart.Service,
 	addresses *address.Service,
+	stores *store.Service,
 ) *Service {
 	return &Service{
 		cfg:       cfg,
@@ -63,6 +66,7 @@ func NewService(
 		wallets:   wallets,
 		carts:     carts,
 		addresses: addresses,
+		stores:    stores,
 	}
 }
 

@@ -73,6 +73,7 @@ C 端创建待支付订单（`CART` 模式仅结算已勾选且可购条目并�
 | 404 | `PRODUCT_NOT_FOUND` |
 | 409 | `INSUFFICIENT_STOCK` |
 | 409 | `ORDER_IDEMPOTENCY_CONFLICT` |
+| 409 | `STORE_CLOSED` |
 | 500 | `INTERNAL_ERROR` |
 
 ## GET /api/v1/orders
