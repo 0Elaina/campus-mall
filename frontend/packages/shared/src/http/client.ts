@@ -24,6 +24,7 @@ export interface HttpClient {
   put<T>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<T>
   patch<T>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<T>
   delete<T>(url: string, config?: AxiosRequestConfig): Promise<T>
+  waitForPendingRefresh(): Promise<void>
   setUnauthorizedHandler(handler: (() => void) | null): void
 }
 
@@ -126,7 +127,7 @@ export function createHttpClient({
         if (authStore.getState().session?.refresh_token !== refreshToken) {
           throw sessionChangedError()
         }
-        authStore.getState().setSession(body.data)
+        authStore.getState().setSession(body.data, { preserveKey: true })
         return body.data.access_token
       })
       .catch((err: unknown) => {
@@ -278,6 +279,11 @@ export function createHttpClient({
     },
     delete<T>(url: string, config?: AxiosRequestConfig): Promise<T> {
       return rawClient.delete(url, config) as Promise<T>
+    },
+    async waitForPendingRefresh(): Promise<void> {
+      if (refreshPromise) {
+        await refreshPromise.catch(() => undefined)
+      }
     },
     setUnauthorizedHandler(handler: (() => void) | null): void {
       unauthorizedHandler = handler

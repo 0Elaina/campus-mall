@@ -27,21 +27,20 @@ export function SecurityForm() {
 
   const passwordMutation = useMutation({
     mutationFn: async (values: ChangePasswordFormValues) => {
-      const currentSession = useAuthStore.getState().session
+      const initialState = useAuthStore.getState()
+      const startedAccountId = initialState.session?.account.id
+      const startedSessionKey = initialState.sessionKey
       await accountApi.changePassword({
         old_password: values.oldPassword,
         new_password: values.newPassword,
       })
-      return {
-        accountId: currentSession?.account.id,
-        refreshToken: currentSession?.refresh_token,
-      }
+      return { startedAccountId, startedSessionKey }
     },
-    onSuccess: ({ accountId, refreshToken }) => {
-      const currentSession = useAuthStore.getState().session
+    onSuccess: ({ startedAccountId, startedSessionKey }) => {
+      const current = useAuthStore.getState()
       const sameSession =
-        currentSession?.account.id === accountId &&
-        currentSession?.refresh_token === refreshToken
+        current.session?.account.id === startedAccountId &&
+        current.sessionKey === startedSessionKey
       if (!sameSession) {
         toast.success('密码已修改，原会话将在刷新或令牌过期后失效')
         return
