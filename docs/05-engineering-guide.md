@@ -28,14 +28,20 @@
   - 默认生成 6 个分类、24 件商品（含低库存与下架示例，封面自动生成至 `uploads/products/seed/`）、2 个 C 端演示账号（`demo_student` / `demo_lily`，密码均为 `Demo@123456`）、宿舍地址、充值流水及跨近 7 天四态订单（含 1 笔昨日支付、今日全额退款示例）。
   - 可通过 `-config <path>` 指定配置文件路径。
 
+- **本地启动 Web 前端（`apps/web`）**：
+  - 开发环境要求 Node.js（当前为 `v24.13.0`）与 `pnpm`（当前为 `11.9.0`）；在仓库根目录执行 `pnpm dev:web`（监听 `http://localhost:5173`，自动代理 `/api` 与 `/uploads` 至 `http://localhost:8080`）。
+  - 常用根脚本：`pnpm build:web`、`pnpm lint:web`、`pnpm preview:web`。
+  - 已知工具链兼容说明：`openapi-typescript` v7 要求 OpenAPI 3.x 输入（当前 `backend/docs/swagger.json` 为 Swagger 2.0，后续接入代码生成前需先经转换），且 `pnpm peers check` 存在 `openapi-typescript@7.13.0` 与 `typescript@6.0.3` 的 peer 提示。
+
 ## 2. Git 协作规范
 
 ### 分支模型
 
-采用轻量主干流：
+采用双长期分支模型：
 
-- `main` 为唯一长期分支，始终保持可构建、可运行状态。
-- 所有开发、修复、文档与工程改动均从 `main` 切出短期工作分支：
+- `main`：保留纯净完整的后端底座（供开发者后续自行手写前端练习），不合入 AI 生成的前端代码。
+- `dev`：AI 迭代完整全栈项目（后端 + Web + 后续端）的独立长期分支。
+- 所有开发、修复、文档与工程改动均从对应目标长期分支（前端与全栈迭代基于 `dev`）切出短期工作分支：
   - `feat/<简短主题>`：新功能开发
   - `fix/<简短主题>`：缺陷修复
   - `docs/<简短主题>`：文档变更
@@ -62,7 +68,7 @@
 
 遵循「根目录管公共、各子项目自管其私有」原则：
 
-- **根目录 `.gitignore`**：仅忽略操作系统临时文件、IDE/编辑器配置以及 AI Agent 规则文件（如 `AGENTS.md`、`CLAUDE.md`、`.agents/` 等）。`CONTEXT.md` 属于项目文档，正常纳入 Git 跟踪。
+- **根目录 `.gitignore`**：仅忽略操作系统临时文件、IDE/编辑器配置、AI Agent 规则文件（如 `AGENTS.md`、`CLAUDE.md`、`.agents/` 等）以及 Monorepo 根级 `node_modules/`。`CONTEXT.md` 属于项目文档，正常纳入 Git 跟踪。
 - **后端目录 `.gitignore`**：后端初始化时在后端目录内独立维护，管理 Go 构建产物、本地 `.env` 或敏感配置、SQLite 数据库及 WAL 临时文件（`*.db`、`*.db-wal`、`*.db-shm`）、本地上传文件目录及运行日志等。
 - **各客户端目录 `.gitignore`**：后续新增 Web、桌面端、移动端目录时，各自在其目录内独立维护忽略规则，不写回根目录 `.gitignore`。
 

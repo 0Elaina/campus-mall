@@ -3,10 +3,22 @@
 ## 1. 项目定位与仓库形态
 
 - **项目目标**：构建一个基于 SQLite 的单机轻量、简单、完整可演示（不面向公网上线）的校园超市系统，支持通过与人民币 1:1 对应的模拟代币完成真实交易链路。
-- **演进路线**：先建设跨端中立的后端服务与 Web 端（Web 技术栈后续确认），Web 完成后再扩展桌面端与移动端。
-- **仓库形态**：单仓 Monorepo，后端与各端并列存放（后端目录与未来 Web、桌面端、移动端目录各自独立），共享同一套 `docs/` 与 API 契约。
+- **演进路线**：先建设跨端中立的后端服务与 Web 端（`apps/web`），Web 完成后再扩展桌面端与移动端。
+- **仓库形态**：单仓 Monorepo（`pnpm` workspace 管理 `apps/*` 与 `packages/*`），Go 后端 `backend/` 保留在根目录，共享同一套 `docs/` 与 API 契约。
 
-## 2. 后端技术选型
+## 2. Web 前端技术选型（`apps/web`）
+
+| 维度 | 选型 | 说明 |
+| --- | --- | --- |
+| 包管理与工作区 | `pnpm` workspace | 根目录统一维护 `pnpm-workspace.yaml` 与 `pnpm-lock.yaml` |
+| 框架与构建 | React 19 + TypeScript 6 + Vite 8 | 现代 SPA 工程，开发代理 `/api` 与 `/uploads` 至 `http://localhost:8080` |
+| 路由 / 服务端状态 / 表格 | React Router 8 + TanStack Query 5 + TanStack Table 9 | C 端商城与 B 端后台按路由隔离，共用 API 与鉴权底座 |
+| 客户端状态与表单校验 | Zustand 5 + React Hook Form 7 + Zod 4 | 轻量会话与 UI 状态管理，表单统一 Zod 校验 |
+| HTTP 与 AI 流式 | `axios` + 原生 `fetch`（`ReadableStream`） | 常规 REST 走 `axios` 拦截器（双 Token 无感刷新），AI SSE 流式走原生 `fetch` |
+| 样式、组件与动效 | Tailwind CSS v4 + shadcn/ui（Radix UI）+ `lucide-react` + `sonner` + `framer-motion` | 日系清爽便利店视觉风格（暖白米纸底 + 抹茶/柑橘点缀 + 磨砂浮层 + 弹簧微动效） |
+| 图表 / 内容 / 日期 / 类型 | Recharts 3 + `react-markdown`（`remark-gfm`）+ `dayjs` + `openapi-typescript` | B 端经营图表与 AI Markdown 回复渲染；注意 `backend/docs/swagger.json` 为 Swagger 2.0，接入 `openapi-typescript` 前需先转换为 OpenAPI 3.x |
+
+## 3. 后端技术选型
 
 围绕 SQLite 单机轻量定位，后端以 Go 标准库与成熟主流组件为核心，不引入 Redis、消息队列等外部中间件：
 
@@ -26,7 +38,7 @@
 | 后台任务与轻量缓存 | 进程内轻量实现 + 数据库持久化状态 | 不引入 Redis/MQ 等外部中间件，不做限流组件，单进程开箱即跑 |
 | 文件与图片存储 | 纯本地磁盘存储（`gabriel-vasile/mimetype` 魔数校验） | 按 `<category>/<YYYY>/<MM>/<uuidv7>.<ext>` 落盘并挂 `/uploads` 静态路由，库内与接口统一存相对路径；按 `Rule` 扩展支持图片、PDF、文档、音频等格式 |
 
-## 3. 用户体系与跨端会话
+## 4. 用户体系与跨端会话
 
 ### 两端用户体系共识
 
@@ -42,13 +54,13 @@
 - **传递方式**：全端统一通过 `Authorization: Bearer <token>` 请求头携带。
 - **密码哈希**：使用 `bcrypt` 存储用户密码摘要。
 
-## 4. 模拟代币（1:1 RMB）底层技术约定
+## 5. 模拟代币（1:1 RMB）底层技术约定
 
 - **金额精度**：数据库与接口层均使用整数“分”表示（SQLite `INTEGER`、Go `int64`），`100` 对应 ¥1.00 及 1.00 代币，杜绝浮点精度误差。
 - **事务一致性**：所有余额变动在单个数据库事务内原子完成，采用条件扣减防止余额透支，并同步写入不可变账务流水记录。
 - **防重扣款**：涉及扣款/资金变动的写接口通过请求幂等键防止重复提交导致的重复扣款。
 
-## 5. 跨端 API 通用契约
+## 6. 跨端 API 通用契约
 
 - **风格与版本**：RESTful JSON，接口路径统一以 `/api/v1` 为前缀。
 - **响应格式**：统一返回包含 `code`、`message`、`data`、`errors`（元素为 `{field, message}`）的 JSON 信封结构；`data` 与 `errors` 为空时省略。
