@@ -43,7 +43,7 @@ export function WorkspacePage() {
       transition={{ type: 'spring', stiffness: 320, damping: 28 }}
       className="flex flex-col gap-6"
     >
-      <h2 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+      <h2 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
         你好，{account?.nickname || '管理员'}
       </h2>
 

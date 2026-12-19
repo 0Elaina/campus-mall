@@ -58,7 +58,7 @@ export function HomePage() {
           </div>
 
           <div className="space-y-4">
-            <h1 className="text-4xl font-semibold leading-[1.18] tracking-tight text-foreground sm:text-5xl">
+            <h1 className="font-display text-4xl font-semibold leading-[1.18] tracking-tight text-foreground sm:text-5xl">
               {storeName}
             </h1>
             <p className="max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">

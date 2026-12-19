@@ -125,7 +125,7 @@ export function LoginPage() {
           </div>
 
           <div className="relative my-10 space-y-3">
-            <h2 className="text-3xl font-semibold leading-[1.25] tracking-tight text-foreground">
+            <h2 className="font-display text-3xl font-semibold leading-[1.25] tracking-tight text-foreground">
               管理后台
             </h2>
             <p className="text-sm text-muted-foreground">{storeName}</p>
@@ -160,7 +160,7 @@ export function LoginPage() {
                 B 端
               </Badge>
             </div>
-            <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+            <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">
               管理后台登录
             </h1>
           </div>

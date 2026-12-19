@@ -111,8 +111,10 @@
   --shadow-glass: var(--shadow-glass);
 
   --font-sans:
-    "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui,
-    -apple-system, sans-serif;
+    "Plus Jakarta Sans", "Noto Sans SC", "PingFang SC", "Hiragino Sans GB",
+    "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+  --font-display:
+    "Noto Serif SC", "Songti SC", "STSong", "Noto Serif", Georgia, serif;
 }
 
 @layer base {

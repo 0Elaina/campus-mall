@@ -105,7 +105,7 @@ export function AuthSplitCard({
           </div>
 
           <div className="relative my-10 space-y-3">
-            <h2 className="text-3xl font-semibold leading-[1.25] tracking-tight text-foreground">
+            <h2 className="font-display text-3xl font-semibold leading-[1.25] tracking-tight text-foreground">
               {storeName}
             </h2>
             <p className="text-sm text-muted-foreground">
@@ -137,7 +137,7 @@ export function AuthSplitCard({
                 {storeName}
               </span>
             </div>
-            <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+            <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">
               {title}
             </h1>
             {description && (
