@@ -5,6 +5,7 @@ import {
 } from '@campus-mall/shared'
 import { Avatar, AvatarFallback, AvatarImage } from '@campus-mall/ui/components/avatar'
 import { Badge } from '@campus-mall/ui/components/badge'
+import { BrandMark } from '@campus-mall/ui/components/brand-mark'
 import { Button } from '@campus-mall/ui/components/button'
 import {
   DropdownMenu,
@@ -27,7 +28,6 @@ export function CustomerShell() {
   const logout = useLogout('/')
 
   const account = session?.account
-  const storeName = store?.name || '校园便利店'
   const isOpen = store?.status === 'OPEN'
 
   return (
@@ -47,9 +47,7 @@ export function CustomerShell() {
               <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm transition-transform group-hover:scale-105">
                 <Store className="size-4" />
               </span>
-              <span className="truncate text-sm font-semibold tracking-tight text-foreground">
-                {storeName}
-              </span>
+              <BrandMark size="sm" />
             </Link>
 
             {store && (
@@ -183,7 +181,7 @@ export function CustomerShell() {
       </main>
 
       <footer className="hidden border-t border-border/60 py-6 text-center text-xs text-muted-foreground sm:block">
-        <p>{storeName}</p>
+        <p>Campus Mall</p>
       </footer>
 
       <nav

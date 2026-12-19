@@ -1,5 +1,6 @@
 import { cn, formatDateTime } from '@campus-mall/shared'
 import { Badge } from '@campus-mall/ui/components/badge'
+import { BrandMark } from '@campus-mall/ui/components/brand-mark'
 import { Button } from '@campus-mall/ui/components/button'
 import { Separator } from '@campus-mall/ui/components/separator'
 import { Skeleton } from '@campus-mall/ui/components/skeleton'
@@ -23,7 +24,6 @@ export function HomePage() {
   const session = useAuthStore((state) => state.session)
   const { data: store, isLoading, isError, refetch } = useStoreInfo()
 
-  const storeName = store?.name || '校园便利店'
   const isOpen = store?.status === 'OPEN'
 
   return (
@@ -58,9 +58,7 @@ export function HomePage() {
           </div>
 
           <div className="space-y-4">
-            <h1 className="font-display text-4xl font-semibold leading-[1.18] tracking-tight text-foreground sm:text-5xl">
-              {storeName}
-            </h1>
+            <BrandMark size="hero" as="h1" />
             <p className="max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
               {session
                 ? `你好，${session.account.nickname}`

@@ -1,4 +1,5 @@
 import { cn } from '@campus-mall/shared'
+import { BrandMark } from '@campus-mall/ui/components/brand-mark'
 import {
   Tooltip,
   TooltipContent,
@@ -13,14 +14,12 @@ import { NavLink } from 'react-router'
 import { adminNavItems } from '../nav-items'
 
 interface AdminSidebarContentProps {
-  storeName: string
   collapsed?: boolean
   onToggleCollapse?: () => void
   onNavigate?: () => void
 }
 
 export function AdminSidebarContent({
-  storeName,
   collapsed = false,
   onToggleCollapse,
   onNavigate,
@@ -42,11 +41,7 @@ export function AdminSidebarContent({
           <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-foreground text-background shadow-xs">
             <Store className="size-4" />
           </span>
-          {!collapsed && (
-            <p className="truncate text-sm font-semibold text-foreground">
-              {storeName}
-            </p>
-          )}
+          {!collapsed && <BrandMark size="sm" />}
         </div>
       </div>
 

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { cn, resolveSafeRedirect } from '@campus-mall/shared'
 import { Badge } from '@campus-mall/ui/components/badge'
+import { BrandMark } from '@campus-mall/ui/components/brand-mark'
 import { Button } from '@campus-mall/ui/components/button'
 import { Input } from '@campus-mall/ui/components/input'
 import { Label } from '@campus-mall/ui/components/label'
@@ -30,7 +31,6 @@ export function LoginPage() {
   const setSession = useAuthStore((state) => state.setSession)
   const { data: store, isLoading: storeLoading, isError: storeError } = useStoreInfo()
 
-  const storeName = store?.name || '校园便利店'
   const isOpen = store?.status === 'OPEN'
   const renderStoreValue = (value?: string, className?: string) => {
     if (storeLoading) {
@@ -100,9 +100,6 @@ export function LoginPage() {
               <span className="flex size-10 items-center justify-center rounded-2xl bg-foreground text-background shadow-sm">
                 <LayoutDashboard className="size-5" />
               </span>
-              <p className="text-sm font-semibold text-foreground">
-                {storeName}
-              </p>
             </div>
 
             {store && (
@@ -125,10 +122,8 @@ export function LoginPage() {
           </div>
 
           <div className="relative my-10 space-y-3">
-            <h2 className="font-display text-3xl font-semibold leading-[1.25] tracking-tight text-foreground">
-              管理后台
-            </h2>
-            <p className="text-sm text-muted-foreground">{storeName}</p>
+            <BrandMark size="lg" as="h2" />
+            <p className="text-sm text-muted-foreground">管理后台</p>
           </div>
 
           <div className="relative space-y-2.5 rounded-2xl border border-white/80 bg-white/65 p-4 text-xs text-muted-foreground shadow-xs backdrop-blur-md">
@@ -152,9 +147,7 @@ export function LoginPage() {
                 <span className="flex size-8 items-center justify-center rounded-xl bg-foreground text-background">
                   <LayoutDashboard className="size-4" />
                 </span>
-                <span className="text-sm font-semibold text-foreground">
-                  {storeName}
-                </span>
+                <BrandMark size="sm" />
               </div>
               <Badge variant="outline" className="rounded-full">
                 B 端

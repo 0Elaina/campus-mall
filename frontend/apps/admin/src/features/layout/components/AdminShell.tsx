@@ -37,7 +37,6 @@ export function AdminShell() {
   const { data: store } = useStoreInfo()
   const logout = useLogout('/login')
 
-  const storeName = store?.name || '校园便利店'
   const isOpen = store?.status === 'OPEN'
   const currentTitle =
     adminNavItems.find((item) =>
@@ -55,7 +54,6 @@ export function AdminShell() {
         )}
       >
         <AdminSidebarContent
-          storeName={storeName}
           collapsed={collapsed}
           onToggleCollapse={() => setCollapsed((prev) => !prev)}
         />
@@ -67,7 +65,6 @@ export function AdminShell() {
             <SheetTitle>后台导航菜单</SheetTitle>
           </SheetHeader>
           <AdminSidebarContent
-            storeName={storeName}
             onNavigate={() => setMobileOpen(false)}
           />
         </SheetContent>

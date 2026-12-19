@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { cn, type StoreInfo } from '@campus-mall/shared'
 import { Badge } from '@campus-mall/ui/components/badge'
+import { BrandMark } from '@campus-mall/ui/components/brand-mark'
 import { Skeleton } from '@campus-mall/ui/components/skeleton'
 import { motion } from 'framer-motion'
 import { ArrowLeft, Clock, MapPin, Store } from 'lucide-react'
@@ -25,7 +26,6 @@ export function AuthSplitCard({
   children,
   footer,
 }: AuthSplitCardProps) {
-  const storeName = store?.name || '校园便利店'
   const isOpen = store?.status === 'OPEN'
   const renderStoreValue = (value?: string, className?: string) => {
     if (storeLoading) {
@@ -78,9 +78,6 @@ export function AuthSplitCard({
               <span className="flex size-10 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-sm">
                 <Store className="size-5" />
               </span>
-              <p className="text-sm font-semibold text-foreground">
-                {storeName}
-              </p>
             </div>
 
             {store && (
@@ -105,9 +102,7 @@ export function AuthSplitCard({
           </div>
 
           <div className="relative my-10 space-y-3">
-            <h2 className="font-display text-3xl font-semibold leading-[1.25] tracking-tight text-foreground">
-              {storeName}
-            </h2>
+            <BrandMark size="lg" as="h2" />
             <p className="text-sm text-muted-foreground">
               到店自提 · 宿舍配送
             </p>
@@ -133,9 +128,7 @@ export function AuthSplitCard({
               <span className="flex size-8 items-center justify-center rounded-xl bg-primary text-primary-foreground">
                 <Store className="size-4" />
               </span>
-              <span className="text-sm font-semibold text-foreground">
-                {storeName}
-              </span>
+              <BrandMark size="sm" />
             </div>
             <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">
               {title}
