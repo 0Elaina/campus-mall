@@ -4,16 +4,14 @@ import axios, {
   type InternalAxiosRequestConfig,
 } from 'axios'
 import { toast } from 'sonner'
-import { ApiError, isApiError } from './api-error'
 import type { AuthStore } from '../auth/auth-store'
 import type { ApiResponse, AuthSession } from '../types/api'
+import { ApiError, isApiError } from './api-error'
 
 declare module 'axios' {
   interface AxiosRequestConfig {
     skipAuth?: boolean
     _retried?: boolean
-    _sessionEpoch?: number
-    _sentAccessToken?: string
   }
 }
 
@@ -53,10 +51,6 @@ function isAuthInvalidationError(err: ApiError): boolean {
   )
 }
 
-function staleSessionError(): ApiError {
-  return new ApiError(401, 'SESSION_CHANGED', '登录状态已变更, 请求已取消', [], true)
-}
-
 function toApiError(error: AxiosError): ApiError {
   const status = error.response?.status ?? 0
   const data = error.response?.data
@@ -79,14 +73,8 @@ export function createHttpClient({
   timeout = 15_000,
 }: HttpClientOptions): HttpClient {
   const rawClient = axios.create({ baseURL, timeout })
-  const lockName = `campus-mall:refresh:${authStore.getState().accountType}`
-
   let unauthorizedHandler: (() => void) | null = null
-  let refreshTask: { epoch: number; promise: Promise<string> } | null = null
-
-  function isEpochActive(epoch: number): boolean {
-    return authStore.getState().sessionEpoch === epoch
-  }
+  let refreshPromise: Promise<string> | null = null
 
   function redirectToLogin(): void {
     if (unauthorizedHandler) {
@@ -98,72 +86,35 @@ export function createHttpClient({
     }
   }
 
-  function withRefreshLock<T>(task: () => Promise<T>): Promise<T> {
-    if (typeof navigator !== 'undefined' && navigator.locks?.request) {
-      return navigator.locks.request(lockName, task)
-    }
-    return task()
-  }
-
-  function refreshAccessToken(
-    startEpoch: number,
-    failedAccessToken?: string,
-  ): Promise<string> {
-    if (refreshTask && refreshTask.epoch === startEpoch) {
-      return refreshTask.promise
+  function refreshAccessToken(): Promise<string> {
+    if (refreshPromise) {
+      return refreshPromise
     }
 
-    const promise = withRefreshLock(async () => {
-      if (!isEpochActive(startEpoch)) {
-        throw staleSessionError()
-      }
+    const refreshToken = authStore.getState().session?.refresh_token
+    if (!refreshToken) {
+      authStore.getState().clearSession()
+      redirectToLogin()
+      return Promise.reject(
+        new ApiError(401, 'TOKEN_EXPIRED', '登录已过期, 请重新登录', [], true),
+      )
+    }
 
-      const latest = authStore.getState().syncFromStorage()
-      if (!isEpochActive(startEpoch)) {
-        throw staleSessionError()
-      }
-      if (!latest?.refresh_token) {
-        authStore.getState().clearSession()
-        redirectToLogin()
-        throw new ApiError(401, 'TOKEN_EXPIRED', '登录已过期, 请重新登录', [], true)
-      }
-      if (failedAccessToken && latest.access_token !== failedAccessToken) {
-        return latest.access_token
-      }
-
-      try {
-        const res = await axios.post<ApiResponse<AuthSession>>(
-          `${baseURL}/auth/refresh`,
-          { refresh_token: latest.refresh_token },
-          { timeout },
-        )
-        const currentAfterRefresh = authStore.getState().syncFromStorage()
-        if (
-          !isEpochActive(startEpoch) ||
-          currentAfterRefresh?.refresh_token !== latest.refresh_token
-        ) {
-          throw staleSessionError()
-        }
+    refreshPromise = axios
+      .post<ApiResponse<AuthSession>>(
+        `${baseURL}/auth/refresh`,
+        { refresh_token: refreshToken },
+        { timeout },
+      )
+      .then((res) => {
         const body = res.data
         if (body.code !== SUCCESS_CODE || !body.data) {
           throw new ApiError(res.status, body.code, body.message, body.errors)
         }
-        if (
-          body.data.account.account_type !== authStore.getState().accountType ||
-          body.data.account.id !== latest.account.id
-        ) {
-          throw staleSessionError()
-        }
         authStore.getState().setSession(body.data)
         return body.data.access_token
-      } catch (err: unknown) {
-        if (isApiError(err) && err.code === 'SESSION_CHANGED') {
-          throw err
-        }
-        const currentOnError = authStore.getState().syncFromStorage()
-        if (!isEpochActive(startEpoch)) {
-          throw staleSessionError()
-        }
+      })
+      .catch((err: unknown) => {
         const apiErr = isApiError(err)
           ? err
           : axios.isAxiosError(err)
@@ -171,9 +122,6 @@ export function createHttpClient({
             : new ApiError(0, 'UNKNOWN_ERROR', '发生未知错误, 请稍后重试')
 
         if (isAuthInvalidationError(apiErr)) {
-          if (currentOnError?.refresh_token !== latest.refresh_token) {
-            throw staleSessionError()
-          }
           authStore.getState().clearSession()
           toast.error(
             apiErr.code === 'ACCOUNT_DISABLED'
@@ -190,38 +138,27 @@ export function createHttpClient({
           )
         }
         throw apiErr
-      }
-    }).finally(() => {
-      if (refreshTask?.promise === promise) {
-        refreshTask = null
-      }
-    })
+      })
+      .finally(() => {
+        refreshPromise = null
+      })
 
-    refreshTask = { epoch: startEpoch, promise }
-    return promise
+    return refreshPromise
   }
 
   rawClient.interceptors.request.use((config: InternalAxiosRequestConfig) => {
     if (config.skipAuth) {
       return config
     }
-    const { session, sessionEpoch } = authStore.getState()
-    config._sessionEpoch = sessionEpoch
-    if (session?.access_token) {
-      config.headers.Authorization = `Bearer ${session.access_token}`
-      config._sentAccessToken = session.access_token
+    const accessToken = authStore.getState().session?.access_token
+    if (accessToken) {
+      config.headers.Authorization = `Bearer ${accessToken}`
     }
     return config
   })
 
   rawClient.interceptors.response.use(
     (response) => {
-      const config = response.config
-      if (config && !config.skipAuth && config._sessionEpoch !== undefined) {
-        if (!isEpochActive(config._sessionEpoch)) {
-          return Promise.reject(staleSessionError())
-        }
-      }
       const body = response.data
       if (!isApiEnvelope(body)) {
         return body
@@ -246,12 +183,6 @@ export function createHttpClient({
       const config = error.config
       const apiError = toApiError(error)
 
-      if (config && !config.skipAuth && config._sessionEpoch !== undefined) {
-        if (!isEpochActive(config._sessionEpoch)) {
-          return Promise.reject(staleSessionError())
-        }
-      }
-
       if (
         config &&
         !config.skipAuth &&
@@ -259,16 +190,8 @@ export function createHttpClient({
         apiError.status === 401 &&
         apiError.code === 'TOKEN_EXPIRED'
       ) {
-        const startEpoch = config._sessionEpoch ?? authStore.getState().sessionEpoch
-        const nextToken = await refreshAccessToken(
-          startEpoch,
-          config._sentAccessToken,
-        )
-        if (!isEpochActive(startEpoch)) {
-          return Promise.reject(staleSessionError())
-        }
+        const nextToken = await refreshAccessToken()
         config._retried = true
-        config._sentAccessToken = nextToken
         config.headers.Authorization = `Bearer ${nextToken}`
         return rawClient.request(config)
       }
