@@ -21,6 +21,7 @@ func NewCategoryHandler(svc *CategoryService) *CategoryHandler {
 // @Tags Catalog
 // @Success 200 {object} apiresponse.ApiResponse{data=[]CategoryVO}
 // @Router /categories [get]
+// @Router /admin/categories [get]
 func (h *CategoryHandler) List(onlyActive bool) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		items, err := h.svc.List(c.Request.Context(), onlyActive)

@@ -51,6 +51,7 @@ func (h *Handler) Register(c *gin.Context) {
 // @Param body body LoginRequest true "登录凭证"
 // @Success 200 {object} apiresponse.ApiResponse{data=ResultVO}
 // @Router /auth/login [post]
+// @Router /admin/auth/login [post]
 func (h *Handler) Login(expectedAccountType pkgauth.AccountType) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		var req LoginRequest

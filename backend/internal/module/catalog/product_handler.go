@@ -37,6 +37,7 @@ func NewProductHandler(svc *ProductService) *ProductHandler {
 // @Param sort query string false "排序(newest/price_asc/price_desc/sales_desc)"
 // @Success 200 {object} apiresponse.ApiResponse{data=pagination.Result[ProductVO]}
 // @Router /products [get]
+// @Router /admin/products [get]
 func (h *ProductHandler) List(onlyVisible bool) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		var query ListProductsQuery
@@ -79,6 +80,7 @@ func (h *ProductHandler) List(onlyVisible bool) gin.HandlerFunc {
 // @Param id path string true "商品 ID"
 // @Success 200 {object} apiresponse.ApiResponse{data=ProductVO}
 // @Router /products/{id} [get]
+// @Router /admin/products/{id} [get]
 func (h *ProductHandler) Detail(onlyVisible bool) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		id, err := idparse.Parse(c.Param("id"))

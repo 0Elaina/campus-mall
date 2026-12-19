@@ -20,6 +20,7 @@ func NewHandler(svc *Service) *Handler {
 // @Tags Store
 // @Success 200 {object} apiresponse.ApiResponse{data=StoreVO}
 // @Router /store [get]
+// @Router /admin/store [get]
 func (h *Handler) Get(c *gin.Context) {
 	settings, err := h.svc.Get(c.Request.Context())
 	if err != nil {
