@@ -10,17 +10,19 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/0Elaina/campus-mall/backend/internal/middleware"
+	authmod "github.com/0Elaina/campus-mall/backend/internal/module/auth"
 	"github.com/0Elaina/campus-mall/backend/internal/pkg/apicode"
 	"github.com/0Elaina/campus-mall/backend/internal/pkg/apiresponse"
 )
 
 // Handler 处理 C 端导购客服与 B 端经营问答的 SSE 流式请求。
 type Handler struct {
-	svc *Service
+	svc  *Service
+	auth *authmod.Service
 }
 
-func NewHandler(svc *Service) *Handler {
-	return &Handler{svc: svc}
+func NewHandler(svc *Service, auth *authmod.Service) *Handler {
+	return &Handler{svc: svc, auth: auth}
 }
 
 // ChatCustomer C 端智能导购与客服流式对话
@@ -51,6 +53,11 @@ func (h *Handler) handleChat(c *gin.Context, audience Audience) {
 	principal, ok := middleware.CurrentPrincipal(c)
 	if !ok {
 		apiresponse.ErrorWithCode(c, apicode.UNAUTHORIZED)
+		return
+	}
+
+	if _, err := h.auth.CurrentAccount(c.Request.Context(), principal.UserID); err != nil {
+		apiresponse.Error(c, err)
 		return
 	}
 

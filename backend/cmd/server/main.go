@@ -148,7 +148,7 @@ func run(configPath string) error {
 		OrderHandler:    order.NewHandler(orderSvc),
 		StatsHandler:    stats.NewHandler(statsSvc),
 		StoreHandler:    storemod.NewHandler(storeSvc),
-		AIHandler:       ai.NewHandler(aiSvc),
+		AIHandler:       ai.NewHandler(aiSvc, authSvc),
 	})
 	srv := &http.Server{
 		Addr:              cfg.Server.Addr,

@@ -16,7 +16,67 @@ import (
 	"github.com/0Elaina/campus-mall/backend/internal/pkg/idparse"
 	"github.com/0Elaina/campus-mall/backend/internal/pkg/pagination"
 	"github.com/0Elaina/campus-mall/backend/internal/pkg/strx"
+	"github.com/0Elaina/campus-mall/backend/internal/pkg/timex"
 )
+
+type orderItemSummary struct {
+	ProductName    string `json:"product_name"`
+	UnitPriceCents int64  `json:"unit_price_cents"`
+	Quantity       int    `json:"quantity"`
+	SubtotalCents  int64  `json:"subtotal_cents"`
+}
+
+// orderSummary 仅向外部模型提供订单非敏感业务字段，剔除姓名、手机号、地址、取货码及备注等 PII。
+type orderSummary struct {
+	OrderNo          string                `json:"order_no"`
+	FulfillmentType  order.FulfillmentType `json:"fulfillment_type"`
+	Status           order.Status          `json:"status"`
+	TotalAmountCents int64                 `json:"total_amount_cents"`
+	ItemCount        int                   `json:"item_count"`
+	CreatedAt        string                `json:"created_at"`
+	PaidAt           string                `json:"paid_at,omitempty"`
+	CompletedAt      string                `json:"completed_at,omitempty"`
+	CancelledAt      string                `json:"cancelled_at,omitempty"`
+	CancelActor      order.CancelActor     `json:"cancel_actor,omitempty"`
+	Items            []orderItemSummary    `json:"items"`
+}
+
+func orderSummariesOf(details []order.Detail) []orderSummary {
+	out := make([]orderSummary, 0, len(details))
+	for _, d := range details {
+		o := d.Order
+		items := make([]orderItemSummary, 0, len(d.Items))
+		for _, it := range d.Items {
+			items = append(items, orderItemSummary{
+				ProductName:    it.ProductName,
+				UnitPriceCents: it.UnitPriceCents,
+				Quantity:       it.Quantity,
+				SubtotalCents:  it.SubtotalCents,
+			})
+		}
+		s := orderSummary{
+			OrderNo:          o.OrderNo,
+			FulfillmentType:  o.FulfillmentType,
+			Status:           o.Status,
+			TotalAmountCents: o.TotalAmountCents,
+			ItemCount:        o.ItemCount,
+			CreatedAt:        timex.FormatRFC3339(o.CreatedAt),
+			CancelActor:      o.CancelActor,
+			Items:            items,
+		}
+		if o.PaidAt != nil {
+			s.PaidAt = timex.FormatRFC3339(*o.PaidAt)
+		}
+		if o.CompletedAt != nil {
+			s.CompletedAt = timex.FormatRFC3339(*o.CompletedAt)
+		}
+		if o.CancelledAt != nil {
+			s.CancelledAt = timex.FormatRFC3339(*o.CancelledAt)
+		}
+		out = append(out, s)
+	}
+	return out
+}
 
 const maxRecommendedProducts = 6
 
@@ -119,33 +179,22 @@ func (ts *toolSession) execCustomerTool(ctx context.Context, name, rawArgs strin
 		}
 
 		limit := clampLimit(args.Limit, 10, 20)
-		pageSize := limit
-		if args.MaxPriceCents != nil && *args.MaxPriceCents >= 0 {
-			pageSize = pagination.MaxPageSize
-		}
 		res, err := ts.deps.products.List(ctx, catalog.ListProductsInput{
-			CategoryID:  catID,
-			Keyword:     args.Keyword,
-			Sort:        args.Sort,
-			OnlyVisible: true,
-			Page:        pagination.Query{Page: 1, PageSize: pageSize},
+			CategoryID:    catID,
+			Keyword:       args.Keyword,
+			MaxPriceCents: args.MaxPriceCents,
+			Sort:          args.Sort,
+			OnlyVisible:   true,
+			Page:          pagination.Query{Page: 1, PageSize: limit},
 		})
 		if err != nil {
 			return nil, err
 		}
 
-		filtered := make([]catalog.Product, 0, len(res.Items))
 		for _, p := range res.Items {
-			if args.MaxPriceCents != nil && *args.MaxPriceCents >= 0 && p.PriceCents > *args.MaxPriceCents {
-				continue
-			}
-			filtered = append(filtered, p)
 			ts.collectProduct(p)
-			if len(filtered) >= limit {
-				break
-			}
 		}
-		return catalog.ProductVOsOf(filtered), nil
+		return catalog.ProductVOsOf(res.Items), nil
 
 	case "get_store_info":
 		s, err := ts.deps.stores.Get(ctx)
@@ -171,7 +220,7 @@ func (ts *toolSession) execCustomerTool(ctx context.Context, name, rawArgs strin
 		if err != nil {
 			return nil, err
 		}
-		return order.OrderVOsOf(res.Items), nil
+		return orderSummariesOf(res.Items), nil
 
 	case "get_my_wallet":
 		w, err := ts.deps.wallets.GetMyWallet(ctx, ts.userID)
@@ -260,7 +309,7 @@ func (ts *toolSession) execMerchantTool(ctx context.Context, name, rawArgs strin
 		if err != nil {
 			return nil, err
 		}
-		return order.OrderVOsOf(res.Items), nil
+		return orderSummariesOf(res.Items), nil
 
 	case "get_store_info":
 		s, err := ts.deps.stores.Get(ctx)

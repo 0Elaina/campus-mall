@@ -21,13 +21,14 @@ const (
 )
 
 type ListProductsInput struct {
-	CategoryID  *int64
-	Keyword     string
-	Status      string
-	MaxStock    *int
-	Sort        string
-	OnlyVisible bool
-	Page        pagination.Query
+	CategoryID    *int64
+	Keyword       string
+	Status        string
+	MaxStock      *int
+	MaxPriceCents *int64
+	Sort          string
+	OnlyVisible   bool
+	Page          pagination.Query
 }
 
 type CreateProductInput struct {
@@ -99,19 +100,31 @@ func (s *ProductService) List(ctx context.Context, in ListProductsInput) (pagina
 		maxStock = in.MaxStock
 	}
 
+	var maxPrice *int64
+	if in.MaxPriceCents != nil {
+		if *in.MaxPriceCents < 0 {
+			return pagination.Result[Product]{}, bizerr.NewWithErrors(apicode.VALIDATION_ERROR, bizerr.FieldError{
+				Field:   "max_price_cents",
+				Message: "必须大于或等于 0",
+			})
+		}
+		maxPrice = in.MaxPriceCents
+	}
+
 	sort, err := parseProductSort(in.Sort)
 	if err != nil {
 		return pagination.Result[Product]{}, err
 	}
 
 	items, total, err := s.products.List(ctx, ProductListFilter{
-		CategoryID:  in.CategoryID,
-		Keyword:     in.Keyword,
-		Status:      status,
-		MaxStock:    maxStock,
-		OnlyVisible: in.OnlyVisible,
-		Sort:        sort,
-		Page:        in.Page,
+		CategoryID:    in.CategoryID,
+		Keyword:       in.Keyword,
+		Status:        status,
+		MaxStock:      maxStock,
+		MaxPriceCents: maxPrice,
+		OnlyVisible:   in.OnlyVisible,
+		Sort:          sort,
+		Page:          in.Page,
 	})
 	if err != nil {
 		return pagination.Result[Product]{}, fmt.Errorf("查询商品列表失败: %w", err)
