@@ -3,14 +3,14 @@
 ## 1. 项目定位与仓库形态
 
 - **项目目标**：构建一个基于 SQLite 的单机轻量、简单、完整可演示（不面向公网上线）的校园超市系统，支持通过与人民币 1:1 对应的模拟代币完成真实交易链路。
-- **演进路线**：先建设跨端中立的后端服务与 Web 端（`apps/web`），Web 完成后再扩展桌面端与移动端。
-- **仓库形态**：单仓 Monorepo（`pnpm` workspace 管理 `apps/*` 与 `packages/*`），Go 后端 `backend/` 保留在根目录，共享同一套 `docs/` 与 API 契约。
+- **演进路线**：先建设跨端中立的后端服务与 Web 端（`frontend/apps/web`），Web 完成后再扩展桌面端与移动端。
+- **仓库形态**：单仓 Monorepo，顶层拆为 `backend/`（Go 后端）与 `frontend/`（`pnpm` workspace 管理 `apps/*` 与 `packages/*`），共享同一套 `docs/` 与 API 契约。
 
-## 2. Web 前端技术选型（`apps/web`）
+## 2. Web 前端技术选型（`frontend/apps/web`）
 
 | 维度 | 选型 | 说明 |
 | --- | --- | --- |
-| 包管理与工作区 | `pnpm` workspace | 根目录统一维护 `pnpm-workspace.yaml` 与 `pnpm-lock.yaml` |
+| 包管理与工作区 | `pnpm` workspace | `frontend/` 下统一维护 `pnpm-workspace.yaml` 与 `pnpm-lock.yaml` |
 | 框架与构建 | React 19 + TypeScript 6 + Vite 8 | 现代 SPA 工程，开发代理 `/api` 与 `/uploads` 至 `http://localhost:8080` |
 | 路由 / 服务端状态 / 表格 | React Router 8 + TanStack Query 5 + TanStack Table 9 | C 端商城与 B 端后台按路由隔离，共用 API 与鉴权底座 |
 | 客户端状态与表单校验 | Zustand 5 + React Hook Form 7 + Zod 4 | 轻量会话与 UI 状态管理，表单统一 Zod 校验 |
