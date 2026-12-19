@@ -48,4 +48,4 @@ Campus Mall 是一个轻量级校园超市系统，通过与人民币 1:1 对应
 - **主键与响应 VO**：数据库主键采用 `int64` 自增整数；响应体 VO 中显式将 `id` 类字段转为 `string` 返回，可通过 `Of(实体)` 工厂方法转换。
 - **运行时文案**：对外提示、启动/配置报错、内部错误与 `slog` 日志消息统一使用中文与半角符号（`slog` 字段 key 保留英文标识符）。
 - **文档边界**：文档只记录长期稳定的已确认事实，不写文件树，不提前编写未落地的业务、表结构或接口文档。
-- **Git 与 Ignore**：`main` 轻量主干流 + 短期分支 + Conventional Commits 中文摘要 + Squash Merge；根目录 `.gitignore` 仅管公共项与 AI 规则文件（忽略 `AGENTS.md`），各子项目目录各自维护 `.gitignore`。
+- **Git 与 Ignore**：`main` 保留纯净后端底座（供开发者自行手写前端练习）；`dev` 为 AI 迭代完整全栈项目的独立长期分支，各自从对应长期分支切短分支并 Squash Merge 合回（`dev` 不合回 `main`）；Conventional Commits 中文摘要；根目录 `.gitignore` 仅管公共项与 AI 规则文件（忽略 `AGENTS.md`），各子项目目录各自维护 `.gitignore`。
