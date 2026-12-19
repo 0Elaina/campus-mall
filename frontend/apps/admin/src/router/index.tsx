@@ -7,6 +7,7 @@ import {
   CardTitle,
 } from '@campus-mall/ui/components/card'
 import { createBrowserRouter, Link } from 'react-router'
+import { SettingsPage } from '@/features/account/pages/SettingsPage'
 import { LoginPage } from '@/features/auth/pages/LoginPage'
 import { AdminShell } from '@/features/layout/components/AdminShell'
 import { WorkspacePage } from '@/features/workspace/pages/WorkspacePage'
@@ -22,7 +23,10 @@ export const router = createBrowserRouter([
     children: [
       {
         element: <AdminShell />,
-        children: [{ path: '/', element: <WorkspacePage /> }],
+        children: [
+          { path: '/', element: <WorkspacePage /> },
+          { path: '/settings', element: <SettingsPage /> },
+        ],
       },
     ],
   },
