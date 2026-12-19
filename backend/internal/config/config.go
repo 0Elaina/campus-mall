@@ -112,7 +112,7 @@ func Load(configPath string) (*Config, error) {
 func setDefaults(v *viper.Viper) {
 	v.SetDefault("server.addr", ":8080")
 	v.SetDefault("server.mode", "debug")
-	v.SetDefault("server.cors_allowed_origins", []string{"http://localhost:5173"})
+	v.SetDefault("server.cors_allowed_origins", []string{"http://localhost:5173", "http://localhost:5174"})
 
 	v.SetDefault("database.path", "data/campus-mall.db")
 	v.SetDefault("database.log_sql", false)
