@@ -121,10 +121,9 @@ export function ProfileForm({ account }: ProfileFormProps) {
           </button>
 
           <div className="space-y-1">
-            <h3 className="text-sm font-semibold text-foreground">账号头像</h3>
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              点击头像即可上传替换，支持 JPG / PNG / WEBP / GIF，上限{' '}
-              {AVATAR_RULES.maxSizeMB}MB。
+            <h3 className="text-sm font-semibold text-foreground">头像</h3>
+            <p className="text-xs text-muted-foreground">
+              支持 JPG、PNG、WEBP、GIF，最大 {AVATAR_RULES.maxSizeMB}MB
             </p>
           </div>
         </div>
@@ -167,9 +166,6 @@ export function ProfileForm({ account }: ProfileFormProps) {
             disabled
             className="h-10 rounded-xl bg-secondary/70 text-muted-foreground"
           />
-          <p className="text-xs text-muted-foreground">
-            登录用户名创建后不可更改。
-          </p>
         </div>
 
         <div className="space-y-1.5">

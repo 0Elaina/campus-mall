@@ -36,9 +36,6 @@ export function HomePage() {
           className="space-y-6"
         >
           <div className="flex flex-wrap items-center gap-2.5">
-            <span className="eyebrow text-primary">
-              01 / Campus Corner Store
-            </span>
             {store && (
               <Badge
                 variant="outline"
@@ -55,7 +52,7 @@ export function HomePage() {
                     isOpen ? 'animate-pulse bg-primary' : 'bg-muted-foreground/70',
                   )}
                 />
-                {isOpen ? '正在营业 · 欢迎光临' : '当前休息中 · 暂停下单'}
+                {isOpen ? '营业中' : '已打烊'}
               </Badge>
             )}
           </div>
@@ -66,8 +63,8 @@ export function HomePage() {
             </h1>
             <p className="max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
               {session
-                ? `你好，${session.account.nickname}。清晨饮品、深夜小食与日常补给已就绪，商品货架即将上线。`
-                : '从清晨的第一杯饮品到深夜的自习补给，支持到店自提与宿舍配送，用 1:1 模拟代币轻松完成日常采购。'}
+                ? `你好，${session.account.nickname}`
+                : '支持到店自提与宿舍配送'}
             </p>
           </div>
 
@@ -80,7 +77,7 @@ export function HomePage() {
               >
                 <Link to="/profile">
                   <User className="mr-2 size-4" />
-                  管理个人资料
+                  个人中心
                   <ArrowRight className="ml-2 size-4" />
                 </Link>
               </Button>
@@ -93,7 +90,7 @@ export function HomePage() {
                 >
                   <Link to="/register">
                     <Sparkles className="mr-2 size-4" />
-                    注册体验账号
+                    注册
                   </Link>
                 </Button>
                 <Button
@@ -102,7 +99,7 @@ export function HomePage() {
                   size="lg"
                   className="pressable h-11 rounded-full bg-card/80 px-6 font-medium"
                 >
-                  <Link to="/login">已有账号，去登录</Link>
+                  <Link to="/login">登录</Link>
                 </Button>
               </>
             )}
@@ -126,12 +123,9 @@ export function HomePage() {
 
           <div className="relative space-y-5">
             <div className="flex items-center justify-between">
-              <div className="space-y-1">
-                <p className="eyebrow">Store Info</p>
-                <h2 className="text-lg font-semibold text-foreground">
-                  门店营业档案
-                </h2>
-              </div>
+              <h2 className="text-lg font-semibold text-foreground">
+                店铺信息
+              </h2>
               <span className="flex size-10 items-center justify-center rounded-2xl bg-primary-soft text-primary">
                 <Store className="size-5" />
               </span>
@@ -193,7 +187,7 @@ export function HomePage() {
               <>
                 <Separator />
                 <p className="text-right text-[11px] tabular-num text-muted-foreground">
-                  信息更新于 {formatDateTime(store.updated_at)}
+                  更新于 {formatDateTime(store.updated_at)}
                 </p>
               </>
             )}
@@ -208,7 +202,7 @@ export function HomePage() {
               <Megaphone className="size-4" />
             </span>
             <div className="min-w-0 space-y-1">
-              <p className="eyebrow text-citrus-strong">Notice · 店内公告</p>
+              <p className="text-xs font-medium text-citrus-strong">公告</p>
               <p className="text-sm leading-relaxed text-foreground sm:text-[15px]">
                 {store.notice}
               </p>
@@ -222,13 +216,12 @@ export function HomePage() {
           <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary-soft text-primary">
             <Store className="size-5" />
           </span>
-          <div className="space-y-1.5">
-            <p className="eyebrow">02 / Pickup</p>
+          <div className="space-y-1">
             <h3 className="text-base font-semibold text-foreground">
-              到店自提 · 凭码快取
+              到店自提
             </h3>
             <p className="text-sm leading-relaxed text-muted-foreground">
-              下单生成 6 位专属取货码，课间路过 {store?.pickup_address || '自提点'} 即可快速带走。
+              凭取货码到自提点取货
             </p>
           </div>
         </article>
@@ -237,13 +230,12 @@ export function HomePage() {
           <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-citrus-soft text-citrus-strong">
             <Package className="size-5" />
           </span>
-          <div className="space-y-1.5">
-            <p className="eyebrow">03 / Delivery</p>
+          <div className="space-y-1">
             <h3 className="text-base font-semibold text-foreground">
-              宿舍配送 · 安心直达
+              宿舍配送
             </h3>
             <p className="text-sm leading-relaxed text-muted-foreground">
-              支持维护校园楼栋与宿舍门牌地址，夜晚赶工或下雨天也能轻松补给日用品。
+              送至所选宿舍门牌
             </p>
           </div>
         </article>

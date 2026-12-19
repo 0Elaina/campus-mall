@@ -42,7 +42,7 @@ export function SecurityForm() {
         current.session?.account.id === startedAccountId &&
         current.sessionKey === startedSessionKey
       if (!sameSession) {
-        toast.success('密码已修改，原会话将在刷新或令牌过期后失效')
+        toast.success('密码已修改')
         return
       }
       clearLocalSession()
@@ -55,7 +55,7 @@ export function SecurityForm() {
     <div className="max-w-md space-y-5">
       <div className="flex items-start gap-3 rounded-2xl border border-warning/25 bg-warning-soft/80 p-3.5 text-xs leading-relaxed text-foreground">
         <ShieldAlert className="mt-0.5 size-4 shrink-0 text-warning" />
-        <p>修改密码后，本机将退出并需要重新登录；其他设备的刷新令牌会立即吊销，已签发的短期访问令牌在过期前仍可使用。</p>
+        <p>修改密码后本机需重新登录，其他设备将在当前登录失效后需重新登录。</p>
       </div>
 
       <form

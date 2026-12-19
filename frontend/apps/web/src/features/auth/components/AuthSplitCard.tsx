@@ -7,9 +7,8 @@ import { ArrowLeft, Clock, MapPin, Store } from 'lucide-react'
 import { Link } from 'react-router'
 
 interface AuthSplitCardProps {
-  eyebrow: string
   title: string
-  description: string
+  description?: string
   store?: StoreInfo
   storeLoading?: boolean
   storeError?: boolean
@@ -18,7 +17,6 @@ interface AuthSplitCardProps {
 }
 
 export function AuthSplitCard({
-  eyebrow,
   title,
   description,
   store,
@@ -80,12 +78,9 @@ export function AuthSplitCard({
               <span className="flex size-10 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-sm">
                 <Store className="size-5" />
               </span>
-              <div className="leading-none">
-                <p className="text-sm font-semibold text-foreground">
-                  {storeName}
-                </p>
-                <p className="eyebrow mt-1 text-[9px]">Campus Mall</p>
-              </div>
+              <p className="text-sm font-semibold text-foreground">
+                {storeName}
+              </p>
             </div>
 
             {store && (
@@ -109,15 +104,12 @@ export function AuthSplitCard({
             )}
           </div>
 
-          <div className="relative my-10 space-y-5">
-            <p className="eyebrow text-primary">Morning to Midnight</p>
+          <div className="relative my-10 space-y-3">
             <h2 className="text-3xl font-semibold leading-[1.25] tracking-tight text-foreground">
-              把日常所需，
-              <br />
-              温柔地放进楼下转角。
+              {storeName}
             </h2>
-            <p className="max-w-xs text-sm leading-relaxed text-muted-foreground">
-              清清爽爽的校园小店，支持到店自提与宿舍配送，用 1:1 模拟代币轻松完成每一笔补给。
+            <p className="text-sm text-muted-foreground">
+              到店自提 · 宿舍配送
             </p>
           </div>
 
@@ -145,11 +137,12 @@ export function AuthSplitCard({
                 {storeName}
               </span>
             </div>
-            <p className="eyebrow text-primary">{eyebrow}</p>
             <h1 className="text-2xl font-semibold tracking-tight text-foreground">
               {title}
             </h1>
-            <p className="text-sm text-muted-foreground">{description}</p>
+            {description && (
+              <p className="text-sm text-muted-foreground">{description}</p>
+            )}
           </div>
 
           {children}

@@ -4,12 +4,10 @@ import {
   resolveMediaUrl,
 } from '@campus-mall/shared'
 import { Avatar, AvatarFallback, AvatarImage } from '@campus-mall/ui/components/avatar'
-import { Badge } from '@campus-mall/ui/components/badge'
 import { Button } from '@campus-mall/ui/components/button'
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from '@campus-mall/ui/components/card'
@@ -36,15 +34,9 @@ export function ProfilePage() {
       transition={{ type: 'spring', stiffness: 320, damping: 28 }}
       className="mx-auto flex w-full max-w-4xl flex-col gap-6"
     >
-      <div className="space-y-1.5">
-        <p className="eyebrow text-primary">Account · Profile</p>
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-          个人中心
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          管理你的头像、昵称与账号安全设置。
-        </p>
-      </div>
+      <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+        个人中心
+      </h1>
 
       <Card className="surface-card rounded-3xl">
         <CardContent className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
@@ -59,14 +51,9 @@ export function ProfilePage() {
               </AvatarFallback>
             </Avatar>
             <div className="min-w-0 space-y-1">
-              <div className="flex flex-wrap items-center gap-2">
                 <h2 className="truncate text-lg font-semibold text-foreground">
                   {account.nickname}
                 </h2>
-                <Badge className="rounded-full bg-primary-soft text-[11px] font-medium text-primary hover:bg-primary-soft">
-                  校园会员
-                </Badge>
-              </div>
               <p className="text-xs tabular-num text-muted-foreground">
                 @{account.username} · 加入于 {formatDate(account.created_at)}
               </p>
@@ -108,9 +95,6 @@ export function ProfilePage() {
           <Card className="surface-card rounded-3xl">
             <CardHeader>
               <CardTitle className="text-base">基本资料</CardTitle>
-              <CardDescription>
-                更新后的头像与昵称会立即同步到顶部导航与后续订单记录。
-              </CardDescription>
             </CardHeader>
             <CardContent>
               <ProfileForm account={account} />
@@ -121,10 +105,7 @@ export function ProfilePage() {
         <TabsContent value="security" className="mt-0">
           <Card className="surface-card rounded-3xl">
             <CardHeader>
-              <CardTitle className="text-base">修改登录密码</CardTitle>
-              <CardDescription>
-                定期更换密码，保护你的模拟代币余额与个人订单信息。
-              </CardDescription>
+              <CardTitle className="text-base">修改密码</CardTitle>
             </CardHeader>
             <CardContent>
               <SecurityForm />

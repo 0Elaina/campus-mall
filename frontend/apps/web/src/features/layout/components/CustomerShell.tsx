@@ -47,13 +47,8 @@ export function CustomerShell() {
               <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm transition-transform group-hover:scale-105">
                 <Store className="size-4" />
               </span>
-              <span className="flex min-w-0 flex-col leading-none">
-                <span className="truncate text-sm font-semibold tracking-tight text-foreground">
-                  {storeName}
-                </span>
-                <span className="eyebrow mt-1 hidden text-[9px] sm:block">
-                  Campus Mall
-                </span>
+              <span className="truncate text-sm font-semibold tracking-tight text-foreground">
+                {storeName}
               </span>
             </Link>
 
@@ -91,7 +86,7 @@ export function CustomerShell() {
                 )
               }
             >
-              货架首页
+              首页
             </NavLink>
             {account && (
               <NavLink
@@ -188,9 +183,7 @@ export function CustomerShell() {
       </main>
 
       <footer className="hidden border-t border-border/60 py-6 text-center text-xs text-muted-foreground sm:block">
-        <p className="tracking-wide">
-          {storeName} · 校园清晨到深夜的日常补给站
-        </p>
+        <p>{storeName}</p>
       </footer>
 
       <nav

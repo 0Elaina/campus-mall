@@ -50,9 +50,7 @@ export function LoginPage() {
 
   return (
     <AuthSplitCard
-      eyebrow="Sign In"
-      title="欢迎回到校园便利店"
-      description="登录你的 C 端账号，管理个人资料与后续购物订单。"
+      title="登录"
       store={store}
       storeLoading={storeLoading}
       storeError={storeError}

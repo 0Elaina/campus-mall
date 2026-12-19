@@ -60,9 +60,7 @@ export function RegisterPage() {
 
   return (
     <AuthSplitCard
-      eyebrow="Create Account"
-      title="创建校园便利店账号"
-      description="几秒钟开启账户，享受便捷的宿舍配送与到店自提体验。"
+      title="注册账号"
       store={store}
       storeLoading={storeLoading}
       storeError={storeError}
