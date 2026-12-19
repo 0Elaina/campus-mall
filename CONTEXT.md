@@ -36,7 +36,9 @@ Campus Mall 是一个轻量级校园超市系统，通过与人民币 1:1 对应
 - [订单模块 API 设计](docs/04-api-design/07-order-api.md)：C 端下单/代币支付/确认/取消与 B 端查询/批量完成/取消退款接口契约
 - [经营统计模块 API 设计](docs/04-api-design/08-stats-api.md)：B 端经营概览、近 N 天趋势与热销商品排行只读聚合接口契约
 - [店铺模块 API 设计](docs/04-api-design/09-store-api.md)：公开查询与 B 端维护店铺基础信息、营业状态与置顶公告接口契约
+- [AI 模块 API 设计](docs/04-api-design/10-ai-api.md)：C 端智能导购与 B 端只读经营问答 SSE 流式接口契约
 - [工程与协作指南](docs/05-engineering-guide.md)：Git 分支/提交/合入规范、`.gitignore` 分层职责与 Swagger 书写约定
+- [AI 模块设计](docs/06-ai-design.md)：OpenAI 兼容流式流程、Prompt 约束、双端只读工具集与防幻觉机制
 
 ## 长期约定
 

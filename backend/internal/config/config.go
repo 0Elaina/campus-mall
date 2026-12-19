@@ -30,7 +30,19 @@ type Config struct {
 	Seed     SeedConfig       `mapstructure:"seed"`
 	Upload   filestore.Config `mapstructure:"upload"`
 	Order    OrderConfig      `mapstructure:"order"`
+	AI       AIConfig         `mapstructure:"ai"`
 	Log      logger.Options   `mapstructure:"log"`
+}
+
+// AIConfig OpenAI 兼容流式大模型接入配置（默认关闭，密钥不入库）。
+type AIConfig struct {
+	Enabled         bool          `mapstructure:"enabled"`
+	BaseURL         string        `mapstructure:"base_url"`
+	Model           string        `mapstructure:"model"`
+	APIKey          string        `mapstructure:"api_key"`
+	ReasoningEffort string        `mapstructure:"reasoning_effort"`
+	Timeout         time.Duration `mapstructure:"timeout"`
+	MaxToolSteps    int           `mapstructure:"max_tool_steps"`
 }
 
 // OrderConfig 订单超时关单与自动完成配置。
@@ -116,6 +128,14 @@ func setDefaults(v *viper.Viper) {
 	v.SetDefault("order.pay_timeout", 15*time.Minute)
 	v.SetDefault("order.auto_complete_after", 24*time.Hour)
 
+	v.SetDefault("ai.enabled", false)
+	v.SetDefault("ai.base_url", "https://api.deepseek.com/v1")
+	v.SetDefault("ai.model", "deepseek-flash")
+	v.SetDefault("ai.api_key", "")
+	v.SetDefault("ai.reasoning_effort", "none")
+	v.SetDefault("ai.timeout", 30*time.Second)
+	v.SetDefault("ai.max_tool_steps", 4)
+
 	v.SetDefault("log.level", "info")
 	v.SetDefault("log.format", "text")
 	v.SetDefault("log.console", true)
@@ -151,6 +171,20 @@ func (c *Config) validate() error {
 	}
 	if strx.HasText(c.Seed.Username) != strx.HasText(c.Seed.Password) {
 		return errors.New("seed.username 和 seed.password 必须同时配置或同时留空")
+	}
+	if c.AI.Enabled {
+		if strx.IsBlank(c.AI.BaseURL) || strx.IsBlank(c.AI.Model) {
+			return errors.New("ai.enabled 为 true 时 ai.base_url 和 ai.model 不能为空")
+		}
+		if strx.IsBlank(c.AI.APIKey) {
+			return fmt.Errorf("ai.enabled 为 true 时必须提供 ai.api_key(请在 configs/%s 或环境变量 %s_AI_API_KEY 中配置)", LocalConfigName, EnvPrefix)
+		}
+		if c.AI.Timeout <= 0 {
+			return errors.New("ai.timeout 必须大于 0")
+		}
+		if c.AI.MaxToolSteps < 1 || c.AI.MaxToolSteps > 10 {
+			return errors.New("ai.max_tool_steps 必须在 1 到 10 之间")
+		}
 	}
 	return nil
 }

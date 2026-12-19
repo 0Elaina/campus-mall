@@ -105,3 +105,10 @@
 | HTTP 状态码 | 业务码 (`code`) | 默认文案 (`message`) | 说明 |
 | --- | --- | --- | --- |
 | 409 | `STORE_CLOSED` | 当前店铺已打烊, 暂停接受新订单 | 店铺状态为 `CLOSED` 时拒绝创建新订单 |
+
+## AI 模块业务码
+
+| HTTP 状态码 | 业务码 (`code`) | 默认文案 (`message`) | 说明 |
+| --- | --- | --- | --- |
+| 503 | `AI_DISABLED` | AI 助手功能未启用 | `ai.enabled` 为 `false` 时调用对话接口 |
+| 502 | `AI_UPSTREAM_ERROR` | AI 服务响应异常, 请稍后重试 | 上游 OpenAI 兼容模型请求或流式解析失败 |

@@ -10,7 +10,7 @@
 - **后端配置加载顺序**（优先级由低到高）：
   1. `backend/configs/config.yaml`（仓库内默认本地演示配置，默认监听 `:8080`、SQLite 路径 `data/campus-mall.db`、单滚动日志文件 `logs/app.log`；`auth.secret` 与 `seed.password` 留空，不入库）
   2. `backend/configs/config.local.yaml`（本地私密/个性化覆盖，已被 `backend/.gitignore` 忽略，用于存放至少 32 字节的 `auth.secret` 及初始引导账号 `seed` 配置等敏感项）
-  3. 环境变量覆盖（前缀 `CAMPUS_MALL_`，层级以 `_` 连接，如 `CAMPUS_MALL_SERVER_ADDR`、`CAMPUS_MALL_AUTH_SECRET`、`CAMPUS_MALL_SEED_PASSWORD`、`CAMPUS_MALL_LOG_LEVEL`）
+  3. 环境变量覆盖（前缀 `CAMPUS_MALL_`，层级以 `_` 连接，如 `CAMPUS_MALL_SERVER_ADDR`、`CAMPUS_MALL_AUTH_SECRET`、`CAMPUS_MALL_SEED_PASSWORD`、`CAMPUS_MALL_AI_API_KEY`、`CAMPUS_MALL_LOG_LEVEL`）
 - **本地启动后端**：
   ```powershell
   cd backend

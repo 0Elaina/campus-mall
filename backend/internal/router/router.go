@@ -11,6 +11,7 @@ import (
 	"github.com/0Elaina/campus-mall/backend/internal/middleware"
 	"github.com/0Elaina/campus-mall/backend/internal/module/account"
 	"github.com/0Elaina/campus-mall/backend/internal/module/address"
+	"github.com/0Elaina/campus-mall/backend/internal/module/ai"
 	authmod "github.com/0Elaina/campus-mall/backend/internal/module/auth"
 	"github.com/0Elaina/campus-mall/backend/internal/module/cart"
 	"github.com/0Elaina/campus-mall/backend/internal/module/catalog"
@@ -41,6 +42,7 @@ type Deps struct {
 	OrderHandler    *order.Handler
 	StatsHandler    *stats.Handler
 	StoreHandler    *store.Handler
+	AIHandler       *ai.Handler
 }
 
 type healthStatus struct {
@@ -169,6 +171,14 @@ func New(deps Deps) *gin.Engine {
 		orderGroup.POST("/:order_no/cancel", deps.OrderHandler.CancelMy)
 		orderGroup.POST("/:order_no/confirm", deps.OrderHandler.Confirm)
 	}
+	if deps.AIHandler != nil {
+		aiGroup := v1.Group(
+			"/ai",
+			middleware.Auth(deps.Tokens),
+			middleware.RequireAccountType(pkgauth.AccountTypeUser),
+		)
+		aiGroup.POST("/chat", deps.AIHandler.ChatCustomer)
+	}
 
 	// 仅在路由层隔离 B 端管理入口。
 	managedGroup := v1.Group(
@@ -222,6 +232,9 @@ func New(deps Deps) *gin.Engine {
 		managedStore := managedGroup.Group("/store")
 		managedStore.GET("", deps.StoreHandler.GetManaged)
 		managedStore.PUT("", deps.StoreHandler.Update)
+	}
+	if deps.AIHandler != nil {
+		managedGroup.POST("/ai/chat", deps.AIHandler.ChatMerchant)
 	}
 
 	return r

@@ -231,6 +231,25 @@ definitions:
       updated_at:
         type: string
     type: object
+  module_ai.ChatRequest:
+    properties:
+      messages:
+        items:
+          $ref: '#/definitions/module_ai.MessageItem'
+        type: array
+    required:
+    - messages
+    type: object
+  module_ai.MessageItem:
+    properties:
+      content:
+        type: string
+      role:
+        type: string
+    required:
+    - content
+    - role
+    type: object
   module_auth.LoginRequest:
     properties:
       password:
@@ -1138,6 +1157,27 @@ paths:
       summary: 批量更新账号状态
       tags:
       - Account
+  /admin/ai/chat:
+    post:
+      parameters:
+      - description: 多轮对话消息(最后一条须为 user)
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/module_ai.ChatRequest'
+      produces:
+      - text/event-stream
+      responses:
+        "200":
+          description: 'SSE 流(事件: status/delta/done/error)'
+          schema:
+            type: string
+      security:
+      - BearerAuth: []
+      summary: B 端 AI 流式经营问答
+      tags:
+      - AI
   /admin/auth/login:
     post:
       parameters:
@@ -1782,6 +1822,27 @@ paths:
       summary: 人工调整用户钱包余额
       tags:
       - Wallet
+  /ai/chat:
+    post:
+      parameters:
+      - description: 多轮对话消息(最后一条须为 user)
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/module_ai.ChatRequest'
+      produces:
+      - text/event-stream
+      responses:
+        "200":
+          description: 'SSE 流(事件: status/delta/done/error)'
+          schema:
+            type: string
+      security:
+      - BearerAuth: []
+      summary: C 端 AI 流式导购对话
+      tags:
+      - AI
   /auth/login:
     post:
       parameters:

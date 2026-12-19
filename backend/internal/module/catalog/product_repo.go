@@ -14,13 +14,14 @@ import (
 
 // ProductListFilter 定义商品分页筛选与排序条件。
 type ProductListFilter struct {
-	CategoryID  *int64
-	Keyword     string
-	Status      ProductStatus
-	MaxStock    *int
-	OnlyVisible bool
-	Sort        string
-	Page        pagination.Query
+	CategoryID    *int64
+	Keyword       string
+	Status        ProductStatus
+	MaxStock      *int
+	MaxPriceCents *int64
+	OnlyVisible   bool
+	Sort          string
+	Page          pagination.Query
 }
 
 // StockDelta 定义批量库存或销量变更中的单品增量。
@@ -246,6 +247,9 @@ func (r *ProductRepo) List(ctx context.Context, filter ProductListFilter) ([]Pro
 
 	if !filter.OnlyVisible && filter.MaxStock != nil {
 		query = query.Where("products.stock <= ?", *filter.MaxStock)
+	}
+	if filter.MaxPriceCents != nil {
+		query = query.Where("products.price_cents <= ?", *filter.MaxPriceCents)
 	}
 	if filter.CategoryID != nil {
 		query = query.Where("products.category_id = ?", *filter.CategoryID)
