@@ -17,6 +17,7 @@ type ProductListFilter struct {
 	CategoryID  *int64
 	Keyword     string
 	Status      ProductStatus
+	MaxStock    *int
 	OnlyVisible bool
 	Sort        string
 	Page        pagination.Query
@@ -243,6 +244,9 @@ func (r *ProductRepo) List(ctx context.Context, filter ProductListFilter) ([]Pro
 		query = query.Where("products.status = ?", filter.Status)
 	}
 
+	if !filter.OnlyVisible && filter.MaxStock != nil {
+		query = query.Where("products.stock <= ?", *filter.MaxStock)
+	}
 	if filter.CategoryID != nil {
 		query = query.Where("products.category_id = ?", *filter.CategoryID)
 	}

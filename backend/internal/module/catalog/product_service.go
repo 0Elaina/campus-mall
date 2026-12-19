@@ -24,6 +24,7 @@ type ListProductsInput struct {
 	CategoryID  *int64
 	Keyword     string
 	Status      string
+	MaxStock    *int
 	Sort        string
 	OnlyVisible bool
 	Page        pagination.Query
@@ -87,6 +88,17 @@ func (s *ProductService) List(ctx context.Context, in ListProductsInput) (pagina
 		status = parsed
 	}
 
+	var maxStock *int
+	if !in.OnlyVisible && in.MaxStock != nil {
+		if *in.MaxStock < 0 {
+			return pagination.Result[Product]{}, bizerr.NewWithErrors(apicode.VALIDATION_ERROR, bizerr.FieldError{
+				Field:   "max_stock",
+				Message: "必须大于或等于 0",
+			})
+		}
+		maxStock = in.MaxStock
+	}
+
 	sort, err := parseProductSort(in.Sort)
 	if err != nil {
 		return pagination.Result[Product]{}, err
@@ -96,6 +108,7 @@ func (s *ProductService) List(ctx context.Context, in ListProductsInput) (pagina
 		CategoryID:  in.CategoryID,
 		Keyword:     in.Keyword,
 		Status:      status,
+		MaxStock:    maxStock,
 		OnlyVisible: in.OnlyVisible,
 		Sort:        sort,
 		Page:        in.Page,
