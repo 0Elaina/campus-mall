@@ -1,4 +1,6 @@
 basePath: /api/v1
+consumes:
+- application/json
 definitions:
   github_com_0Elaina_campus-mall_backend_internal_module_account.Status:
     enum:
@@ -877,6 +879,8 @@ info:
 paths:
   /account/avatar:
     post:
+      consumes:
+      - multipart/form-data
       parameters:
       - description: 头像图片
         in: formData
@@ -893,6 +897,8 @@ paths:
                 data:
                   $ref: '#/definitions/module_account.VO'
               type: object
+      security:
+      - BearerAuth: []
       summary: 上传个人头像
       tags:
       - Account
@@ -910,6 +916,8 @@ paths:
           description: OK
           schema:
             $ref: '#/definitions/github_com_0Elaina_campus-mall_backend_internal_pkg_apiresponse.ApiResponse'
+      security:
+      - BearerAuth: []
       summary: 修改登录密码
       tags:
       - Account
@@ -932,6 +940,8 @@ paths:
                 data:
                   $ref: '#/definitions/module_account.VO'
               type: object
+      security:
+      - BearerAuth: []
       summary: 修改个人昵称
       tags:
       - Account
@@ -949,6 +959,8 @@ paths:
                     $ref: '#/definitions/module_address.VO'
                   type: array
               type: object
+      security:
+      - BearerAuth: []
       summary: 查询收货地址列表
       tags:
       - Address
@@ -970,6 +982,8 @@ paths:
                 data:
                   $ref: '#/definitions/module_address.VO'
               type: object
+      security:
+      - BearerAuth: []
       summary: 新增收货地址
       tags:
       - Address
@@ -986,6 +1000,8 @@ paths:
           description: OK
           schema:
             $ref: '#/definitions/github_com_0Elaina_campus-mall_backend_internal_pkg_apiresponse.ApiResponse'
+      security:
+      - BearerAuth: []
       summary: 删除收货地址
       tags:
       - Address
@@ -1012,6 +1028,8 @@ paths:
                 data:
                   $ref: '#/definitions/module_address.VO'
               type: object
+      security:
+      - BearerAuth: []
       summary: 编辑收货地址
       tags:
       - Address
@@ -1033,6 +1051,8 @@ paths:
                 data:
                   $ref: '#/definitions/module_address.VO'
               type: object
+      security:
+      - BearerAuth: []
       summary: 设为默认收货地址
       tags:
       - Address
@@ -1065,6 +1085,8 @@ paths:
                 data:
                   $ref: '#/definitions/github_com_0Elaina_campus-mall_backend_internal_pkg_pagination.Result-module_account_VO'
               type: object
+      security:
+      - BearerAuth: []
       summary: 分页查询账号列表
       tags:
       - Account
@@ -1087,6 +1109,8 @@ paths:
           description: OK
           schema:
             $ref: '#/definitions/github_com_0Elaina_campus-mall_backend_internal_pkg_apiresponse.ApiResponse'
+      security:
+      - BearerAuth: []
       summary: 重置账号密码
       tags:
       - Account
@@ -1109,6 +1133,8 @@ paths:
                 data:
                   $ref: '#/definitions/module_account.BatchUpdateStatusVO'
               type: object
+      security:
+      - BearerAuth: []
       summary: 批量更新账号状态
       tags:
       - Account
@@ -1148,7 +1174,9 @@ paths:
                     $ref: '#/definitions/module_catalog.CategoryVO'
                   type: array
               type: object
-      summary: 查询商品分类列表
+      security:
+      - BearerAuth: []
+      summary: 查询全量商品分类列表
       tags:
       - Catalog
     post:
@@ -1169,6 +1197,8 @@ paths:
                 data:
                   $ref: '#/definitions/module_catalog.CategoryVO'
               type: object
+      security:
+      - BearerAuth: []
       summary: 新增商品分类
       tags:
       - Catalog
@@ -1185,6 +1215,8 @@ paths:
           description: OK
           schema:
             $ref: '#/definitions/github_com_0Elaina_campus-mall_backend_internal_pkg_apiresponse.ApiResponse'
+      security:
+      - BearerAuth: []
       summary: 删除商品分类
       tags:
       - Catalog
@@ -1211,6 +1243,8 @@ paths:
                 data:
                   $ref: '#/definitions/module_catalog.CategoryVO'
               type: object
+      security:
+      - BearerAuth: []
       summary: 编辑商品分类
       tags:
       - Catalog
@@ -1251,6 +1285,8 @@ paths:
                 data:
                   $ref: '#/definitions/github_com_0Elaina_campus-mall_backend_internal_pkg_pagination.Result-module_order_OrderVO'
               type: object
+      security:
+      - BearerAuth: []
       summary: 分页查询全平台订单
       tags:
       - Order
@@ -1272,6 +1308,8 @@ paths:
                 data:
                   $ref: '#/definitions/module_order.OrderVO'
               type: object
+      security:
+      - BearerAuth: []
       summary: 查询订单详情
       tags:
       - Order
@@ -1299,6 +1337,8 @@ paths:
                 data:
                   $ref: '#/definitions/module_order.OrderVO'
               type: object
+      security:
+      - BearerAuth: []
       summary: 取消订单并退款
       tags:
       - Order
@@ -1321,6 +1361,8 @@ paths:
                 data:
                   $ref: '#/definitions/module_order.BatchCompleteVO'
               type: object
+      security:
+      - BearerAuth: []
       summary: 批量完成订单
       tags:
       - Order
@@ -1343,11 +1385,11 @@ paths:
         in: query
         name: keyword
         type: string
-      - description: 上架状态(ON_SALE/OFF_SALE, 仅管理端生效)
+      - description: 上架状态(ON_SALE/OFF_SALE)
         in: query
         name: status
         type: string
-      - description: 最大库存阈值(>=0, 仅管理端生效)
+      - description: 最大库存阈值(>=0)
         in: query
         name: max_stock
         type: integer
@@ -1365,7 +1407,9 @@ paths:
                 data:
                   $ref: '#/definitions/github_com_0Elaina_campus-mall_backend_internal_pkg_pagination.Result-module_catalog_ProductVO'
               type: object
-      summary: 分页查询商品列表
+      security:
+      - BearerAuth: []
+      summary: 分页查询全量商品列表
       tags:
       - Catalog
     post:
@@ -1386,6 +1430,8 @@ paths:
                 data:
                   $ref: '#/definitions/module_catalog.ProductVO'
               type: object
+      security:
+      - BearerAuth: []
       summary: 新增商品
       tags:
       - Catalog
@@ -1407,7 +1453,9 @@ paths:
                 data:
                   $ref: '#/definitions/module_catalog.ProductVO'
               type: object
-      summary: 查询商品详情
+      security:
+      - BearerAuth: []
+      summary: 查询全量商品详情
       tags:
       - Catalog
     put:
@@ -1433,11 +1481,15 @@ paths:
                 data:
                   $ref: '#/definitions/module_catalog.ProductVO'
               type: object
+      security:
+      - BearerAuth: []
       summary: 编辑商品信息
       tags:
       - Catalog
   /admin/products/{id}/cover:
     post:
+      consumes:
+      - multipart/form-data
       parameters:
       - description: 商品 ID
         in: path
@@ -1459,6 +1511,8 @@ paths:
                 data:
                   $ref: '#/definitions/module_catalog.ProductVO'
               type: object
+      security:
+      - BearerAuth: []
       summary: 上传商品封面图
       tags:
       - Catalog
@@ -1486,6 +1540,8 @@ paths:
                 data:
                   $ref: '#/definitions/module_catalog.ProductVO'
               type: object
+      security:
+      - BearerAuth: []
       summary: 调整商品库存
       tags:
       - Catalog
@@ -1508,6 +1564,8 @@ paths:
                 data:
                   $ref: '#/definitions/module_catalog.BatchUpdateProductStatusVO'
               type: object
+      security:
+      - BearerAuth: []
       summary: 批量更新商品上架状态
       tags:
       - Catalog
@@ -1528,6 +1586,8 @@ paths:
                 data:
                   $ref: '#/definitions/module_stats.OverviewVO'
               type: object
+      security:
+      - BearerAuth: []
       summary: 查询经营概览
       tags:
       - Stats
@@ -1552,6 +1612,8 @@ paths:
                 data:
                   $ref: '#/definitions/module_stats.TopProductsVO'
               type: object
+      security:
+      - BearerAuth: []
       summary: 查询热销商品排行
       tags:
       - Stats
@@ -1572,6 +1634,8 @@ paths:
                 data:
                   $ref: '#/definitions/module_stats.TrendsVO'
               type: object
+      security:
+      - BearerAuth: []
       summary: 查询经营趋势
       tags:
       - Stats
@@ -1587,7 +1651,9 @@ paths:
                 data:
                   $ref: '#/definitions/module_store.StoreVO'
               type: object
-      summary: 查询店铺信息与公告
+      security:
+      - BearerAuth: []
+      summary: 查询店铺信息与公告（管理端）
       tags:
       - Store
     put:
@@ -1608,6 +1674,8 @@ paths:
                 data:
                   $ref: '#/definitions/module_store.StoreVO'
               type: object
+      security:
+      - BearerAuth: []
       summary: 更新店铺信息与公告
       tags:
       - Store
@@ -1652,6 +1720,8 @@ paths:
                 data:
                   $ref: '#/definitions/github_com_0Elaina_campus-mall_backend_internal_pkg_pagination.Result-module_wallet_TransactionVO'
               type: object
+      security:
+      - BearerAuth: []
       summary: 分页查询全平台账务流水
       tags:
       - Wallet
@@ -1673,6 +1743,8 @@ paths:
                 data:
                   $ref: '#/definitions/module_wallet.WalletVO'
               type: object
+      security:
+      - BearerAuth: []
       summary: 查询指定用户钱包
       tags:
       - Wallet
@@ -1705,6 +1777,8 @@ paths:
                 data:
                   $ref: '#/definitions/module_wallet.MutationVO'
               type: object
+      security:
+      - BearerAuth: []
       summary: 人工调整用户钱包余额
       tags:
       - Wallet
@@ -1759,6 +1833,8 @@ paths:
                 data:
                   $ref: '#/definitions/github_com_0Elaina_campus-mall_backend_internal_module_account.VO'
               type: object
+      security:
+      - BearerAuth: []
       summary: 获取当前账号信息
       tags:
       - Auth
@@ -1818,6 +1894,8 @@ paths:
                 data:
                   $ref: '#/definitions/module_cart.CartVO'
               type: object
+      security:
+      - BearerAuth: []
       summary: 清空购物车
       tags:
       - Cart
@@ -1832,6 +1910,8 @@ paths:
                 data:
                   $ref: '#/definitions/module_cart.CartVO'
               type: object
+      security:
+      - BearerAuth: []
       summary: 获取购物车
       tags:
       - Cart
@@ -1854,6 +1934,8 @@ paths:
                 data:
                   $ref: '#/definitions/module_cart.CartVO'
               type: object
+      security:
+      - BearerAuth: []
       summary: 加购商品
       tags:
       - Cart
@@ -1881,6 +1963,8 @@ paths:
                 data:
                   $ref: '#/definitions/module_cart.CartVO'
               type: object
+      security:
+      - BearerAuth: []
       summary: 修改购物车商品数量
       tags:
       - Cart
@@ -1903,6 +1987,8 @@ paths:
                 data:
                   $ref: '#/definitions/module_cart.CartVO'
               type: object
+      security:
+      - BearerAuth: []
       summary: 移除购物车商品
       tags:
       - Cart
@@ -1925,6 +2011,8 @@ paths:
                 data:
                   $ref: '#/definitions/module_cart.CartVO'
               type: object
+      security:
+      - BearerAuth: []
       summary: 批量设置购物车勾选状态
       tags:
       - Cart
@@ -1964,6 +2052,10 @@ paths:
         in: query
         name: fulfillment_type
         type: string
+      - description: 订单号
+        in: query
+        name: order_no
+        type: string
       responses:
         "200":
           description: OK
@@ -1974,6 +2066,8 @@ paths:
                 data:
                   $ref: '#/definitions/github_com_0Elaina_campus-mall_backend_internal_pkg_pagination.Result-module_order_OrderVO'
               type: object
+      security:
+      - BearerAuth: []
       summary: 查询我的订单列表
       tags:
       - Order
@@ -2000,6 +2094,8 @@ paths:
                 data:
                   $ref: '#/definitions/module_order.OrderVO'
               type: object
+      security:
+      - BearerAuth: []
       summary: 创建订单
       tags:
       - Order
@@ -2021,6 +2117,8 @@ paths:
                 data:
                   $ref: '#/definitions/module_order.OrderVO'
               type: object
+      security:
+      - BearerAuth: []
       summary: 查询我的订单详情
       tags:
       - Order
@@ -2047,6 +2145,8 @@ paths:
                 data:
                   $ref: '#/definitions/module_order.OrderVO'
               type: object
+      security:
+      - BearerAuth: []
       summary: 取消我的订单
       tags:
       - Order
@@ -2068,6 +2168,8 @@ paths:
                 data:
                   $ref: '#/definitions/module_order.OrderVO'
               type: object
+      security:
+      - BearerAuth: []
       summary: 确认完成订单
       tags:
       - Order
@@ -2094,6 +2196,8 @@ paths:
                 data:
                   $ref: '#/definitions/module_order.OrderVO'
               type: object
+      security:
+      - BearerAuth: []
       summary: 代币支付订单
       tags:
       - Order
@@ -2116,14 +2220,6 @@ paths:
         in: query
         name: keyword
         type: string
-      - description: 上架状态(ON_SALE/OFF_SALE, 仅管理端生效)
-        in: query
-        name: status
-        type: string
-      - description: 最大库存阈值(>=0, 仅管理端生效)
-        in: query
-        name: max_stock
-        type: integer
       - description: 排序(newest/price_asc/price_desc/sales_desc)
         in: query
         name: sort
@@ -2189,6 +2285,8 @@ paths:
                 data:
                   $ref: '#/definitions/module_wallet.WalletVO'
               type: object
+      security:
+      - BearerAuth: []
       summary: 查询我的钱包
       tags:
       - Wallet
@@ -2216,6 +2314,8 @@ paths:
                 data:
                   $ref: '#/definitions/module_wallet.MutationVO'
               type: object
+      security:
+      - BearerAuth: []
       summary: 模拟充值代币
       tags:
       - Wallet
@@ -2238,6 +2338,14 @@ paths:
         in: query
         name: direction
         type: string
+      - description: 流水号
+        in: query
+        name: tx_no
+        type: string
+      - description: 关联业务单号
+        in: query
+        name: biz_no
+        type: string
       responses:
         "200":
           description: OK
@@ -2248,9 +2356,13 @@ paths:
                 data:
                   $ref: '#/definitions/github_com_0Elaina_campus-mall_backend_internal_pkg_pagination.Result-module_wallet_TransactionVO'
               type: object
+      security:
+      - BearerAuth: []
       summary: 查询我的钱包流水
       tags:
       - Wallet
+produces:
+- application/json
 securityDefinitions:
   BearerAuth:
     description: 填写 Bearer <access_token>

@@ -5,6 +5,12 @@ import "github.com/swaggo/swag"
 
 const docTemplate = `{
     "schemes": {{ marshal .Schemes }},
+    "consumes": [
+        "application/json"
+    ],
+    "produces": [
+        "application/json"
+    ],
     "swagger": "2.0",
     "info": {
         "description": "{{escape .Description}}",
@@ -17,6 +23,14 @@ const docTemplate = `{
     "paths": {
         "/account/avatar": {
             "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "multipart/form-data"
+                ],
                 "tags": [
                     "Account"
                 ],
@@ -54,6 +68,11 @@ const docTemplate = `{
         },
         "/account/password": {
             "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Account"
                 ],
@@ -81,6 +100,11 @@ const docTemplate = `{
         },
         "/account/profile": {
             "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Account"
                 ],
@@ -120,6 +144,11 @@ const docTemplate = `{
         },
         "/addresses": {
             "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Address"
                 ],
@@ -149,6 +178,11 @@ const docTemplate = `{
                 }
             },
             "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Address"
                 ],
@@ -188,6 +222,11 @@ const docTemplate = `{
         },
         "/addresses/{id}": {
             "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Address"
                 ],
@@ -232,6 +271,11 @@ const docTemplate = `{
                 }
             },
             "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Address"
                 ],
@@ -257,6 +301,11 @@ const docTemplate = `{
         },
         "/addresses/{id}/default": {
             "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Address"
                 ],
@@ -294,6 +343,11 @@ const docTemplate = `{
         },
         "/admin/accounts": {
             "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Account"
                 ],
@@ -348,6 +402,11 @@ const docTemplate = `{
         },
         "/admin/accounts/status": {
             "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Account"
                 ],
@@ -387,6 +446,11 @@ const docTemplate = `{
         },
         "/admin/accounts/{id}/password": {
             "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Account"
                 ],
@@ -460,10 +524,15 @@ const docTemplate = `{
         },
         "/admin/categories": {
             "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Catalog"
                 ],
-                "summary": "查询商品分类列表",
+                "summary": "查询全量商品分类列表",
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -489,6 +558,11 @@ const docTemplate = `{
                 }
             },
             "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Catalog"
                 ],
@@ -528,6 +602,11 @@ const docTemplate = `{
         },
         "/admin/categories/{id}": {
             "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Catalog"
                 ],
@@ -572,6 +651,11 @@ const docTemplate = `{
                 }
             },
             "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Catalog"
                 ],
@@ -597,6 +681,11 @@ const docTemplate = `{
         },
         "/admin/orders": {
             "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Order"
                 ],
@@ -663,6 +752,11 @@ const docTemplate = `{
         },
         "/admin/orders/complete": {
             "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Order"
                 ],
@@ -702,6 +796,11 @@ const docTemplate = `{
         },
         "/admin/orders/{order_no}": {
             "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Order"
                 ],
@@ -739,6 +838,11 @@ const docTemplate = `{
         },
         "/admin/orders/{order_no}/cancel": {
             "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Order"
                 ],
@@ -785,10 +889,15 @@ const docTemplate = `{
         },
         "/admin/products": {
             "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Catalog"
                 ],
-                "summary": "分页查询商品列表",
+                "summary": "分页查询全量商品列表",
                 "parameters": [
                     {
                         "type": "integer",
@@ -816,13 +925,13 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
-                        "description": "上架状态(ON_SALE/OFF_SALE, 仅管理端生效)",
+                        "description": "上架状态(ON_SALE/OFF_SALE)",
                         "name": "status",
                         "in": "query"
                     },
                     {
                         "type": "integer",
-                        "description": "最大库存阈值(\u003e=0, 仅管理端生效)",
+                        "description": "最大库存阈值(\u003e=0)",
                         "name": "max_stock",
                         "in": "query"
                     },
@@ -855,6 +964,11 @@ const docTemplate = `{
                 }
             },
             "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Catalog"
                 ],
@@ -894,6 +1008,11 @@ const docTemplate = `{
         },
         "/admin/products/status": {
             "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Catalog"
                 ],
@@ -933,10 +1052,15 @@ const docTemplate = `{
         },
         "/admin/products/{id}": {
             "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Catalog"
                 ],
-                "summary": "查询商品详情",
+                "summary": "查询全量商品详情",
                 "parameters": [
                     {
                         "type": "string",
@@ -968,6 +1092,11 @@ const docTemplate = `{
                 }
             },
             "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Catalog"
                 ],
@@ -1014,6 +1143,14 @@ const docTemplate = `{
         },
         "/admin/products/{id}/cover": {
             "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "multipart/form-data"
+                ],
                 "tags": [
                     "Catalog"
                 ],
@@ -1058,6 +1195,11 @@ const docTemplate = `{
         },
         "/admin/products/{id}/stock": {
             "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Catalog"
                 ],
@@ -1104,6 +1246,11 @@ const docTemplate = `{
         },
         "/admin/stats/overview": {
             "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Stats"
                 ],
@@ -1140,6 +1287,11 @@ const docTemplate = `{
         },
         "/admin/stats/top-products": {
             "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Stats"
                 ],
@@ -1182,6 +1334,11 @@ const docTemplate = `{
         },
         "/admin/stats/trends": {
             "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Stats"
                 ],
@@ -1218,10 +1375,15 @@ const docTemplate = `{
         },
         "/admin/store": {
             "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Store"
                 ],
-                "summary": "查询店铺信息与公告",
+                "summary": "查询店铺信息与公告（管理端）",
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -1244,6 +1406,11 @@ const docTemplate = `{
                 }
             },
             "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Store"
                 ],
@@ -1283,6 +1450,11 @@ const docTemplate = `{
         },
         "/admin/wallet-transactions": {
             "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Wallet"
                 ],
@@ -1355,6 +1527,11 @@ const docTemplate = `{
         },
         "/admin/wallets/{account_id}": {
             "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Wallet"
                 ],
@@ -1392,6 +1569,11 @@ const docTemplate = `{
         },
         "/admin/wallets/{account_id}/adjust": {
             "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Wallet"
                 ],
@@ -1511,6 +1693,11 @@ const docTemplate = `{
         },
         "/auth/me": {
             "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Auth"
                 ],
@@ -1617,6 +1804,11 @@ const docTemplate = `{
         },
         "/cart": {
             "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Cart"
                 ],
@@ -1643,6 +1835,11 @@ const docTemplate = `{
                 }
             },
             "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Cart"
                 ],
@@ -1671,6 +1868,11 @@ const docTemplate = `{
         },
         "/cart/items": {
             "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Cart"
                 ],
@@ -1710,6 +1912,11 @@ const docTemplate = `{
         },
         "/cart/items/remove": {
             "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Cart"
                 ],
@@ -1749,6 +1956,11 @@ const docTemplate = `{
         },
         "/cart/items/selected": {
             "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Cart"
                 ],
@@ -1788,6 +2000,11 @@ const docTemplate = `{
         },
         "/cart/items/{product_id}": {
             "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Cart"
                 ],
@@ -1865,6 +2082,11 @@ const docTemplate = `{
         },
         "/orders": {
             "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Order"
                 ],
@@ -1893,6 +2115,12 @@ const docTemplate = `{
                         "description": "履约方式(DELIVERY/PICKUP)",
                         "name": "fulfillment_type",
                         "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "订单号",
+                        "name": "order_no",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -1917,6 +2145,11 @@ const docTemplate = `{
                 }
             },
             "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Order"
                 ],
@@ -1963,6 +2196,11 @@ const docTemplate = `{
         },
         "/orders/{order_no}": {
             "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Order"
                 ],
@@ -2000,6 +2238,11 @@ const docTemplate = `{
         },
         "/orders/{order_no}/cancel": {
             "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Order"
                 ],
@@ -2045,6 +2288,11 @@ const docTemplate = `{
         },
         "/orders/{order_no}/confirm": {
             "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Order"
                 ],
@@ -2082,6 +2330,11 @@ const docTemplate = `{
         },
         "/orders/{order_no}/pay": {
             "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Order"
                 ],
@@ -2153,18 +2406,6 @@ const docTemplate = `{
                         "type": "string",
                         "description": "名称或简介关键字",
                         "name": "keyword",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
-                        "description": "上架状态(ON_SALE/OFF_SALE, 仅管理端生效)",
-                        "name": "status",
-                        "in": "query"
-                    },
-                    {
-                        "type": "integer",
-                        "description": "最大库存阈值(\u003e=0, 仅管理端生效)",
-                        "name": "max_stock",
                         "in": "query"
                     },
                     {
@@ -2263,6 +2504,11 @@ const docTemplate = `{
         },
         "/wallet": {
             "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Wallet"
                 ],
@@ -2291,6 +2537,11 @@ const docTemplate = `{
         },
         "/wallet/recharges": {
             "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Wallet"
                 ],
@@ -2337,6 +2588,11 @@ const docTemplate = `{
         },
         "/wallet/transactions": {
             "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Wallet"
                 ],
@@ -2364,6 +2620,18 @@ const docTemplate = `{
                         "type": "string",
                         "description": "方向(IN/OUT)",
                         "name": "direction",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "流水号",
+                        "name": "tx_no",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "关联业务单号",
+                        "name": "biz_no",
                         "in": "query"
                     }
                 ],

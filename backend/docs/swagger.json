@@ -1,4 +1,10 @@
 {
+    "consumes": [
+        "application/json"
+    ],
+    "produces": [
+        "application/json"
+    ],
     "swagger": "2.0",
     "info": {
         "description": "轻量级校园超市后端 API（模拟代币 1:1 RMB）",
@@ -10,6 +16,14 @@
     "paths": {
         "/account/avatar": {
             "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "multipart/form-data"
+                ],
                 "tags": [
                     "Account"
                 ],
@@ -47,6 +61,11 @@
         },
         "/account/password": {
             "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Account"
                 ],
@@ -74,6 +93,11 @@
         },
         "/account/profile": {
             "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Account"
                 ],
@@ -113,6 +137,11 @@
         },
         "/addresses": {
             "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Address"
                 ],
@@ -142,6 +171,11 @@
                 }
             },
             "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Address"
                 ],
@@ -181,6 +215,11 @@
         },
         "/addresses/{id}": {
             "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Address"
                 ],
@@ -225,6 +264,11 @@
                 }
             },
             "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Address"
                 ],
@@ -250,6 +294,11 @@
         },
         "/addresses/{id}/default": {
             "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Address"
                 ],
@@ -287,6 +336,11 @@
         },
         "/admin/accounts": {
             "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Account"
                 ],
@@ -341,6 +395,11 @@
         },
         "/admin/accounts/status": {
             "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Account"
                 ],
@@ -380,6 +439,11 @@
         },
         "/admin/accounts/{id}/password": {
             "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Account"
                 ],
@@ -453,10 +517,15 @@
         },
         "/admin/categories": {
             "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Catalog"
                 ],
-                "summary": "查询商品分类列表",
+                "summary": "查询全量商品分类列表",
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -482,6 +551,11 @@
                 }
             },
             "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Catalog"
                 ],
@@ -521,6 +595,11 @@
         },
         "/admin/categories/{id}": {
             "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Catalog"
                 ],
@@ -565,6 +644,11 @@
                 }
             },
             "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Catalog"
                 ],
@@ -590,6 +674,11 @@
         },
         "/admin/orders": {
             "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Order"
                 ],
@@ -656,6 +745,11 @@
         },
         "/admin/orders/complete": {
             "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Order"
                 ],
@@ -695,6 +789,11 @@
         },
         "/admin/orders/{order_no}": {
             "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Order"
                 ],
@@ -732,6 +831,11 @@
         },
         "/admin/orders/{order_no}/cancel": {
             "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Order"
                 ],
@@ -778,10 +882,15 @@
         },
         "/admin/products": {
             "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Catalog"
                 ],
-                "summary": "分页查询商品列表",
+                "summary": "分页查询全量商品列表",
                 "parameters": [
                     {
                         "type": "integer",
@@ -809,13 +918,13 @@
                     },
                     {
                         "type": "string",
-                        "description": "上架状态(ON_SALE/OFF_SALE, 仅管理端生效)",
+                        "description": "上架状态(ON_SALE/OFF_SALE)",
                         "name": "status",
                         "in": "query"
                     },
                     {
                         "type": "integer",
-                        "description": "最大库存阈值(\u003e=0, 仅管理端生效)",
+                        "description": "最大库存阈值(\u003e=0)",
                         "name": "max_stock",
                         "in": "query"
                     },
@@ -848,6 +957,11 @@
                 }
             },
             "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Catalog"
                 ],
@@ -887,6 +1001,11 @@
         },
         "/admin/products/status": {
             "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Catalog"
                 ],
@@ -926,10 +1045,15 @@
         },
         "/admin/products/{id}": {
             "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Catalog"
                 ],
-                "summary": "查询商品详情",
+                "summary": "查询全量商品详情",
                 "parameters": [
                     {
                         "type": "string",
@@ -961,6 +1085,11 @@
                 }
             },
             "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Catalog"
                 ],
@@ -1007,6 +1136,14 @@
         },
         "/admin/products/{id}/cover": {
             "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "multipart/form-data"
+                ],
                 "tags": [
                     "Catalog"
                 ],
@@ -1051,6 +1188,11 @@
         },
         "/admin/products/{id}/stock": {
             "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Catalog"
                 ],
@@ -1097,6 +1239,11 @@
         },
         "/admin/stats/overview": {
             "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Stats"
                 ],
@@ -1133,6 +1280,11 @@
         },
         "/admin/stats/top-products": {
             "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Stats"
                 ],
@@ -1175,6 +1327,11 @@
         },
         "/admin/stats/trends": {
             "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Stats"
                 ],
@@ -1211,10 +1368,15 @@
         },
         "/admin/store": {
             "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Store"
                 ],
-                "summary": "查询店铺信息与公告",
+                "summary": "查询店铺信息与公告（管理端）",
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -1237,6 +1399,11 @@
                 }
             },
             "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Store"
                 ],
@@ -1276,6 +1443,11 @@
         },
         "/admin/wallet-transactions": {
             "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Wallet"
                 ],
@@ -1348,6 +1520,11 @@
         },
         "/admin/wallets/{account_id}": {
             "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Wallet"
                 ],
@@ -1385,6 +1562,11 @@
         },
         "/admin/wallets/{account_id}/adjust": {
             "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Wallet"
                 ],
@@ -1504,6 +1686,11 @@
         },
         "/auth/me": {
             "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Auth"
                 ],
@@ -1610,6 +1797,11 @@
         },
         "/cart": {
             "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Cart"
                 ],
@@ -1636,6 +1828,11 @@
                 }
             },
             "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Cart"
                 ],
@@ -1664,6 +1861,11 @@
         },
         "/cart/items": {
             "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Cart"
                 ],
@@ -1703,6 +1905,11 @@
         },
         "/cart/items/remove": {
             "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Cart"
                 ],
@@ -1742,6 +1949,11 @@
         },
         "/cart/items/selected": {
             "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Cart"
                 ],
@@ -1781,6 +1993,11 @@
         },
         "/cart/items/{product_id}": {
             "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Cart"
                 ],
@@ -1858,6 +2075,11 @@
         },
         "/orders": {
             "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Order"
                 ],
@@ -1886,6 +2108,12 @@
                         "description": "履约方式(DELIVERY/PICKUP)",
                         "name": "fulfillment_type",
                         "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "订单号",
+                        "name": "order_no",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -1910,6 +2138,11 @@
                 }
             },
             "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Order"
                 ],
@@ -1956,6 +2189,11 @@
         },
         "/orders/{order_no}": {
             "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Order"
                 ],
@@ -1993,6 +2231,11 @@
         },
         "/orders/{order_no}/cancel": {
             "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Order"
                 ],
@@ -2038,6 +2281,11 @@
         },
         "/orders/{order_no}/confirm": {
             "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Order"
                 ],
@@ -2075,6 +2323,11 @@
         },
         "/orders/{order_no}/pay": {
             "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Order"
                 ],
@@ -2146,18 +2399,6 @@
                         "type": "string",
                         "description": "名称或简介关键字",
                         "name": "keyword",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
-                        "description": "上架状态(ON_SALE/OFF_SALE, 仅管理端生效)",
-                        "name": "status",
-                        "in": "query"
-                    },
-                    {
-                        "type": "integer",
-                        "description": "最大库存阈值(\u003e=0, 仅管理端生效)",
-                        "name": "max_stock",
                         "in": "query"
                     },
                     {
@@ -2256,6 +2497,11 @@
         },
         "/wallet": {
             "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Wallet"
                 ],
@@ -2284,6 +2530,11 @@
         },
         "/wallet/recharges": {
             "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Wallet"
                 ],
@@ -2330,6 +2581,11 @@
         },
         "/wallet/transactions": {
             "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "tags": [
                     "Wallet"
                 ],
@@ -2357,6 +2613,18 @@
                         "type": "string",
                         "description": "方向(IN/OUT)",
                         "name": "direction",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "流水号",
+                        "name": "tx_no",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "关联业务单号",
+                        "name": "biz_no",
                         "in": "query"
                     }
                 ],
