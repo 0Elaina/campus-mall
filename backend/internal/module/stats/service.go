@@ -2,11 +2,13 @@ package stats
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"strings"
 	"time"
 
-	"github.com/0Elaina/campus-mall/backend/internal/module/order"
+	"gorm.io/gorm"
+
 	"github.com/0Elaina/campus-mall/backend/internal/pkg/apicode"
 	"github.com/0Elaina/campus-mall/backend/internal/pkg/bizerr"
 	"github.com/0Elaina/campus-mall/backend/internal/pkg/timex"
@@ -29,11 +31,12 @@ var statsZone = time.FixedZone("CST", 8*3600)
 
 // Service 封装 B 端经营概览、趋势与热销商品排行统计逻辑（固定按 UTC+8 自然日切天）。
 type Service struct {
+	db   *gorm.DB
 	repo *Repo
 }
 
-func NewService(repo *Repo) *Service {
-	return &Service{repo: repo}
+func NewService(db *gorm.DB, repo *Repo) *Service {
+	return &Service{db: db, repo: repo}
 }
 
 // Overview 返回 B 端首页核心指标（今日/累计发生额、待办计数、低库存与模拟代币池概览）。
@@ -50,51 +53,62 @@ func (s *Service) Overview(ctx context.Context, rawThreshold *int) (*OverviewVO,
 	}
 
 	todayStart, todayEnd := dayRangeUTC(timex.NowUTC(), 1)
-	today, err := s.loadPeriodMetrics(ctx, &todayStart, &todayEnd)
+	var vo *OverviewVO
+	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		txRepo := s.repo.WithTx(tx)
+
+		orderStats, err := txRepo.GetOrderOverview(ctx, todayStart, todayEnd)
+		if err != nil {
+			return fmt.Errorf("统计订单概览失败: %w", err)
+		}
+		productStats, err := txRepo.GetProductOverview(ctx, threshold)
+		if err != nil {
+			return fmt.Errorf("统计商品概览失败: %w", err)
+		}
+		rechargeStats, err := txRepo.GetRechargeOverview(ctx, todayStart, todayEnd)
+		if err != nil {
+			return fmt.Errorf("统计充值概览失败: %w", err)
+		}
+		totalCustomers, err := txRepo.CountCustomers(ctx)
+		if err != nil {
+			return fmt.Errorf("统计用户总数失败: %w", err)
+		}
+		totalBalance, err := txRepo.SumCustomerBalanceCents(ctx)
+		if err != nil {
+			return fmt.Errorf("统计代币总余额失败: %w", err)
+		}
+
+		vo = &OverviewVO{
+			Today: PeriodMetricsVO{
+				PaidOrderCount:   orderStats.TodayPaidCount,
+				GMVCents:         orderStats.TodayGMVCents,
+				RefundOrderCount: orderStats.TodayRefundCount,
+				RefundCents:      orderStats.TodayRefundCents,
+				NetSalesCents:    orderStats.TodayGMVCents - orderStats.TodayRefundCents,
+				RechargeCents:    rechargeStats.TodayRechargeCents,
+			},
+			Total: PeriodMetricsVO{
+				PaidOrderCount:   orderStats.TotalPaidCount,
+				GMVCents:         orderStats.TotalGMVCents,
+				RefundOrderCount: orderStats.TotalRefundCount,
+				RefundCents:      orderStats.TotalRefundCents,
+				NetSalesCents:    orderStats.TotalGMVCents - orderStats.TotalRefundCents,
+				RechargeCents:    rechargeStats.TotalRechargeCents,
+			},
+			PendingPaymentOrders: orderStats.PendingPaymentCnt,
+			PendingFulfillOrders: orderStats.PendingFulfillCnt,
+			OnSaleProducts:       productStats.OnSaleCount,
+			LowStockThreshold:    threshold,
+			LowStockProducts:     productStats.LowStockCount,
+			TotalCustomers:       totalCustomers,
+			TotalBalanceCents:    totalBalance,
+		}
+		return nil
+	}, &sql.TxOptions{ReadOnly: true})
 	if err != nil {
 		return nil, err
 	}
-	total, err := s.loadPeriodMetrics(ctx, nil, nil)
-	if err != nil {
-		return nil, err
-	}
-
-	pendingPayment, err := s.repo.CountOrdersByStatus(ctx, order.StatusPendingPayment)
-	if err != nil {
-		return nil, fmt.Errorf("统计待支付订单数失败: %w", err)
-	}
-	pendingFulfill, err := s.repo.CountOrdersByStatus(ctx, order.StatusPaid)
-	if err != nil {
-		return nil, fmt.Errorf("统计待履约订单数失败: %w", err)
-	}
-	onSaleProducts, err := s.repo.CountOnSaleProducts(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("统计在售商品数失败: %w", err)
-	}
-	lowStockProducts, err := s.repo.CountLowStockProducts(ctx, threshold)
-	if err != nil {
-		return nil, fmt.Errorf("统计低库存商品数失败: %w", err)
-	}
-	totalCustomers, err := s.repo.CountCustomers(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("统计用户总数失败: %w", err)
-	}
-	totalBalance, err := s.repo.SumCustomerBalanceCents(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("统计代币总余额失败: %w", err)
-	}
-
-	return &OverviewVO{
-		Today:                today,
-		Total:                total,
-		PendingPaymentOrders: pendingPayment,
-		PendingFulfillOrders: pendingFulfill,
-		OnSaleProducts:       onSaleProducts,
-		LowStockThreshold:    threshold,
-		LowStockProducts:     lowStockProducts,
-		TotalCustomers:       totalCustomers,
-		TotalBalanceCents:    totalBalance,
-	}, nil
+	return vo, nil
 }
 
 // Trends 返回近 7/14/30 个 UTC+8 自然日的连续趋势数据（无交易日期自动补零）。
@@ -111,17 +125,30 @@ func (s *Service) Trends(ctx context.Context, rawDays *int) (*TrendsVO, error) {
 	}
 
 	start, end := dayRangeUTC(timex.NowUTC(), days)
-	paidRows, err := s.repo.ListDailyPaidOrders(ctx, start, end)
+	var (
+		paidRows     []DailyOrderRow
+		refundRows   []DailyOrderRow
+		customerRows []DailyCountRow
+	)
+	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		txRepo := s.repo.WithTx(tx)
+		var txErr error
+		paidRows, txErr = txRepo.ListDailyPaidOrders(ctx, start, end)
+		if txErr != nil {
+			return fmt.Errorf("统计每日成交趋势失败: %w", txErr)
+		}
+		refundRows, txErr = txRepo.ListDailyRefundOrders(ctx, start, end)
+		if txErr != nil {
+			return fmt.Errorf("统计每日退款趋势失败: %w", txErr)
+		}
+		customerRows, txErr = txRepo.ListDailyNewCustomers(ctx, start, end)
+		if txErr != nil {
+			return fmt.Errorf("统计每日新增用户失败: %w", txErr)
+		}
+		return nil
+	}, &sql.TxOptions{ReadOnly: true})
 	if err != nil {
-		return nil, fmt.Errorf("统计每日成交趋势失败: %w", err)
-	}
-	refundRows, err := s.repo.ListDailyRefundOrders(ctx, start, end)
-	if err != nil {
-		return nil, fmt.Errorf("统计每日退款趋势失败: %w", err)
-	}
-	customerRows, err := s.repo.ListDailyNewCustomers(ctx, start, end)
-	if err != nil {
-		return nil, fmt.Errorf("统计每日新增用户失败: %w", err)
+		return nil, err
 	}
 
 	items := make([]TrendItemVO, days)
@@ -201,29 +228,6 @@ func (s *Service) TopProducts(ctx context.Context, rawRange string, rawLimit *in
 	return &TopProductsVO{
 		Range: rangeKey,
 		Items: items,
-	}, nil
-}
-
-func (s *Service) loadPeriodMetrics(ctx context.Context, start, end *time.Time) (PeriodMetricsVO, error) {
-	paid, err := s.repo.SumPaidOrders(ctx, start, end)
-	if err != nil {
-		return PeriodMetricsVO{}, fmt.Errorf("统计成交订单失败: %w", err)
-	}
-	refund, err := s.repo.SumRefundOrders(ctx, start, end)
-	if err != nil {
-		return PeriodMetricsVO{}, fmt.Errorf("统计退款订单失败: %w", err)
-	}
-	recharge, err := s.repo.SumRechargeCents(ctx, start, end)
-	if err != nil {
-		return PeriodMetricsVO{}, fmt.Errorf("统计充值总额失败: %w", err)
-	}
-	return PeriodMetricsVO{
-		PaidOrderCount:   paid.Count,
-		GMVCents:         paid.AmountCents,
-		RefundOrderCount: refund.Count,
-		RefundCents:      refund.AmountCents,
-		NetSalesCents:    paid.AmountCents - refund.AmountCents,
-		RechargeCents:    recharge,
 	}, nil
 }
 

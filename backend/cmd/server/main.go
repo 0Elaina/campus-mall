@@ -114,7 +114,7 @@ func run(configPath string) error {
 	orderSvc := order.NewService(cfg.Order, db, orderRepo, accountRepo, productRepo, walletSvc, cartSvc, addressSvc)
 
 	statsRepo := stats.NewRepo(db)
-	statsSvc := stats.NewService(statsRepo)
+	statsSvc := stats.NewService(db, statsRepo)
 
 	engine := router.New(router.Deps{
 		Server:          cfg.Server,
