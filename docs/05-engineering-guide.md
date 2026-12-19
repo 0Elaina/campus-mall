@@ -22,7 +22,7 @@
   ```powershell
   cd backend
   go run ./cmd/seed
-  # 清空业务演示表与 C 端账号后重灌(仅非 release 模式允许，保留 B 端管理账号与会话)
+  # 清空当前数据库全部业务数据及 C 端账号(含自行创建的数据, 保留 B 端管理账号与会话)后重灌; 仅非 release 模式允许
   go run ./cmd/seed -reset
   ```
   - 默认生成 6 个分类、24 件商品（含低库存与下架示例，封面自动生成至 `uploads/products/seed/`）、2 个 C 端演示账号（`demo_student` / `demo_lily`，密码均为 `Demo@123456`）、宿舍地址、充值流水及跨近 7 天四态订单（含 1 笔昨日支付、今日全额退款示例）。

@@ -166,6 +166,7 @@ func seedOrdersAndWallets(
 	}
 
 	salesDelta := make(map[int64]int)
+	stockDeduct := make(map[int64]int)
 	ordersCreated := 0
 	for _, spec := range demoOrders {
 		var existing order.Order
@@ -182,7 +183,9 @@ func seedOrdersAndWallets(
 		createdAt := localDayTimeUTC(now, spec.CreatedDaysAgo, spec.CreatedHour, 10)
 		payExpiresAt := createdAt.Add(15 * time.Minute)
 		if spec.Status == order.StatusPendingPayment {
-			payExpiresAt = now.Add(2 * time.Hour)
+			// 演示待支付订单以当前时刻创建，并保留 2 小时支付窗口方便本地体验支付流程。
+			createdAt = now.UTC()
+			payExpiresAt = createdAt.Add(2 * time.Hour)
 		}
 
 		var (
@@ -192,9 +195,11 @@ func seedOrdersAndWallets(
 			cancelledAt    *time.Time
 			payKey         string
 		)
+		updatedAt := createdAt
 		if spec.PaidDaysAgo != nil {
 			t := localDayTimeUTC(now, *spec.PaidDaysAgo, spec.PaidHour, 12)
 			paidAt = &t
+			updatedAt = t
 			ac := t.Add(24 * time.Hour)
 			autoCompleteAt = &ac
 			payKey = "seed-pay-key-" + spec.OrderNo
@@ -202,10 +207,12 @@ func seedOrdersAndWallets(
 		if spec.Status == order.StatusCompleted && spec.DoneDaysAgo != nil {
 			t := localDayTimeUTC(now, *spec.DoneDaysAgo, spec.DoneHour, 20)
 			completedAt = &t
+			updatedAt = t
 		}
 		if spec.Status == order.StatusCancelled && spec.DoneDaysAgo != nil {
 			t := localDayTimeUTC(now, *spec.DoneDaysAgo, spec.DoneHour, 20)
 			cancelledAt = &t
+			updatedAt = t
 		}
 
 		items := make([]order.OrderItem, 0, len(spec.Lines))
@@ -251,7 +258,7 @@ func seedOrdersAndWallets(
 			CancelActor:       spec.CancelActor,
 			CancelReason:      spec.CancelReason,
 			CreatedAt:         createdAt,
-			UpdatedAt:         createdAt,
+			UpdatedAt:         updatedAt,
 		}
 		if spec.Fulfillment == order.FulfillmentDelivery {
 			o.DeliveryBuilding = addr.Building
@@ -310,6 +317,11 @@ func seedOrdersAndWallets(
 			}
 		}
 
+		if spec.Status == order.StatusPendingPayment || spec.Status == order.StatusPaid || spec.Status == order.StatusCompleted {
+			for _, item := range items {
+				stockDeduct[item.ProductID] += item.Quantity
+			}
+		}
 		if spec.Status == order.StatusPaid || spec.Status == order.StatusCompleted {
 			for _, item := range items {
 				salesDelta[item.ProductID] += item.Quantity
@@ -328,11 +340,27 @@ func seedOrdersAndWallets(
 		}
 	}
 
-	for pid, delta := range salesDelta {
-		if err := tx.WithContext(ctx).Model(&catalog.Product{}).
-			Where("id = ?", pid).
-			Update("sales_count", gorm.Expr("sales_count + ?", delta)).Error; err != nil {
-			return 0, fmt.Errorf("同步演示商品销量失败: %w", err)
+	productRepo := catalog.NewProductRepo(tx)
+	if len(stockDeduct) > 0 {
+		deltas := make([]catalog.StockDelta, 0, len(stockDeduct))
+		for pid, qty := range stockDeduct {
+			deltas = append(deltas, catalog.StockDelta{ProductID: pid, Delta: qty})
+		}
+		ok, err := productRepo.DeductStockBatchIfVisible(ctx, deltas)
+		if err != nil {
+			return 0, fmt.Errorf("批量预扣演示商品库存失败: %w", err)
+		}
+		if !ok {
+			return 0, errors.New("演示商品库存不足或状态不可售，无法完成预扣")
+		}
+	}
+	if len(salesDelta) > 0 {
+		deltas := make([]catalog.StockDelta, 0, len(salesDelta))
+		for pid, delta := range salesDelta {
+			deltas = append(deltas, catalog.StockDelta{ProductID: pid, Delta: delta})
+		}
+		if err := productRepo.AdjustSalesBatch(ctx, deltas); err != nil {
+			return 0, fmt.Errorf("批量同步演示商品销量失败: %w", err)
 		}
 	}
 

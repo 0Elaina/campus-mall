@@ -18,7 +18,7 @@ import (
 
 func main() {
 	configPath := flag.String("config", config.DefaultConfigPath, "配置文件路径")
-	reset := flag.Bool("reset", false, "清空业务演示表与 C 端账号后重新灌入(保留 B 端管理账号)")
+	reset := flag.Bool("reset", false, "清空当前数据库全部业务数据及 C 端账号(含自行创建的数据, 保留 B 端管理账号)后重新灌入")
 	flag.Parse()
 
 	if err := run(*configPath, *reset); err != nil {
@@ -51,6 +51,20 @@ func run(configPath string, reset bool) error {
 	}
 
 	ctx := context.Background()
+	if !reset {
+		seeded, err := isDemoSeeded(ctx, db)
+		if err != nil {
+			return fmt.Errorf("检查演示数据状态失败: %w", err)
+		}
+		if seeded {
+			fmt.Println("检测到已存在演示数据, 跳过灌入(如需清空重灌请使用 -reset)")
+			return nil
+		}
+		if err := checkSeedConflicts(ctx, db); err != nil {
+			return err
+		}
+	}
+
 	coverURLs, coverCreated, err := ensureSeedCovers(cfg.Upload, demoProducts, reset)
 	if err != nil {
 		return fmt.Errorf("生成演示商品封面失败: %w", err)
@@ -66,6 +80,17 @@ func run(configPath string, reset bool) error {
 	err = db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if reset {
 			if err := resetDemoData(ctx, tx); err != nil {
+				return err
+			}
+		} else {
+			seeded, err := isDemoSeeded(ctx, tx)
+			if err != nil {
+				return fmt.Errorf("检查演示数据状态失败: %w", err)
+			}
+			if seeded {
+				return nil
+			}
+			if err := checkSeedConflicts(ctx, tx); err != nil {
 				return err
 			}
 		}
