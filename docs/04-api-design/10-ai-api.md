@@ -40,6 +40,7 @@ data: {"code":"AI_UPSTREAM_ERROR","message":"AI 服务响应异常, 请稍后重
 | 401 | `UNAUTHORIZED` |
 | 401 | `TOKEN_EXPIRED` |
 | 403 | `FORBIDDEN` |
+| 403 | `ACCOUNT_DISABLED` |
 | 502 | `AI_UPSTREAM_ERROR` |
 | 503 | `AI_DISABLED` |
 | 500 | `INTERNAL_ERROR` |
@@ -84,6 +85,7 @@ data: {"code":"AI_UPSTREAM_ERROR","message":"AI 服务响应异常, 请稍后重
 | 401 | `UNAUTHORIZED` |
 | 401 | `TOKEN_EXPIRED` |
 | 403 | `FORBIDDEN` |
+| 403 | `ACCOUNT_DISABLED` |
 | 502 | `AI_UPSTREAM_ERROR` |
 | 503 | `AI_DISABLED` |
 | 500 | `INTERNAL_ERROR` |

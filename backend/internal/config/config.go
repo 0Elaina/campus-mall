@@ -129,7 +129,7 @@ func setDefaults(v *viper.Viper) {
 
 	v.SetDefault("ai.enabled", false)
 	v.SetDefault("ai.base_url", "https://api.deepseek.com/v1")
-	v.SetDefault("ai.model", "deepseek-chat")
+	v.SetDefault("ai.model", "deepseek-flash")
 	v.SetDefault("ai.api_key", "")
 	v.SetDefault("ai.timeout", 30*time.Second)
 	v.SetDefault("ai.max_tool_steps", 4)

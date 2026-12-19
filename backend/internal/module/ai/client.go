@@ -2,6 +2,7 @@ package ai
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -50,7 +51,11 @@ func (c *Client) StreamChat(
 	}
 	defer stream.Close()
 
-	var contentBuilder strings.Builder
+	var (
+		contentBuilder   strings.Builder
+		reasoningBuilder strings.Builder
+		finishReason     openai.FinishReason
+	)
 	toolMap := make(map[int]*openai.ToolCall)
 
 	for {
@@ -65,7 +70,15 @@ func (c *Client) StreamChat(
 			continue
 		}
 
-		delta := resp.Choices[0].Delta
+		choice := resp.Choices[0]
+		if choice.FinishReason != "" && choice.FinishReason != openai.FinishReasonNull {
+			finishReason = choice.FinishReason
+		}
+
+		delta := choice.Delta
+		if delta.ReasoningContent != "" {
+			reasoningBuilder.WriteString(delta.ReasoningContent)
+		}
 		if delta.Content != "" {
 			contentBuilder.WriteString(delta.Content)
 			if onDelta != nil {
@@ -100,8 +113,18 @@ func (c *Client) StreamChat(
 		}
 	}
 
+	if finishReason == openai.FinishReasonLength {
+		return openai.ChatCompletionMessage{}, errors.New("上游模型输出达到长度上限被截断")
+	}
+	if finishReason == openai.FinishReasonContentFilter {
+		return openai.ChatCompletionMessage{}, errors.New("上游模型输出触发内容安全过滤")
+	}
+
 	var calls []openai.ToolCall
 	if len(toolMap) > 0 {
+		if finishReason != openai.FinishReasonToolCalls && finishReason != openai.FinishReasonStop {
+			return openai.ChatCompletionMessage{}, fmt.Errorf("上游模型工具调用异常终止(finish_reason=%q)", finishReason)
+		}
 		indices := make([]int, 0, len(toolMap))
 		for idx := range toolMap {
 			indices = append(indices, idx)
@@ -109,13 +132,21 @@ func (c *Client) StreamChat(
 		sort.Ints(indices)
 		calls = make([]openai.ToolCall, 0, len(indices))
 		for _, idx := range indices {
-			calls = append(calls, *toolMap[idx])
+			call := *toolMap[idx]
+			args := strings.TrimSpace(call.Function.Arguments)
+			if args != "" && !json.Valid([]byte(args)) {
+				return openai.ChatCompletionMessage{}, fmt.Errorf("上游模型工具 %s 参数 JSON 不完整", call.Function.Name)
+			}
+			calls = append(calls, call)
 		}
+	} else if finishReason != openai.FinishReasonStop {
+		return openai.ChatCompletionMessage{}, fmt.Errorf("上游模型流式响应异常终止(finish_reason=%q)", finishReason)
 	}
 
 	return openai.ChatCompletionMessage{
-		Role:      openai.ChatMessageRoleAssistant,
-		Content:   contentBuilder.String(),
-		ToolCalls: calls,
+		Role:             openai.ChatMessageRoleAssistant,
+		Content:          contentBuilder.String(),
+		ReasoningContent: reasoningBuilder.String(),
+		ToolCalls:        calls,
 	}, nil
 }

@@ -8,10 +8,11 @@
 
 ## 2. 流式对话与工具调用流程
 
-1. 开流前校验：认证主体 -> JSON 绑定 -> 开关状态与消息列表合法性（`role` 仅允许 `user` 或 `assistant`，末条须为 `user`）；未通过时返回标准 `ApiResponse` JSON 信封。
+1. 开流前校验：认证主体 -> 账号启用状态（复用 `auth.Service.CurrentAccount`，禁用直接返 `403 ACCOUNT_DISABLED`） -> JSON 绑定 -> 开关状态与消息列表合法性（`role` 仅允许 `user` 或 `assistant`，末条须为 `user`）；未通过时返回标准 `ApiResponse` JSON 信封。
 2. 服务端在消息头部注入对应端系统提示词，开启 `text/event-stream` 响应流并全程以 `stream: true` 请求上游模型：
+   - 若上游返回 `delta.reasoning_content`，完整拼接并随助手消息回传（兼容 DeepSeek 等默认开启思考模式的模型）；
    - 若上游返回 `delta.content`，即时推送 `event: delta`；
-   - 若上游返回分片 `delta.tool_calls`，按 `index` 拼完整工具调用；推送 `event: status` 提示当前查询动作，执行对应只读工具并将 JSON 结果作为 `role: "tool"` 消息回传模型继续流式轮次。
+   - 若上游返回分片 `delta.tool_calls`，按 `index` 拼完整工具调用；流结束后校验 `finish_reason`（拦截 `length`、`content_filter`、异常断流及不完整工具参数 JSON），推送 `event: status` 执行只读工具并将结果回传继续流式轮次。
 3. 单次对话工具调用最多 `ai.max_tool_steps` 轮（默认 `4`）；若达到上限仍未收尾，末轮传入 `tool_choice: "none"` 强制生成文字总结。
 4. 结束时发送 `event: done`，携带 `used_tools` 与真实商品摘要卡片 `recommended_products`；客户端断开连接时经 `Context` 自动取消上游请求。
 
@@ -29,9 +30,9 @@
 | 工具名 | 参数 | 复用能力与说明 |
 | --- | --- | --- |
 | `list_categories` | 无 | `catalog.CategoryService.List(ctx, true)`，查询启用分类 |
-| `search_products` | `keyword`、`category_id`、`max_price_cents`、`sort`、`limit` | `catalog.ProductService.List`（`OnlyVisible: true`），收集真实商品供卡片返回 |
+| `search_products` | `keyword`、`category_id`、`max_price_cents`、`sort`、`limit` | `catalog.ProductService.List`（`OnlyVisible: true`，`max_price_cents` 下沉 SQL 分页前过滤），收集真实商品供卡片返回 |
 | `get_store_info` | 无 | `store.Service.Get`，查询营业状态、时间、自提点与公告 |
-| `get_my_orders` | `status`、`limit` | `order.Service.List`（强制 `AccountID = principal.UserID`、`requireActiveCustomer = true`） |
+| `get_my_orders` | `status`、`limit` | `order.Service.List`（强制 `AccountID = principal.UserID`、`requireActiveCustomer = true`），脱敏剔除姓名/手机号/地址/取货码/备注 |
 | `get_my_wallet` | 无 | `wallet.Service.GetMyWallet(ctx, principal.UserID)` |
 
 ### B 端工具集（仅挂载管理端路由）
@@ -42,7 +43,7 @@
 | `get_stats_trends` | `days`（`7`/`14`/`30`） | `stats.Service.Trends` |
 | `get_top_products` | `range`（`all`/`7d`/`14d`/`30d`）、`limit` | `stats.Service.TopProducts` |
 | `list_low_stock_products` | `max_stock`、`limit` | `catalog.ProductService.List`（`OnlyVisible: false`） |
-| `list_orders` | `status`、`fulfillment_type`、`order_no`、`limit` | `order.Service.List`（`requireActiveCustomer = false`） |
+| `list_orders` | `status`、`fulfillment_type`、`order_no`、`limit` | `order.Service.List`（`requireActiveCustomer = false`），脱敏剔除消费者 PII 字段 |
 | `get_store_info` | 无 | `store.Service.Get` |
 
 ## 5. 商品推荐卡片防幻觉机制
