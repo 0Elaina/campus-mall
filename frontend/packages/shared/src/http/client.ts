@@ -209,6 +209,16 @@ export function createHttpClient({
 
       const config = error.config
       const apiError = toApiError(error)
+      const current = authStore.getState().session
+
+      if (
+        config &&
+        !config.skipAuth &&
+        config._accountId &&
+        current?.account.id !== config._accountId
+      ) {
+        return Promise.reject(sessionChangedError())
+      }
 
       if (
         config &&
@@ -217,10 +227,6 @@ export function createHttpClient({
         apiError.status === 401 &&
         apiError.code === 'TOKEN_EXPIRED'
       ) {
-        const current = authStore.getState().session
-        if (config._accountId && current?.account.id !== config._accountId) {
-          return Promise.reject(sessionChangedError())
-        }
         const nextToken =
           current?.access_token &&
           config.headers.Authorization !== `Bearer ${current.access_token}`
