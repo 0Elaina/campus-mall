@@ -1,5 +1,5 @@
 import { createBrowserRouter } from 'react-router'
-import { RequireAuth } from '@/app/guards'
+import { RequireAuth } from '@/router/guards'
 
 export const router = createBrowserRouter([
   {

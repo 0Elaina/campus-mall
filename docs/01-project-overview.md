@@ -12,7 +12,7 @@
 | --- | --- | --- |
 | 包管理与工作区 | `pnpm` workspace | `frontend/` 下统一维护 `pnpm-workspace.yaml`、`pnpm-lock.yaml` 与 `packages/shared`（`@campus-mall/shared`） |
 | 框架与构建 | React 19 + TypeScript 6 + Vite 8 | C 端（`:5173`）与 B 端（`:5174`）独立应用构建，开发代理 `/api` 与 `/uploads` 至 `http://localhost:8080` |
-| 路由 / 服务端状态 / 表格 | React Router 8 + TanStack Query 5 + TanStack Table 9 | 应用内统一按 `src/app/` + `src/features/<业务域>/` 组织；表格与图表依赖仅装在 `apps/admin` |
+| 路由 / 服务端状态 / 表格 | React Router 8 + TanStack Query 5 + TanStack Table 9 | 应用内按 `src/app/`、`src/router/`、`src/lib/` 与 `src/features/<业务域>/` 分层；表格与图表依赖仅装在 `apps/admin` |
 | 客户端状态与表单校验 | Zustand 5 + React Hook Form 7 + Zod 4 | 单端认证状态工厂沉淀在 `packages/shared`，表单统一 Zod 校验 |
 | HTTP 与 AI 流式 | `axios` + 原生 `fetch`（`ReadableStream`） | 常规 REST 走 `packages/shared` 的 `createHttpClient`（信封解包 + `sessionEpoch` + 跨标签 `navigator.locks` 无感刷新），AI SSE 流式走原生 `fetch` |
 | 样式、组件与动效 | Tailwind CSS v4 + shadcn/ui（Radix UI）+ `lucide-react` + `sonner` + `framer-motion` | 日系清爽便利店视觉风格（暖白米纸底 + 抹茶/柑橘点缀 + 磨砂浮层 + 弹簧微动效）；全局请求异常由 TanStack Query 统一通过 `sonner` 提示（`meta.silentError` 可按需关闭） |

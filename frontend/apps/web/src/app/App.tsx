@@ -3,8 +3,8 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { MotionConfig } from 'framer-motion'
 import { RouterProvider } from 'react-router'
 import { Toaster } from 'sonner'
-import { router } from '@/app/router'
-import { http, queryClient, useAuthStore } from '@/app/runtime'
+import { http, queryClient, useAuthStore } from '@/lib/runtime'
+import { router } from '@/router'
 
 export default function App() {
   useEffect(() => {

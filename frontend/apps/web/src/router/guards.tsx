@@ -1,5 +1,5 @@
 import { Navigate, Outlet, useLocation } from 'react-router'
-import { useAuthStore } from '@/app/runtime'
+import { useAuthStore } from '@/lib/runtime'
 
 export function RequireAuth() {
   const location = useLocation()
