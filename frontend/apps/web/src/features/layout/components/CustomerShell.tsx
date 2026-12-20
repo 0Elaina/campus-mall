@@ -36,7 +36,7 @@ export function CustomerShell() {
   const logout = useLogout('/')
 
   const account = session?.account
-  const avatarSrc = resolveMediaUrl(account?.avatar_url)
+  const avatarSrc = resolveMediaUrl(account?.avatar_path)
   const visibleNav = NAV_ITEMS.filter((item) => !item.requireAuth || Boolean(account))
 
   return (
@@ -108,7 +108,7 @@ export function CustomerShell() {
                     <Avatar className="size-7 ring-1 ring-primary/15">
                       {avatarSrc && <AvatarImage src={avatarSrc} alt={account.nickname} />}
                       <AvatarFallback className="bg-primary/10 text-xs font-semibold text-primary">
-                        {getAccountInitials(account)}
+                        {getAccountInitials(account.nickname, account.username)}
                       </AvatarFallback>
                     </Avatar>
                     <span className="max-w-24 truncate sm:max-w-32">

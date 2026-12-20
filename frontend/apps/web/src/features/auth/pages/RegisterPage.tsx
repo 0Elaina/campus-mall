@@ -9,23 +9,20 @@ import { Eye, EyeOff, Loader2 } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { toast } from 'sonner'
-import { useStoreInfo } from '@/features/store/queries'
+import { AuthSplitCard } from '@/features/auth/components/AuthSplitCard'
+import {
+  registerSchema,
+  type RegisterFormValues,
+} from '@/features/auth/schemas'
 import { authApi, useAuthStore } from '@/lib/runtime'
-import { AuthSplitCard } from '../components/AuthSplitCard'
-import { registerSchema, type RegisterFormValues } from '../schemas'
 
 export function RegisterPage() {
-  const [showPassword, setShowPassword] = useState(false)
   const navigate = useNavigate()
   const location = useLocation()
   const setSession = useAuthStore((state) => state.setSession)
-  const { data: store, isLoading: storeLoading, isError: storeError } = useStoreInfo()
+  const [showPassword, setShowPassword] = useState(false)
 
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-  } = useForm<RegisterFormValues>({
+  const form = useForm<RegisterFormValues>({
     resolver: zodResolver(registerSchema),
     defaultValues: {
       username: '',
@@ -42,92 +39,89 @@ export function RegisterPage() {
         password: values.password,
         nickname: values.nickname || undefined,
       }),
+    onSuccess: (session) => {
+      setSession(session)
+      toast.success('注册成功，已自动登录')
+      const state = location.state as { from?: unknown } | null
+      void navigate(resolveSafeRedirect(state?.from, '/'), { replace: true })
+    },
   })
 
-  const onSubmit = (values: RegisterFormValues) => {
-    registerMutation.mutate(values, {
-      onSuccess: (session) => {
-        if (useAuthStore.getState().session) {
-          return
-        }
-        setSession(session)
-        toast.success('注册成功，已自动登录')
-        const state = location.state as { from?: unknown } | null
-        void navigate(resolveSafeRedirect(state?.from, '/'), { replace: true })
-      },
-    })
-  }
+  const handleSubmit = form.handleSubmit((values) => {
+    registerMutation.mutate(values)
+  })
 
   return (
     <AuthSplitCard
-      title="注册账号"
-      store={store}
-      storeLoading={storeLoading}
-      storeError={storeError}
+      title="创建新账号"
+      subtitle="注册后自动登录，立即体验校园便利服务"
       footer={
         <>
           已有账号？{' '}
           <Link
             to="/login"
             state={location.state}
-            className="font-medium text-primary underline-offset-4 hover:underline"
+            className="font-semibold text-primary underline-offset-4 hover:underline"
           >
             直接登录
           </Link>
         </>
       }
     >
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-3.5" noValidate>
-        <div className="space-y-1.5">
-          <Label htmlFor="register-username">用户名</Label>
-          <Input
-            id="register-username"
-            autoComplete="username"
-            placeholder="4~32 位字母、数字或常见符号"
-            className="h-10 rounded-xl bg-background/60"
-            aria-invalid={Boolean(errors.username)}
-            {...register('username')}
-          />
-          {errors.username && (
-            <p className="text-xs text-destructive">{errors.username.message}</p>
-          )}
+      <form onSubmit={handleSubmit} className="space-y-3.5" noValidate>
+        <div className="grid gap-3.5 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <Label htmlFor="reg-username">用户名</Label>
+            <Input
+              id="reg-username"
+              autoComplete="username"
+              placeholder="4~32 位字母或数字"
+              className="h-10.5 rounded-xl border-input/80 bg-white/85 px-3.5 focus-visible:bg-white"
+              aria-invalid={Boolean(form.formState.errors.username)}
+              {...form.register('username')}
+            />
+            {form.formState.errors.username && (
+              <p className="text-xs text-destructive">
+                {form.formState.errors.username.message}
+              </p>
+            )}
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="reg-nickname">昵称（可选）</Label>
+            <Input
+              id="reg-nickname"
+              autoComplete="nickname"
+              placeholder="展示名称"
+              className="h-10.5 rounded-xl border-input/80 bg-white/85 px-3.5 focus-visible:bg-white"
+              aria-invalid={Boolean(form.formState.errors.nickname)}
+              {...form.register('nickname')}
+            />
+            {form.formState.errors.nickname && (
+              <p className="text-xs text-destructive">
+                {form.formState.errors.nickname.message}
+              </p>
+            )}
+          </div>
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor="register-nickname">
-            昵称{' '}
-            <span className="font-normal text-muted-foreground">（选填）</span>
-          </Label>
-          <Input
-            id="register-nickname"
-            autoComplete="nickname"
-            placeholder="留空时默认与用户名一致"
-            className="h-10 rounded-xl bg-background/60"
-            aria-invalid={Boolean(errors.nickname)}
-            {...register('nickname')}
-          />
-          {errors.nickname && (
-            <p className="text-xs text-destructive">{errors.nickname.message}</p>
-          )}
-        </div>
-
-        <div className="space-y-1.5">
-          <Label htmlFor="register-password">密码</Label>
+          <Label htmlFor="reg-password">密码</Label>
           <div className="relative">
             <Input
-              id="register-password"
+              id="reg-password"
               type={showPassword ? 'text' : 'password'}
               autoComplete="new-password"
-              placeholder="6~64 位字母、数字或常见符号"
-              className="h-10 rounded-xl bg-background/60 pr-10"
-              aria-invalid={Boolean(errors.password)}
-              {...register('password')}
+              placeholder="6~64 位可见字符"
+              className="h-10.5 rounded-xl border-input/80 bg-white/85 pl-3.5 pr-10 focus-visible:bg-white"
+              aria-invalid={Boolean(form.formState.errors.password)}
+              {...form.register('password')}
             />
             <button
               type="button"
               onClick={() => setShowPassword((prev) => !prev)}
               aria-label={showPassword ? '隐藏密码' : '显示密码'}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted-foreground transition-colors hover:text-foreground"
+              className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
             >
               {showPassword ? (
                 <EyeOff className="size-4" />
@@ -136,25 +130,27 @@ export function RegisterPage() {
               )}
             </button>
           </div>
-          {errors.password && (
-            <p className="text-xs text-destructive">{errors.password.message}</p>
+          {form.formState.errors.password && (
+            <p className="text-xs text-destructive">
+              {form.formState.errors.password.message}
+            </p>
           )}
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor="register-confirm-password">确认密码</Label>
+          <Label htmlFor="reg-confirm">确认密码</Label>
           <Input
-            id="register-confirm-password"
+            id="reg-confirm"
             type={showPassword ? 'text' : 'password'}
             autoComplete="new-password"
             placeholder="请再次输入密码"
-            className="h-10 rounded-xl bg-background/60"
-            aria-invalid={Boolean(errors.confirmPassword)}
-            {...register('confirmPassword')}
+            className="h-10.5 rounded-xl border-input/80 bg-white/85 px-3.5 focus-visible:bg-white"
+            aria-invalid={Boolean(form.formState.errors.confirmPassword)}
+            {...form.register('confirmPassword')}
           />
-          {errors.confirmPassword && (
+          {form.formState.errors.confirmPassword && (
             <p className="text-xs text-destructive">
-              {errors.confirmPassword.message}
+              {form.formState.errors.confirmPassword.message}
             </p>
           )}
         </div>
@@ -162,10 +158,10 @@ export function RegisterPage() {
         <Button
           type="submit"
           disabled={registerMutation.isPending}
-          className="pressable mt-2 h-10 w-full rounded-xl font-medium"
+          className="prism-primary-btn prism-glint mt-2 h-11 w-full rounded-full border-0 text-sm font-semibold"
         >
           {registerMutation.isPending && (
-            <Loader2 className="mr-2 size-4 animate-spin" />
+            <Loader2 className="size-4 animate-spin" />
           )}
           注册并登录
         </Button>
