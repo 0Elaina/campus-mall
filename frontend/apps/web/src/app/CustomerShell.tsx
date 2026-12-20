@@ -1,4 +1,8 @@
-import { getAccountInitials, resolveMediaUrl } from '@campus-mall/shared'
+import {
+  CART_RULES,
+  getAccountInitials,
+  resolveMediaUrl,
+} from '@campus-mall/shared'
 import {
   Avatar,
   AvatarFallback,
@@ -17,10 +21,11 @@ import {
 import { StoreStatusBadge } from '@campus-mall/ui/components/store-status-badge'
 import { PRISM_SPRING } from '@campus-mall/ui/lib/motion'
 import { motion } from 'framer-motion'
-import { Home, LogOut, UserRound } from 'lucide-react'
+import { Home, LogOut, MapPin, ShoppingBag, UserRound } from 'lucide-react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { StoreNoticeBar } from '@/app/StoreNoticeBar'
 import { useLogout } from '@/features/auth/hooks'
+import { useCart } from '@/features/cart/queries'
 import { useStoreInfo } from '@/features/store/queries'
 import { useAuthStore } from '@/lib/runtime'
 
@@ -33,10 +38,16 @@ export function CustomerShell() {
   const location = useLocation()
   const session = useAuthStore((state) => state.session)
   const { data: store } = useStoreInfo()
+  const { data: cart } = useCart({ silentError: true })
   const logout = useLogout('/')
 
   const account = session?.account
   const avatarSrc = resolveMediaUrl(account?.avatar_path ?? '')
+  const cartCount = account ? (cart?.total_quantity ?? 0) : 0
+  const cartBadgeLabel =
+    cartCount > CART_RULES.badgeMaxCount
+      ? `${CART_RULES.badgeMaxCount}+`
+      : String(cartCount)
   const visibleNav = NAV_ITEMS.filter((item) => !item.requireAuth || Boolean(account))
 
   return (
@@ -100,6 +111,19 @@ export function CustomerShell() {
               />
             )}
 
+            <Link
+              to="/cart"
+              aria-label={cartCount > 0 ? `购物车，共 ${cartCount} 件商品` : '购物车'}
+              className="relative flex size-9 items-center justify-center rounded-full border border-white/80 bg-white/75 text-foreground shadow-sm transition hover:bg-white hover:text-primary"
+            >
+              <ShoppingBag className="size-4" />
+              {cartCount > 0 && (
+                <span className="font-mono-num absolute -top-1 -right-1 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold leading-none text-white ring-2 ring-white">
+                  {cartBadgeLabel}
+                </span>
+              )}
+            </Link>
+
             {account ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -136,6 +160,12 @@ export function CustomerShell() {
                     <Link to="/profile">
                       <UserRound className="size-4 text-primary" />
                       个人中心
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild className="rounded-xl px-2.5 py-2">
+                    <Link to="/addresses">
+                      <MapPin className="size-4 text-primary" />
+                      收货地址
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator className="bg-border/70" />

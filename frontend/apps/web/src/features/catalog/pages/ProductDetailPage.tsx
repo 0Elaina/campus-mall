@@ -1,7 +1,11 @@
+import { useState } from 'react'
 import {
+  CART_RULES,
   CATALOG_RULES,
+  captureSessionIdentity,
   formatPrice,
   isApiError,
+  isSameSession,
   resolveMediaUrl,
 } from '@campus-mall/shared'
 import { Badge } from '@campus-mall/ui/components/badge'
@@ -13,23 +17,40 @@ import { motion } from 'framer-motion'
 import {
   ArrowLeft,
   Clock3,
+  Loader2,
   MapPin,
   Package,
   RefreshCw,
+  ShoppingBag,
 } from 'lucide-react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
+import { toast } from 'sonner'
+import { QuantityStepper } from '@campus-mall/ui/components/quantity-stepper'
+import { useAddToCart } from '@/features/cart/queries'
 import {
   usePublicCategories,
   usePublicProduct,
 } from '@/features/catalog/queries'
 import { useStoreInfo } from '@/features/store/queries'
+import { useAuthStore } from '@/lib/runtime'
 
 export function ProductDetailPage() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
+  const location = useLocation()
+  const isSignedIn = useAuthStore((state) => Boolean(state.session))
   const productQuery = usePublicProduct(id)
   const categoriesQuery = usePublicCategories()
   const { data: store } = useStoreInfo()
+  const addToCart = useAddToCart()
+
+  const [prevProductId, setPrevProductId] = useState(id)
+  const [quantity, setQuantity] = useState(1)
+
+  if (prevProductId !== id) {
+    setPrevProductId(id)
+    setQuantity(1)
+  }
 
   const categoryName = categoriesQuery.data?.find(
     (item) => item.id === productQuery.data?.category_id,
@@ -96,6 +117,39 @@ export function ProductDetailPage() {
   const soldOut = product.stock <= 0
   const lowStock =
     !soldOut && product.stock <= CATALOG_RULES.lowStockThreshold
+  const maxAddQty = Math.max(
+    1,
+    Math.min(CART_RULES.maxItemQuantity, product.stock),
+  )
+  const effectiveQty = Math.min(quantity, maxAddQty)
+
+  const handleAddToCart = () => {
+    if (soldOut || addToCart.isPending) {
+      return
+    }
+    if (!isSignedIn) {
+      void navigate('/login', {
+        state: { from: `${location.pathname}${location.search}` },
+      })
+      return
+    }
+    const started = captureSessionIdentity(useAuthStore)
+    addToCart.mutate(
+      { product_id: product.id, quantity: effectiveQty },
+      {
+        onSuccess: () => {
+          if (isSameSession(useAuthStore, started)) {
+            toast.success(`已加入购物车（${effectiveQty} 件）`, {
+              action: {
+                label: '查看购物车',
+                onClick: () => void navigate('/cart'),
+              },
+            })
+          }
+        },
+      },
+    )
+  }
 
   return (
     <motion.div
@@ -195,23 +249,49 @@ export function ProductDetailPage() {
             )}
           </div>
 
-          {store && (
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-border/70 bg-white/55 px-4 py-3 text-xs text-muted-foreground">
-              <StoreStatusBadge status={store.status} size="sm" />
-              {store.business_hours && (
-                <span className="inline-flex items-center gap-1.5">
-                  <Clock3 className="size-3.5 text-primary" />
-                  {store.business_hours}
-                </span>
-              )}
-              {store.pickup_address && (
-                <span className="inline-flex items-center gap-1.5">
-                  <MapPin className="size-3.5 text-sky-600" />
-                  {store.pickup_address}
-                </span>
-              )}
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center gap-3">
+              <QuantityStepper
+                value={effectiveQty}
+                min={1}
+                max={maxAddQty}
+                disabled={soldOut || addToCart.isPending}
+                onChange={setQuantity}
+              />
+
+              <Button
+                type="button"
+                disabled={soldOut || addToCart.isPending}
+                onClick={handleAddToCart}
+                className="prism-primary-btn prism-glint h-10 flex-1 rounded-full border-0 px-6 text-sm font-medium sm:flex-initial sm:min-w-44"
+              >
+                {addToCart.isPending ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <ShoppingBag className="size-4" />
+                )}
+                {soldOut ? '已售罄' : '加入购物车'}
+              </Button>
             </div>
-          )}
+
+            {store && (
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-border/70 bg-white/55 px-4 py-3 text-xs text-muted-foreground">
+                <StoreStatusBadge status={store.status} size="sm" />
+                {store.business_hours && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <Clock3 className="size-3.5 text-primary" />
+                    {store.business_hours}
+                  </span>
+                )}
+                {store.pickup_address && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <MapPin className="size-3.5 text-sky-600" />
+                    {store.pickup_address}
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       </article>
     </motion.div>
