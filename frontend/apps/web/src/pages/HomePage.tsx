@@ -91,7 +91,8 @@ export function HomePage() {
     return () => window.clearTimeout(timer)
   }, [keywordInput, urlKeyword, setSearchParams])
 
-  const { data: store } = useStoreInfo()
+  const storeQuery = useStoreInfo()
+  const store = storeQuery.data
   const categoriesQuery = usePublicCategories()
   const productsQuery = usePublicProducts({
     page,
@@ -168,7 +169,7 @@ export function HomePage() {
   return (
     <div className="space-y-5">
       {/* 精简门店状态栏 */}
-      {store && (
+      {store ? (
         <section className="glass-card flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3 text-xs sm:px-5 sm:text-sm">
           <div className="flex flex-wrap items-center gap-3">
             <StoreStatusBadge status={store.status} size="sm" />
@@ -189,7 +190,21 @@ export function HomePage() {
             1 代币 = ¥1.00
           </span>
         </section>
-      )}
+      ) : storeQuery.isError ? (
+        <section className="glass-card flex items-center justify-between gap-3 rounded-2xl px-4 py-2.5 text-xs text-muted-foreground sm:px-5">
+          <span>门店信息加载失败</span>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => void storeQuery.refetch()}
+            className="h-7.5 rounded-full bg-white px-3 text-xs"
+          >
+            <RefreshCw className="size-3" />
+            重试
+          </Button>
+        </section>
+      ) : null}
 
       {/* 筛选工具栏：分类胶囊 + 搜索 + 排序 */}
       <section className="glass-card space-y-3.5 rounded-[1.75rem] p-4 sm:p-5">
@@ -262,7 +277,21 @@ export function HomePage() {
         </div>
 
         {/* 分类胶囊条 */}
-        {!categoriesQuery.isError && (
+        {categoriesQuery.isError ? (
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-border/80 bg-white/60 px-3.5 py-2 text-xs text-muted-foreground">
+            <span>分类加载失败</span>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => void categoriesQuery.refetch()}
+              className="h-7 rounded-full bg-white px-3 text-xs"
+            >
+              <RefreshCw className="size-3" />
+              重试
+            </Button>
+          </div>
+        ) : (
           <div
             className="flex items-center gap-1.5 overflow-x-auto pb-0.5"
             role="tablist"

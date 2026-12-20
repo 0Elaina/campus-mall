@@ -197,6 +197,22 @@ export function ProductsPage() {
         </Button>
       </section>
 
+      {categoriesQuery.isError && (
+        <div className="solid-panel flex flex-wrap items-center justify-between gap-3 rounded-2xl border-amber-500/25 bg-amber-soft/55 px-4 py-2.5 text-xs text-amber-foreground">
+          <span>分类列表加载失败，商品新增与编辑暂不可用</span>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => void categoriesQuery.refetch()}
+            className="h-7.5 rounded-full bg-white px-3 text-xs text-foreground"
+          >
+            <RefreshCw className="size-3" />
+            重试分类
+          </Button>
+        </div>
+      )}
+
       <ProductFilterBar
         keywordInput={keywordInput}
         onKeywordChange={setKeywordInput}
