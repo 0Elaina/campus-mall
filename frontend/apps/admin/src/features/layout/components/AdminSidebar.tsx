@@ -90,11 +90,11 @@ export function AdminSidebar({
           {store ? (
             <StatusPill status={store.status} />
           ) : (
-            <span className="text-muted-foreground">同步中</span>
+            <span className="text-muted-foreground">加载中</span>
           )}
         </div>
         <p className="mt-2 truncate text-muted-foreground">
-          {store?.business_hours || '暂未配置营业时间'}
+          {store?.business_hours || '暂未设置营业时间'}
         </p>
       </div>
     </aside>

@@ -9,7 +9,7 @@ import { PRISM_EASE } from '@campus-mall/ui/lib/motion'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation } from '@tanstack/react-query'
 import { motion } from 'framer-motion'
-import { Eye, EyeOff, Loader2, Shield } from 'lucide-react'
+import { Eye, EyeOff, Loader2 } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { useLocation, useNavigate } from 'react-router'
 import { toast } from 'sonner'
@@ -57,22 +57,10 @@ export function LoginPage() {
         className="glass-panel prism-edge relative z-10 w-full max-w-[420px] rounded-[2rem] p-7 sm:p-9"
       >
         <div className="mb-7 space-y-4">
-          <div className="flex items-center justify-between gap-2">
-            <BrandMark size="md" variant="admin" />
-            <span className="inline-flex items-center gap-1 rounded-full bg-slate-900 px-2.5 py-1 text-[11px] font-medium tracking-wide text-sky-300">
-              <Shield className="size-3" />
-              Admin
-            </span>
-          </div>
-
-          <div className="space-y-1">
-            <h1 className="font-display text-2xl font-bold tracking-tight text-foreground">
-              管理后台登录
-            </h1>
-            <p className="text-sm text-muted-foreground">
-              仅限管理员账号登录并管理门店业务
-            </p>
-          </div>
+          <BrandMark size="md" variant="admin" />
+          <h1 className="font-display text-2xl font-bold tracking-tight text-foreground">
+            后台登录
+          </h1>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4" noValidate>
@@ -133,13 +121,9 @@ export function LoginPage() {
             {loginMutation.isPending && (
               <Loader2 className="size-4 animate-spin" />
             )}
-            进入工作台
+            登录
           </Button>
         </form>
-
-        <p className="font-mono-num mt-6 text-center text-[11px] tracking-[0.14em] text-muted-foreground">
-          CAMPUS MALL · ADMIN CONSOLE
-        </p>
       </motion.section>
     </main>
   )

@@ -17,7 +17,7 @@ export function NotFoundPage() {
           页面不存在
         </h1>
         <p className="mt-1.5 text-sm text-muted-foreground">
-          请返回管理工作台继续操作
+          未找到对应页面
         </p>
         <Button
           asChild
