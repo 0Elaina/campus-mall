@@ -111,6 +111,11 @@ export {
   resolveMediaUrl,
 } from './utils/format'
 export {
+  idempotentIntentStore,
+  isAmbiguousMutationError,
+  type PendingIdempotentIntent,
+} from './utils/idempotency'
+export {
   IMAGE_UPLOAD_RULES,
   validateImageFile,
   type ValidateImageOptions,

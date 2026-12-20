@@ -6,6 +6,7 @@ export interface PaginationBarProps {
   page: number
   pageSize: number
   total: number
+  disabled?: boolean
   onPageChange: (nextPage: number) => void
   className?: string
 }
@@ -14,6 +15,7 @@ export function PaginationBar({
   page,
   pageSize,
   total,
+  disabled = false,
   onPageChange,
   className,
 }: PaginationBarProps) {
@@ -40,7 +42,7 @@ export function PaginationBar({
           type="button"
           variant="outline"
           size="sm"
-          disabled={page <= 1}
+          disabled={disabled || page <= 1}
           onClick={() => onPageChange(page - 1)}
           className="h-8 rounded-full bg-white/80 px-3 text-xs"
         >
@@ -51,7 +53,7 @@ export function PaginationBar({
           type="button"
           variant="outline"
           size="sm"
-          disabled={page >= totalPages}
+          disabled={disabled || page >= totalPages}
           onClick={() => onPageChange(page + 1)}
           className="h-8 rounded-full bg-white/80 px-3 text-xs"
         >
