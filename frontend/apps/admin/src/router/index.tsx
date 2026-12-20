@@ -6,6 +6,7 @@ import { LoginPage } from '@/features/auth/pages/LoginPage'
 import { CategoriesPage } from '@/features/catalog/pages/CategoriesPage'
 import { ProductsPage } from '@/features/catalog/pages/ProductsPage'
 import { OrdersPage } from '@/features/order/pages/OrdersPage'
+import { StoreSettingsPage } from '@/features/store/pages/StoreSettingsPage'
 import { WalletTransactionsPage } from '@/features/wallet/pages/WalletTransactionsPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { WorkspacePage } from '@/pages/WorkspacePage'
@@ -28,6 +29,7 @@ export const router = createBrowserRouter([
           { path: '/orders', element: <OrdersPage /> },
           { path: '/users', element: <UsersPage /> },
           { path: '/wallet-transactions', element: <WalletTransactionsPage /> },
+          { path: '/store', element: <StoreSettingsPage /> },
           { path: '/settings', element: <SettingsPage /> },
         ],
       },

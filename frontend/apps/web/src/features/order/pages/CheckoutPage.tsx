@@ -23,6 +23,7 @@ import {
   MapPin,
   Package,
   Plus,
+  RefreshCw,
   Store,
   Truck,
 } from 'lucide-react'
@@ -216,9 +217,24 @@ export function CheckoutPage() {
       </div>
 
       {storeClosed && (
-        <div className="flex items-center gap-2.5 rounded-2xl border border-amber-500/30 bg-amber-soft/75 px-4 py-3 text-xs text-amber-foreground sm:text-sm">
-          <AlertTriangle className="size-4 shrink-0 text-amber" />
-          <span>当前店铺已打烊，暂停接受新订单</span>
+        <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-amber-500/30 bg-amber-soft/75 px-4 py-3 text-xs text-amber-foreground sm:text-sm">
+          <span className="inline-flex items-center gap-2">
+            <AlertTriangle className="size-4 shrink-0 text-amber" />
+            当前店铺已打烊，暂停接受新订单
+          </span>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={storeQuery.isFetching}
+            onClick={() => void storeQuery.refetch()}
+            className="h-7.5 rounded-full bg-white px-3 text-xs text-foreground"
+          >
+            <RefreshCw
+              className={`size-3.5 ${storeQuery.isFetching ? 'animate-spin' : ''}`}
+            />
+            刷新状态
+          </Button>
         </div>
       )}
 

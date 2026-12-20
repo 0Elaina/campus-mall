@@ -1,5 +1,6 @@
-import { formatDateTime } from '@campus-mall/shared'
+import { STATS_RULES, formatPrice } from '@campus-mall/shared'
 import { Button } from '@campus-mall/ui/components/button'
+import { Skeleton } from '@campus-mall/ui/components/skeleton'
 import { StoreStatusBadge } from '@campus-mall/ui/components/store-status-badge'
 import {
   prismRiseVariants,
@@ -7,23 +8,35 @@ import {
 } from '@campus-mall/ui/lib/motion'
 import { motion } from 'framer-motion'
 import {
+  AlertTriangle,
   ArrowRight,
+  CircleDollarSign,
+  ClipboardList,
   Clock3,
-  MapPin,
-  Megaphone,
-  Phone,
+  PackageCheck,
   RefreshCw,
-  Settings,
-  ShieldCheck,
   Store,
+  Users,
+  Wallet,
 } from 'lucide-react'
+import { useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router'
+import { SalesTrendChart } from '@/features/stats/components/SalesTrendChart'
+import { TopProductsCard } from '@/features/stats/components/TopProductsCard'
+import { statsKeys, useStatsOverview } from '@/features/stats/queries'
 import { useStoreInfo } from '@/features/store/queries'
 import { useAuthStore } from '@/lib/runtime'
 
 export function WorkspacePage() {
+  const queryClient = useQueryClient()
   const account = useAuthStore((state) => state.session?.account)
-  const { data: store, isLoading, isError, refetch } = useStoreInfo()
+  const overviewQuery = useStatsOverview(STATS_RULES.defaultLowStockThreshold)
+  const { data: store } = useStoreInfo()
+
+  const overview = overviewQuery.data
+  const handleRefresh = () => {
+    void queryClient.invalidateQueries({ queryKey: statsKeys.all })
+  }
 
   return (
     <motion.div
@@ -32,149 +45,214 @@ export function WorkspacePage() {
       animate="visible"
       className="space-y-4"
     >
+      {/* 顶部欢迎与门店状态栏 */}
       <motion.section
         variants={prismRiseVariants(12)}
         className="solid-panel flex flex-col justify-between gap-4 rounded-2xl p-5 sm:flex-row sm:items-center sm:p-6"
       >
-        <h2 className="font-display text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-          你好，{account?.nickname || account?.username || '管理员'}
-        </h2>
+        <div className="space-y-1">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h2 className="font-display text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+              你好，{account?.nickname || account?.username || '管理员'}
+            </h2>
+            {store && <StoreStatusBadge status={store.status} size="sm" />}
+          </div>
+          <p className="text-xs text-muted-foreground">
+            {store?.notice?.trim()
+              ? `当前公告：${store.notice.trim()}`
+              : '实时经营数据按 UTC+8 自然日与发生额口径汇总'}
+          </p>
+        </div>
 
-        <Button
-          asChild
-          className="prism-primary-btn prism-glint h-10 shrink-0 rounded-full border-0 px-5 text-sm font-medium"
-        >
-          <Link to="/settings">
-            <Settings className="size-4" />
-            个人设置
-            <ArrowRight className="size-4" />
-          </Link>
-        </Button>
+        <div className="flex shrink-0 items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleRefresh}
+            disabled={overviewQuery.isFetching}
+            className="h-9.5 rounded-full bg-white px-4 text-sm font-medium"
+          >
+            <RefreshCw
+              className={`size-4 ${overviewQuery.isFetching ? 'animate-spin' : ''}`}
+            />
+            刷新
+          </Button>
+          <Button
+            asChild
+            variant="outline"
+            className="h-9.5 rounded-full bg-white px-4 text-sm font-medium"
+          >
+            <Link to="/store">
+              <Store className="size-4 text-primary" />
+              店铺设置
+              <ArrowRight className="size-4" />
+            </Link>
+          </Button>
+        </div>
       </motion.section>
 
-      <div className="grid gap-4 lg:grid-cols-12">
-        <motion.section
-          variants={prismRiseVariants(12)}
-          className="solid-panel rounded-2xl p-5 sm:p-6 lg:col-span-8"
-        >
-          <div className="flex items-center justify-between gap-3 border-b border-border pb-4">
-            <div className="flex items-center gap-2.5">
-              <span className="flex size-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                <Store className="size-4.5" />
-              </span>
-              <h3 className="text-sm font-semibold text-foreground">店铺信息</h3>
-            </div>
-            {store && <StoreStatusBadge status={store.status} />}
+      {/* 核心指标 KPI 卡片 */}
+      <motion.section variants={prismRiseVariants(12)}>
+        {overviewQuery.isLoading ? (
+          <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+            {Array.from({ length: 4 }).map((_, index) => (
+              <Skeleton key={index} className="h-28 w-full rounded-2xl" />
+            ))}
           </div>
-
-          {isLoading ? (
-            <div className="mt-5 grid gap-3 sm:grid-cols-2">
-              {Array.from({ length: 4 }).map((_, index) => (
-                <div
-                  key={index}
-                  className="h-16 animate-pulse rounded-xl bg-muted/70"
-                />
-              ))}
-            </div>
-          ) : isError ? (
-            <div className="mt-5 flex items-center justify-between gap-3 rounded-xl border border-border/80 bg-muted/35 p-4 text-sm text-muted-foreground">
-              <span>店铺信息加载失败</span>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => void refetch()}
-                className="h-8 rounded-full bg-white px-3.5 text-xs"
-              >
-                <RefreshCw className="size-3.5" />
-                重试
-              </Button>
-            </div>
-          ) : (
-            <div className="mt-5 space-y-4">
-              <dl className="grid gap-3 sm:grid-cols-3">
-                <div className="rounded-xl border border-border/80 bg-muted/35 p-3.5">
-                  <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <Clock3 className="size-3.5 text-primary" />
-                    营业时间
-                  </dt>
-                  <dd className="mt-1.5 text-sm font-medium text-foreground">
-                    {store?.business_hours || '暂未设置'}
-                  </dd>
+        ) : overviewQuery.isError ? (
+          <div className="solid-panel flex items-center justify-between gap-3 rounded-2xl p-5 text-sm text-muted-foreground">
+            <span>经营概览加载失败</span>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => void overviewQuery.refetch()}
+              className="rounded-full bg-white px-4"
+            >
+              <RefreshCw className="size-3.5" />
+              重试
+            </Button>
+          </div>
+        ) : overview ? (
+          <div className="space-y-3.5">
+            <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="solid-panel rounded-2xl p-4 sm:p-5">
+                <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                  <span>今日净销售额</span>
+                  <span className="flex size-8 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                    <CircleDollarSign className="size-4" />
+                  </span>
                 </div>
-                <div className="rounded-xl border border-border/80 bg-muted/35 p-3.5">
-                  <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <MapPin className="size-3.5 text-sky-600" />
-                    自提点
-                  </dt>
-                  <dd className="mt-1.5 text-sm font-medium text-foreground">
-                    {store?.pickup_address || '暂未设置'}
-                  </dd>
-                </div>
-                <div className="rounded-xl border border-border/80 bg-muted/35 p-3.5">
-                  <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <Phone className="size-3.5 text-indigo-600" />
-                    联系电话
-                  </dt>
-                  <dd className="font-mono-num mt-1.5 text-sm font-medium text-foreground">
-                    {store?.contact_phone || '暂未设置'}
-                  </dd>
-                </div>
-              </dl>
-
-              <div className="flex items-start gap-3 rounded-xl border border-amber-500/20 bg-amber-soft/55 p-3.5">
-                <Megaphone className="mt-0.5 size-4 shrink-0 text-amber" />
-                <div className="min-w-0 text-xs leading-relaxed">
-                  <p className="font-semibold text-amber-foreground">公告</p>
-                  <p className="mt-0.5 text-amber-foreground/90">
-                    {store?.notice?.trim() || '暂无公告'}
-                  </p>
-                </div>
-              </div>
-
-              {store?.updated_at && (
-                <p className="font-mono-num text-right text-[11px] text-muted-foreground">
-                  更新于 {formatDateTime(store.updated_at)}
+                <p className="font-mono-num mt-2 text-2xl font-bold text-foreground">
+                  {formatPrice(overview.today.net_sales_cents)}
                 </p>
-              )}
+                <p className="font-mono-num mt-1 text-[11px] text-muted-foreground">
+                  成交 {overview.today.paid_order_count} 笔 · 退款{' '}
+                  {formatPrice(overview.today.refund_cents)}
+                </p>
+              </div>
+
+              <div className="solid-panel rounded-2xl p-4 sm:p-5">
+                <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                  <span>累计净销售额</span>
+                  <span className="flex size-8 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600">
+                    <Wallet className="size-4" />
+                  </span>
+                </div>
+                <p className="font-mono-num mt-2 text-2xl font-bold text-foreground">
+                  {formatPrice(overview.total.net_sales_cents)}
+                </p>
+                <p className="font-mono-num mt-1 text-[11px] text-muted-foreground">
+                  成交 {overview.total.paid_order_count} 笔 · GMV{' '}
+                  {formatPrice(overview.total.gmv_cents)}
+                </p>
+              </div>
+
+              <Link
+                to="/orders?status=PAID"
+                className="solid-panel block rounded-2xl p-4 transition-shadow hover:shadow-md sm:p-5"
+              >
+                <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                  <span>待履约订单</span>
+                  <span className="flex size-8 items-center justify-center rounded-xl bg-sky-500/10 text-sky-600">
+                    <ClipboardList className="size-4" />
+                  </span>
+                </div>
+                <p className="font-mono-num mt-2 text-2xl font-bold text-foreground">
+                  {overview.pending_fulfill_orders}
+                </p>
+                <p className="font-mono-num mt-1 text-[11px] text-muted-foreground">
+                  待支付 {overview.pending_payment_orders} 笔 · 点击处理
+                </p>
+              </Link>
+
+              <Link
+                to={`/products?max_stock=${overview.low_stock_threshold}`}
+                className="solid-panel block rounded-2xl p-4 transition-shadow hover:shadow-md sm:p-5"
+              >
+                <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                  <span>低库存预警</span>
+                  <span className="flex size-8 items-center justify-center rounded-xl bg-amber-soft text-amber">
+                    <AlertTriangle className="size-4" />
+                  </span>
+                </div>
+                <p className="font-mono-num mt-2 text-2xl font-bold text-foreground">
+                  {overview.low_stock_products}
+                </p>
+                <p className="font-mono-num mt-1 text-[11px] text-muted-foreground">
+                  库存 ≤ {overview.low_stock_threshold} · 在售{' '}
+                  {overview.on_sale_products} 件
+                </p>
+              </Link>
             </div>
-          )}
-        </motion.section>
 
-        <motion.section
-          variants={prismRiseVariants(12)}
-          className="solid-panel rounded-2xl p-5 sm:p-6 lg:col-span-4"
-        >
-          <div className="flex items-center gap-2.5 border-b border-border pb-4">
-            <span className="flex size-9 items-center justify-center rounded-xl bg-slate-900 text-sky-400">
-              <ShieldCheck className="size-4.5" />
-            </span>
-            <h3 className="text-sm font-semibold text-foreground">当前账号</h3>
+            <div className="grid gap-3.5 sm:grid-cols-3">
+              <Link
+                to="/users"
+                className="solid-panel flex items-center justify-between gap-3 rounded-2xl px-5 py-3.5 transition-shadow hover:shadow-md"
+              >
+                <div className="flex items-center gap-3">
+                  <span className="flex size-9 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-600">
+                    <Users className="size-4" />
+                  </span>
+                  <div>
+                    <p className="text-xs text-muted-foreground">C 端用户总数</p>
+                    <p className="font-mono-num text-lg font-bold text-foreground">
+                      {overview.total_customers}
+                    </p>
+                  </div>
+                </div>
+                <ArrowRight className="size-4 text-muted-foreground" />
+              </Link>
+
+              <Link
+                to="/wallet-transactions?biz_type=RECHARGE"
+                className="solid-panel flex items-center justify-between gap-3 rounded-2xl px-5 py-3.5 transition-shadow hover:shadow-md"
+              >
+                <div className="flex items-center gap-3">
+                  <span className="flex size-9 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600">
+                    <Clock3 className="size-4" />
+                  </span>
+                  <div>
+                    <p className="text-xs text-muted-foreground">累计模拟充值</p>
+                    <p className="font-mono-num text-lg font-bold text-foreground">
+                      {formatPrice(overview.total.recharge_cents)}
+                    </p>
+                  </div>
+                </div>
+                <ArrowRight className="size-4 text-muted-foreground" />
+              </Link>
+
+              <Link
+                to="/wallet-transactions"
+                className="solid-panel flex items-center justify-between gap-3 rounded-2xl px-5 py-3.5 transition-shadow hover:shadow-md"
+              >
+                <div className="flex items-center gap-3">
+                  <span className="flex size-9 items-center justify-center rounded-xl bg-slate-900 text-sky-400">
+                    <PackageCheck className="size-4" />
+                  </span>
+                  <div>
+                    <p className="text-xs text-muted-foreground">平台代币总余额</p>
+                    <p className="font-mono-num text-lg font-bold text-foreground">
+                      {formatPrice(overview.total_balance_cents)}
+                    </p>
+                  </div>
+                </div>
+                <ArrowRight className="size-4 text-muted-foreground" />
+              </Link>
+            </div>
           </div>
+        ) : null}
+      </motion.section>
 
-          {account && (
-            <dl className="mt-4 space-y-3 text-sm">
-              <div className="flex items-center justify-between gap-2">
-                <dt className="text-muted-foreground">用户名</dt>
-                <dd className="font-mono-num font-medium text-foreground">
-                  @{account.username}
-                </dd>
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <dt className="text-muted-foreground">角色</dt>
-                <dd className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
-                  {account.role}
-                </dd>
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <dt className="text-muted-foreground">创建时间</dt>
-                <dd className="font-mono-num text-xs text-muted-foreground">
-                  {formatDateTime(account.created_at)}
-                </dd>
-              </div>
-            </dl>
-          )}
-        </motion.section>
+      {/* 趋势图与热销排行 */}
+      <div className="grid gap-4 lg:grid-cols-12">
+        <motion.div variants={prismRiseVariants(12)} className="lg:col-span-7">
+          <SalesTrendChart />
+        </motion.div>
+        <motion.div variants={prismRiseVariants(12)} className="lg:col-span-5">
+          <TopProductsCard />
+        </motion.div>
       </div>
     </motion.div>
   )

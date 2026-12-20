@@ -31,6 +31,7 @@ export function useBatchUpdateAccountStatus() {
       accountApi.batchUpdateAccountStatus(payload),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: adminAccountKeys.all })
+      void queryClient.invalidateQueries({ queryKey: ['private', 'admin-stats'] })
     },
   })
 }

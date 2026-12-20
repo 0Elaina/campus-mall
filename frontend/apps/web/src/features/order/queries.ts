@@ -1,11 +1,13 @@
-import type {
-  CreateOrderPayload,
-  Order,
-  OrderQuery,
+import {
+  isApiError,
+  type CreateOrderPayload,
+  type Order,
+  type OrderQuery,
 } from '@campus-mall/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { cartKeys } from '@/features/cart/queries'
 import { catalogKeys } from '@/features/catalog/queries'
+import { storeKeys } from '@/features/store/queries'
 import { walletKeys } from '@/features/wallet/queries'
 import { orderApi, useAuthStore } from '@/lib/runtime'
 
@@ -66,7 +68,10 @@ export function useCreateOrder() {
       void queryClient.invalidateQueries({ queryKey: cartKeys.all })
       void queryClient.invalidateQueries({ queryKey: catalogKeys.all })
     },
-    onError: () => {
+    onError: (err) => {
+      if (isApiError(err) && err.code === 'STORE_CLOSED') {
+        void queryClient.invalidateQueries({ queryKey: storeKeys.info })
+      }
       if (accountId) {
         void queryClient.invalidateQueries({
           queryKey: [...orderKeys.account(accountId), 'list'],

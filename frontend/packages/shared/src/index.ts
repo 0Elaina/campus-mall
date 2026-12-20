@@ -4,6 +4,7 @@ export { createAuthApi, type AuthApi } from './api/auth'
 export { createCartApi, type CartApi } from './api/cart'
 export { createCatalogApi, type CatalogApi } from './api/catalog'
 export { createOrderApi, type OrderApi } from './api/order'
+export { createStatsApi, type StatsApi } from './api/stats'
 export { createStoreApi, type StoreApi } from './api/store'
 export { createWalletApi, type WalletApi } from './api/wallet'
 export {
@@ -91,7 +92,24 @@ export {
   type OrderSource,
   type OrderStatus,
 } from './types/order'
-export type { StoreInfo, StoreStatus } from './types/store'
+export {
+  STATS_RULES,
+  STATS_TOP_RANGE_LABELS,
+  type StatsOverview,
+  type StatsPeriodSummary,
+  type StatsTopProductItem,
+  type StatsTopProducts,
+  type StatsTopRange,
+  type StatsTrendDays,
+  type StatsTrendPoint,
+  type StatsTrends,
+} from './types/stats'
+export {
+  STORE_RULES,
+  type StoreInfo,
+  type StoreStatus,
+  type UpdateStorePayload,
+} from './types/store'
 export {
   WALLET_BIZ_TYPE_LABELS,
   WALLET_DIRECTION_LABELS,
