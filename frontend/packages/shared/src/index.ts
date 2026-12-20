@@ -3,6 +3,7 @@ export { createAddressApi, type AddressApi } from './api/address'
 export { createAuthApi, type AuthApi } from './api/auth'
 export { createCartApi, type CartApi } from './api/cart'
 export { createCatalogApi, type CatalogApi } from './api/catalog'
+export { createOrderApi, type OrderApi } from './api/order'
 export { createStoreApi, type StoreApi } from './api/store'
 export { createWalletApi, type WalletApi } from './api/wallet'
 export {
@@ -70,6 +71,26 @@ export {
   type PublicProductQuery,
   type UpdateProductPayload,
 } from './types/catalog'
+export {
+  CANCEL_ACTOR_LABELS,
+  FULFILLMENT_TYPE_LABELS,
+  ORDER_RULES,
+  ORDER_STATUS_LABELS,
+  type AdminCancelOrderPayload,
+  type AdminOrderQuery,
+  type BatchCompleteOrdersPayload,
+  type BatchCompleteOrdersResult,
+  type CancelActor,
+  type CancelOrderPayload,
+  type CreateOrderPayload,
+  type DirectOrderItemInput,
+  type FulfillmentType,
+  type Order,
+  type OrderItem,
+  type OrderQuery,
+  type OrderSource,
+  type OrderStatus,
+} from './types/order'
 export type { StoreInfo, StoreStatus } from './types/store'
 export {
   WALLET_BIZ_TYPE_LABELS,
