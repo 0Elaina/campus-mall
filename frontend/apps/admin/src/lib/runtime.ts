@@ -6,6 +6,7 @@ import {
   createHttpClient,
   createOrderApi,
   createQueryClient,
+  createStatsApi,
   createStoreApi,
   createWalletApi,
 } from '@campus-mall/shared'
@@ -19,6 +20,7 @@ export const accountApi = createAccountApi(http)
 export const storeApi = createStoreApi(http)
 export const catalogApi = createCatalogApi(http)
 export const orderApi = createOrderApi(http)
+export const statsApi = createStatsApi(http)
 export const walletApi = createWalletApi(http)
 
 export function clearLocalSession(): void {
