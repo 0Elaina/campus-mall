@@ -6,10 +6,13 @@ export { createCatalogApi, type CatalogApi } from './api/catalog'
 export { createStoreApi, type StoreApi } from './api/store'
 export {
   applyAuthSessionIfSignedOut,
+  assertSameSession,
   captureSessionIdentity,
+  createSessionChangedError,
   isSameSession,
   syncAccountProfile,
   type SessionIdentity,
+  type SessionRequestOptions,
 } from './auth/auth-session'
 export { createAuthStore, type AuthState, type AuthStore } from './auth/auth-store'
 export { ApiError, isApiError } from './http/api-error'
