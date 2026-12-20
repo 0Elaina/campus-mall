@@ -32,6 +32,7 @@ import {
 } from 'lucide-react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { StoreNoticeBar } from '@/app/StoreNoticeBar'
+import { AiAssistantWidget } from '@/features/ai/components/AiAssistantWidget'
 import { useLogout } from '@/features/auth/hooks'
 import { useCart } from '@/features/cart/queries'
 import { useStoreInfo } from '@/features/store/queries'
@@ -249,6 +250,7 @@ export function CustomerShell() {
           )}
         </div>
       </footer>
+      <AiAssistantWidget />
     </div>
   )
 }
