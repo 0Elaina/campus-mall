@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { type Category } from '@campus-mall/shared'
 import { Button } from '@campus-mall/ui/components/button'
 import {
@@ -42,6 +42,7 @@ export function CategoryFormDialog({
   category,
 }: CategoryFormDialogProps) {
   const queryClient = useQueryClient()
+  const formSessionRef = useRef(0)
   const isEditing = Boolean(category)
 
   const form = useForm<CategoryFormValues>({
@@ -49,7 +50,10 @@ export function CategoryFormDialog({
     defaultValues: { name: '', sort_order: '0', status: 'ACTIVE' },
   })
 
+  const categoryId = category?.id ?? null
+
   useEffect(() => {
+    formSessionRef.current += 1
     if (!open) {
       return
     }
@@ -62,28 +66,41 @@ export function CategoryFormDialog({
     } else {
       form.reset({ name: '', sort_order: '0', status: 'ACTIVE' })
     }
-  }, [open, category, form])
+    // 仅响应弹窗开关与目标 ID 变化，避免后台刷新同分类时重置输入
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, categoryId, form])
 
   const saveMutation = useMutation({
-    mutationFn: (values: CategoryFormValues) => {
+    mutationFn: async ({
+      values,
+      targetCategory,
+    }: {
+      values: CategoryFormValues
+      targetCategory: Category | null
+    }) => {
+      const requestSession = formSessionRef.current
       const payload = {
         name: values.name,
         sort_order: values.sort_order === '' ? 0 : Number(values.sort_order),
         status: values.status,
       }
-      return category
-        ? catalogApi.updateCategory(category.id, payload)
-        : catalogApi.createCategory(payload)
+      const saved = targetCategory
+        ? await catalogApi.updateCategory(targetCategory.id, payload)
+        : await catalogApi.createCategory(payload)
+      return { saved, wasEditing: Boolean(targetCategory), requestSession }
     },
-    onSuccess: () => {
+    onSuccess: ({ wasEditing, requestSession }) => {
       invalidateAdminCatalog(queryClient)
-      toast.success(isEditing ? '分类已更新' : '分类已创建')
+      if (formSessionRef.current !== requestSession) {
+        return
+      }
+      toast.success(wasEditing ? '分类已更新' : '分类已创建')
       onOpenChange(false)
     },
   })
 
   const handleSubmit = form.handleSubmit((values) => {
-    saveMutation.mutate(values)
+    saveMutation.mutate({ values, targetCategory: category })
   })
 
   return (

@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { type Product } from '@campus-mall/shared'
 import { Button } from '@campus-mall/ui/components/button'
 import {
@@ -35,6 +35,8 @@ export function StockAdjustDialog({
   onClose,
 }: StockAdjustDialogProps) {
   const queryClient = useQueryClient()
+  const formSessionRef = useRef(0)
+  const productId = product?.id ?? null
 
   const form = useForm<StockDeltaFormValues>({
     resolver: zodResolver(stockDeltaSchema),
@@ -42,29 +44,38 @@ export function StockAdjustDialog({
   })
 
   useEffect(() => {
-    if (product) {
+    formSessionRef.current += 1
+    if (productId) {
       form.reset({ delta: '' })
     }
-  }, [product, form])
+  }, [productId, form])
 
   const deltaRaw = useWatch({ control: form.control, name: 'delta' })
   const validInt = /^-?\d+$/.test((deltaRaw ?? '').trim())
   const deltaNum = validInt ? Number(deltaRaw.trim()) : null
   const previewStock =
     product && deltaNum !== null ? product.stock + deltaNum : null
-  const wouldBeNegative = previewStock !== null && previewStock < 0
+  const snapshotNegative = previewStock !== null && previewStock < 0
 
   const adjustMutation = useMutation({
-    mutationFn: (values: StockDeltaFormValues) => {
-      if (!product) {
-        throw new Error('未选择商品')
+    mutationFn: async ({
+      targetId,
+      delta,
+    }: {
+      targetId: string
+      delta: number
+    }) => {
+      const requestSession = formSessionRef.current
+      return {
+        updated: await catalogApi.adjustProductStock(targetId, { delta }),
+        requestSession,
       }
-      return catalogApi.adjustProductStock(product.id, {
-        delta: Number(values.delta.trim()),
-      })
     },
-    onSuccess: (updated) => {
+    onSuccess: ({ updated, requestSession }) => {
       invalidateAdminCatalog(queryClient)
+      if (formSessionRef.current !== requestSession) {
+        return
+      }
       toast.success(`库存已调整为 ${updated.stock}`)
       onClose()
     },
@@ -89,16 +100,19 @@ export function StockAdjustDialog({
 
         <form
           onSubmit={form.handleSubmit((values) => {
-            if (wouldBeNegative) {
+            if (!product) {
               return
             }
-            adjustMutation.mutate(values)
+            adjustMutation.mutate({
+              targetId: product.id,
+              delta: Number(values.delta.trim()),
+            })
           })}
           className="space-y-4 pt-1"
           noValidate
         >
           <div className="flex items-center justify-between rounded-xl border border-border/80 bg-white/70 px-4 py-3 text-sm">
-            <span className="text-muted-foreground">当前库存</span>
+            <span className="text-muted-foreground">当前库存（快照）</span>
             <span className="font-mono-num font-semibold text-foreground">
               {product?.stock ?? 0}
             </span>
@@ -111,9 +125,7 @@ export function StockAdjustDialog({
               inputMode="numeric"
               placeholder="例如：20 或 -5"
               className="font-mono-num h-10 rounded-xl bg-white"
-              aria-invalid={
-                Boolean(form.formState.errors.delta) || wouldBeNegative
-              }
+              aria-invalid={Boolean(form.formState.errors.delta)}
               {...form.register('delta')}
             />
             <div className="flex flex-wrap gap-1.5">
@@ -139,17 +151,32 @@ export function StockAdjustDialog({
                 {form.formState.errors.delta.message}
               </p>
             )}
-            {wouldBeNegative && (
-              <p className="text-xs text-destructive">调整后库存不能小于 0</p>
-            )}
           </div>
 
-          {previewStock !== null && !wouldBeNegative && deltaNum !== 0 && (
-            <div className="flex items-center justify-between rounded-xl border border-primary/15 bg-primary/8 px-4 py-2.5 text-xs">
-              <span className="text-primary">预计调整后</span>
-              <span className="font-mono-num text-sm font-bold text-primary">
-                {previewStock}
-              </span>
+          {previewStock !== null && deltaNum !== 0 && (
+            <div
+              className={
+                snapshotNegative
+                  ? 'rounded-xl border border-amber-500/25 bg-amber-soft/75 px-4 py-2.5 text-xs text-amber-foreground'
+                  : 'flex items-center justify-between rounded-xl border border-primary/15 bg-primary/8 px-4 py-2.5 text-xs'
+              }
+            >
+              {snapshotNegative ? (
+                <p>
+                  按当前快照预计为{' '}
+                  <span className="font-mono-num font-semibold">
+                    {previewStock}
+                  </span>
+                  ，提交后以服务端实时库存为准
+                </p>
+              ) : (
+                <>
+                  <span className="text-primary">预计调整后</span>
+                  <span className="font-mono-num text-sm font-bold text-primary">
+                    {previewStock}
+                  </span>
+                </>
+              )}
             </div>
           )}
 
@@ -164,7 +191,7 @@ export function StockAdjustDialog({
             </Button>
             <Button
               type="submit"
-              disabled={adjustMutation.isPending || wouldBeNegative}
+              disabled={adjustMutation.isPending}
               className="prism-primary-btn rounded-full border-0 px-5"
             >
               {adjustMutation.isPending && (

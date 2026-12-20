@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import {
-  AVATAR_RULES,
   formatCentsToYuanInput,
+  IMAGE_UPLOAD_RULES,
   parseYuanToCents,
   resolveMediaUrl,
   validateImageFile,
@@ -54,13 +54,21 @@ export function ProductFormSheet({
 }: ProductFormSheetProps) {
   const queryClient = useQueryClient()
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const formSessionRef = useRef(0)
+  const lastInitKeyRef = useRef('')
+  const categoriesRef = useRef(categories)
+
   const [pendingCover, setPendingCover] = useState<File | null>(null)
   const [previewUrl, setPreviewUrl] = useState<string>('')
   const [currentCoverPath, setCurrentCoverPath] = useState<string>('')
-  const [sessionKey, setSessionKey] = useState<string>('')
+  const [sessionKey, setSessionKey] = useState<string>('closed')
 
   const isEditing = Boolean(product)
   const nextSessionKey = open ? `${product?.id ?? 'new'}` : 'closed'
+
+  useEffect(() => {
+    categoriesRef.current = categories
+  }, [categories])
 
   if (nextSessionKey !== sessionKey) {
     setSessionKey(nextSessionKey)
@@ -83,10 +91,21 @@ export function ProductFormSheet({
     },
   })
 
+  const productId = product?.id ?? null
+
+  // 每次打开抽屉或切换编辑对象 ID 时递增实例代号，防止迟到响应污染新表单
   useEffect(() => {
+    formSessionRef.current += 1
     if (!open) {
+      lastInitKeyRef.current = ''
       return
     }
+    const initKey = productId ?? 'new'
+    if (lastInitKeyRef.current === initKey) {
+      return
+    }
+    lastInitKeyRef.current = initKey
+
     if (product) {
       form.reset({
         category_id: product.category_id,
@@ -97,9 +116,10 @@ export function ProductFormSheet({
         status: product.status,
       })
     } else {
-      const firstActive = categories.find((c) => c.status === 'ACTIVE')
+      const list = categoriesRef.current
+      const firstActive = list.find((c) => c.status === 'ACTIVE')
       form.reset({
-        category_id: firstActive?.id ?? categories[0]?.id ?? '',
+        category_id: firstActive?.id ?? list[0]?.id ?? '',
         name: '',
         description: '',
         price_yuan: '',
@@ -107,7 +127,23 @@ export function ProductFormSheet({
         status: 'ON_SALE',
       })
     }
-  }, [open, product, categories, form])
+    // 仅响应抽屉开关与目标 ID 变化，避免后台刷新同商品时重置表单
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, productId, form])
+
+  // 分类加载晚于打开新增抽屉时，仅补填尚未选择的默认分类，不重置已填字段
+  useEffect(() => {
+    if (!open || isEditing || categories.length === 0) {
+      return
+    }
+    if (form.getValues('category_id')) {
+      return
+    }
+    const firstActive = categories.find((c) => c.status === 'ACTIVE')
+    form.setValue('category_id', firstActive?.id ?? categories[0].id, {
+      shouldDirty: false,
+    })
+  }, [open, isEditing, categories, form])
 
   useEffect(() => {
     return () => {
@@ -118,24 +154,46 @@ export function ProductFormSheet({
   }, [previewUrl])
 
   const uploadCoverMutation = useMutation({
-    mutationFn: ({ id, file }: { id: string; file: File }) =>
-      catalogApi.uploadProductCover(id, file),
-    onSuccess: (updated) => {
-      setCurrentCoverPath(updated.cover_path)
+    mutationFn: async ({
+      id,
+      file,
+      requestSession,
+    }: {
+      id: string
+      file: File
+      requestSession: number
+    }) => ({
+      updated: await catalogApi.uploadProductCover(id, file),
+      requestSession,
+    }),
+    onSuccess: ({ updated, requestSession }) => {
       invalidateAdminCatalog(queryClient)
+      if (formSessionRef.current !== requestSession) {
+        return
+      }
+      setCurrentCoverPath(updated.cover_path)
       toast.success('封面已更新')
     },
   })
 
   const saveMutation = useMutation({
-    mutationFn: async (values: ProductFormValues) => {
+    mutationFn: async ({
+      values,
+      targetProduct,
+      coverFile,
+    }: {
+      values: ProductFormValues
+      targetProduct: Product | null
+      coverFile: File | null
+    }) => {
+      const requestSession = formSessionRef.current
       const priceCents = parseYuanToCents(values.price_yuan)
       if (priceCents === null) {
         throw new Error('价格格式无效')
       }
-      if (product) {
+      if (targetProduct) {
         return {
-          product: await catalogApi.updateProduct(product.id, {
+          product: await catalogApi.updateProduct(targetProduct.id, {
             category_id: values.category_id,
             name: values.name,
             description: values.description || undefined,
@@ -143,6 +201,8 @@ export function ProductFormSheet({
             status: values.status,
           }),
           coverFailed: false,
+          wasEditing: true,
+          requestSession,
         }
       }
       const created = await catalogApi.createProduct({
@@ -153,26 +213,43 @@ export function ProductFormSheet({
         stock: values.stock === '' ? 0 : Number(values.stock),
         status: values.status,
       })
-      if (!pendingCover) {
-        return { product: created, coverFailed: false }
+      if (!coverFile) {
+        return {
+          product: created,
+          coverFailed: false,
+          wasEditing: false,
+          requestSession,
+        }
       }
       try {
         const withCover = await catalogApi.uploadProductCover(
           created.id,
-          pendingCover,
+          coverFile,
         )
-        return { product: withCover, coverFailed: false }
+        return {
+          product: withCover,
+          coverFailed: false,
+          wasEditing: false,
+          requestSession,
+        }
       } catch {
-        return { product: created, coverFailed: true }
+        return {
+          product: created,
+          coverFailed: true,
+          wasEditing: false,
+          requestSession,
+        }
       }
     },
-    meta: { silentError: false },
-    onSuccess: ({ coverFailed }) => {
+    onSuccess: ({ coverFailed, wasEditing, requestSession }) => {
       invalidateAdminCatalog(queryClient)
+      if (formSessionRef.current !== requestSession) {
+        return
+      }
       if (coverFailed) {
         toast.warning('商品已创建，但封面上传失败，可在编辑中重试')
       } else {
-        toast.success(isEditing ? '商品已更新' : '商品已创建')
+        toast.success(wasEditing ? '商品已更新' : '商品已创建')
       }
       onOpenChange(false)
     },
@@ -190,7 +267,11 @@ export function ProductFormSheet({
       return
     }
     if (product) {
-      uploadCoverMutation.mutate({ id: product.id, file })
+      uploadCoverMutation.mutate({
+        id: product.id,
+        file,
+        requestSession: formSessionRef.current,
+      })
       return
     }
     setPendingCover(file)
@@ -216,11 +297,16 @@ export function ProductFormSheet({
 
         <form
           id="product-form"
-          onSubmit={form.handleSubmit((values) => saveMutation.mutate(values))}
+          onSubmit={form.handleSubmit((values) =>
+            saveMutation.mutate({
+              values,
+              targetProduct: product,
+              coverFile: pendingCover,
+            }),
+          )}
           className="flex-1 space-y-4 overflow-y-auto px-6 py-5"
           noValidate
         >
-          {/* 封面上传 */}
           <div className="flex items-center gap-4 rounded-2xl border border-border/80 bg-white/65 p-3.5">
             <div className="relative flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-muted/60 text-muted-foreground/50">
               {displayCover ? (
@@ -241,7 +327,7 @@ export function ProductFormSheet({
             <div className="min-w-0 flex-1 space-y-1.5">
               <p className="text-sm font-medium text-foreground">商品封面</p>
               <p className="text-xs text-muted-foreground">
-                JPG/PNG/WEBP/GIF，上限 {AVATAR_RULES.maxSizeMB}MB
+                JPG/PNG/WEBP/GIF，默认上限 {IMAGE_UPLOAD_RULES.defaultMaxSizeMB}MB（以服务端配置为准）
               </p>
               <Button
                 type="button"
@@ -257,7 +343,7 @@ export function ProductFormSheet({
               <input
                 ref={fileInputRef}
                 type="file"
-                accept={AVATAR_RULES.acceptAttr}
+                accept={IMAGE_UPLOAD_RULES.acceptAttr}
                 className="hidden"
                 onChange={handleCoverPick}
               />
