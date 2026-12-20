@@ -1,6 +1,7 @@
+import { cn } from '@campus-mall/shared'
+import { Badge } from '@campus-mall/ui/components/badge'
 import { Button } from '@campus-mall/ui/components/button'
 import { PrismScene } from '@campus-mall/ui/components/prism-scene'
-import { StatusPill } from '@campus-mall/ui/components/status-pill'
 import {
   PRISM_SPRING,
   prismRiseVariants,
@@ -61,7 +62,26 @@ export function HomePage() {
             <div className="space-y-5">
               <div className="flex flex-wrap items-center gap-2.5">
                 {store ? (
-                  <StatusPill status={store.status} />
+                  <Badge
+                    variant="outline"
+                    className={cn(
+                      'gap-2 rounded-full px-3 py-1 text-xs font-medium',
+                      store.status === 'OPEN'
+                        ? 'border-emerald-500/20 bg-status-open-soft text-status-open'
+                        : 'border-amber-500/25 bg-status-closed-soft text-status-closed',
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        'relative inline-flex size-2 rounded-full',
+                        store.status === 'OPEN'
+                          ? 'prism-pulse-dot bg-emerald-500 text-emerald-500'
+                          : 'bg-amber-500',
+                      )}
+                      aria-hidden="true"
+                    />
+                    {store.status === 'OPEN' ? '营业中' : '已打烊'}
+                  </Badge>
                 ) : isLoading ? (
                   <span className="inline-flex items-center rounded-full border border-primary/15 bg-primary/8 px-3 py-1 text-xs font-medium text-primary">
                     加载中...

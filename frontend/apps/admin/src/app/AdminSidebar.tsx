@@ -1,11 +1,11 @@
 import { cn } from '@campus-mall/shared'
+import { Badge } from '@campus-mall/ui/components/badge'
 import { BrandMark } from '@campus-mall/ui/components/brand-mark'
-import { StatusPill } from '@campus-mall/ui/components/status-pill'
 import { PRISM_SPRING } from '@campus-mall/ui/lib/motion'
 import { motion } from 'framer-motion'
 import { RefreshCw } from 'lucide-react'
 import { Link, NavLink, useLocation } from 'react-router'
-import { adminNavItems } from '@/features/layout/nav-items'
+import { adminNavItems } from '@/app/nav-items'
 import { useStoreInfo } from '@/features/store/queries'
 
 interface AdminSidebarProps {
@@ -89,7 +89,26 @@ export function AdminSidebar({
         <div className="flex items-center justify-between gap-2">
           <span className="font-medium text-foreground">门店状态</span>
           {store ? (
-            <StatusPill status={store.status} />
+            <Badge
+              variant="outline"
+              className={cn(
+                'gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium',
+                store.status === 'OPEN'
+                  ? 'border-emerald-500/20 bg-status-open-soft text-status-open'
+                  : 'border-amber-500/25 bg-status-closed-soft text-status-closed',
+              )}
+            >
+              <span
+                className={cn(
+                  'relative inline-flex size-1.5 rounded-full',
+                  store.status === 'OPEN'
+                    ? 'prism-pulse-dot bg-emerald-500 text-emerald-500'
+                    : 'bg-amber-500',
+                )}
+                aria-hidden="true"
+              />
+              {store.status === 'OPEN' ? '营业中' : '已打烊'}
+            </Badge>
           ) : isError ? (
             <button
               type="button"

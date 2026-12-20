@@ -1,10 +1,10 @@
 import { createBrowserRouter } from 'react-router'
+import { AdminShell } from '@/app/AdminShell'
 import { SettingsPage } from '@/features/account/pages/SettingsPage'
 import { LoginPage } from '@/features/auth/pages/LoginPage'
-import { AdminShell } from '@/features/layout/components/AdminShell'
-import { WorkspacePage } from '@/features/workspace/pages/WorkspacePage'
+import { NotFoundPage } from '@/pages/NotFoundPage'
+import { WorkspacePage } from '@/pages/WorkspacePage'
 import { GuestOnly, RequireAuth } from '@/router/guards'
-import { NotFoundPage } from '@/router/NotFoundPage'
 
 export const router = createBrowserRouter([
   {

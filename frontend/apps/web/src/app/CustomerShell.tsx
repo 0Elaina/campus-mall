@@ -1,9 +1,10 @@
-import { getAccountInitials, resolveMediaUrl } from '@campus-mall/shared'
+import { cn, getAccountInitials, resolveMediaUrl } from '@campus-mall/shared'
 import {
   Avatar,
   AvatarFallback,
   AvatarImage,
 } from '@campus-mall/ui/components/avatar'
+import { Badge } from '@campus-mall/ui/components/badge'
 import { BrandMark } from '@campus-mall/ui/components/brand-mark'
 import { Button } from '@campus-mall/ui/components/button'
 import {
@@ -14,13 +15,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@campus-mall/ui/components/dropdown-menu'
-import { StatusPill } from '@campus-mall/ui/components/status-pill'
 import { PRISM_SPRING } from '@campus-mall/ui/lib/motion'
 import { motion } from 'framer-motion'
 import { Home, LogOut, UserRound } from 'lucide-react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
+import { StoreNoticeBar } from '@/app/StoreNoticeBar'
 import { useLogout } from '@/features/auth/hooks'
-import { StoreNoticeBar } from '@/features/layout/components/StoreNoticeBar'
 import { useStoreInfo } from '@/features/store/queries'
 import { useAuthStore } from '@/lib/runtime'
 
@@ -94,7 +94,26 @@ export function CustomerShell() {
 
           <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
             {store && (
-              <StatusPill status={store.status} className="hidden md:inline-flex" />
+              <Badge
+                variant="outline"
+                className={cn(
+                  'hidden gap-2 rounded-full px-3 py-1 text-xs font-medium md:inline-flex',
+                  store.status === 'OPEN'
+                    ? 'border-emerald-500/20 bg-status-open-soft text-status-open'
+                    : 'border-amber-500/25 bg-status-closed-soft text-status-closed',
+                )}
+              >
+                <span
+                  className={cn(
+                    'relative inline-flex size-2 rounded-full',
+                    store.status === 'OPEN'
+                      ? 'prism-pulse-dot bg-emerald-500 text-emerald-500'
+                      : 'bg-amber-500',
+                  )}
+                  aria-hidden="true"
+                />
+                {store.status === 'OPEN' ? '营业中' : '已打烊'}
+              </Badge>
             )}
 
             {account ? (
