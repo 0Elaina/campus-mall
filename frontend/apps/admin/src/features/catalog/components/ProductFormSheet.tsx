@@ -57,8 +57,19 @@ export function ProductFormSheet({
   const [pendingCover, setPendingCover] = useState<File | null>(null)
   const [previewUrl, setPreviewUrl] = useState<string>('')
   const [currentCoverPath, setCurrentCoverPath] = useState<string>('')
+  const [sessionKey, setSessionKey] = useState<string>('')
 
   const isEditing = Boolean(product)
+  const nextSessionKey = open ? `${product?.id ?? 'new'}` : 'closed'
+
+  if (nextSessionKey !== sessionKey) {
+    setSessionKey(nextSessionKey)
+    if (open) {
+      setPendingCover(null)
+      setPreviewUrl('')
+      setCurrentCoverPath(product?.cover_path ?? '')
+    }
+  }
 
   const form = useForm<ProductFormValues>({
     resolver: zodResolver(productFormSchema),
@@ -76,9 +87,7 @@ export function ProductFormSheet({
     if (!open) {
       return
     }
-    setPendingCover(null)
     if (product) {
-      setCurrentCoverPath(product.cover_path)
       form.reset({
         category_id: product.category_id,
         name: product.name,
@@ -88,7 +97,6 @@ export function ProductFormSheet({
         status: product.status,
       })
     } else {
-      setCurrentCoverPath('')
       const firstActive = categories.find((c) => c.status === 'ACTIVE')
       form.reset({
         category_id: firstActive?.id ?? categories[0]?.id ?? '',
@@ -102,14 +110,12 @@ export function ProductFormSheet({
   }, [open, product, categories, form])
 
   useEffect(() => {
-    if (!pendingCover) {
-      setPreviewUrl('')
-      return
+    return () => {
+      if (previewUrl) {
+        URL.revokeObjectURL(previewUrl)
+      }
     }
-    const url = URL.createObjectURL(pendingCover)
-    setPreviewUrl(url)
-    return () => URL.revokeObjectURL(url)
-  }, [pendingCover])
+  }, [previewUrl])
 
   const uploadCoverMutation = useMutation({
     mutationFn: ({ id, file }: { id: string; file: File }) =>
@@ -188,6 +194,7 @@ export function ProductFormSheet({
       return
     }
     setPendingCover(file)
+    setPreviewUrl(URL.createObjectURL(file))
   }
 
   const displayCover = previewUrl || resolveMediaUrl(currentCoverPath)
