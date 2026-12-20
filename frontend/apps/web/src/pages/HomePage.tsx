@@ -130,6 +130,40 @@ export function HomePage() {
   const hasFilters = Boolean(categoryId || urlKeyword || sort !== 'newest')
   const products = productsQuery.data?.items ?? []
   const total = productsQuery.data?.total ?? 0
+  const totalPages = Math.max(1, Math.ceil(total / CATALOG_RULES.publicPageSize))
+
+  // 当前页越界（如末页商品全部下架）时自动回退到有效末页
+  useEffect(() => {
+    if (
+      productsQuery.isLoading ||
+      productsQuery.isPlaceholderData ||
+      productsQuery.isError ||
+      total <= 0 ||
+      page <= totalPages
+    ) {
+      return
+    }
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        if (totalPages <= 1) {
+          next.delete('page')
+        } else {
+          next.set('page', String(totalPages))
+        }
+        return next
+      },
+      { replace: true },
+    )
+  }, [
+    productsQuery.isLoading,
+    productsQuery.isPlaceholderData,
+    productsQuery.isError,
+    total,
+    page,
+    totalPages,
+    setSearchParams,
+  ])
 
   return (
     <div className="space-y-5">
@@ -334,26 +368,44 @@ export function HomePage() {
           </Button>
         </section>
       ) : products.length === 0 ? (
-        <section className="glass-card flex flex-col items-center justify-center gap-3 rounded-[1.75rem] px-6 py-16 text-center">
-          <PackageOpen className="size-10 text-muted-foreground/60" />
-          <p className="text-sm font-medium text-foreground">
-            {hasFilters ? '没有找到匹配的商品' : '暂无在售商品'}
-          </p>
-          {hasFilters && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setKeywordInput('')
-                setSearchParams({})
-              }}
-              className="h-9 rounded-full bg-white px-4 text-xs"
-            >
-              查看全部商品
-            </Button>
+        <>
+          <section className="glass-card flex flex-col items-center justify-center gap-3 rounded-[1.75rem] px-6 py-16 text-center">
+            <PackageOpen className="size-10 text-muted-foreground/60" />
+            <p className="text-sm font-medium text-foreground">
+              {total > 0
+                ? '当前页已无商品，正在返回有效页'
+                : hasFilters
+                  ? '没有找到匹配的商品'
+                  : '暂无在售商品'}
+            </p>
+            {hasFilters && total === 0 && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setKeywordInput('')
+                  setSearchParams({})
+                }}
+                className="h-9 rounded-full bg-white px-4 text-xs"
+              >
+                查看全部商品
+              </Button>
+            )}
+          </section>
+
+          {total > 0 && (
+            <PaginationBar
+              page={page}
+              pageSize={CATALOG_RULES.publicPageSize}
+              total={total}
+              onPageChange={(nextPage) =>
+                updateParams({ page: nextPage <= 1 ? null : String(nextPage) })
+              }
+              className="pt-2"
+            />
           )}
-        </section>
+        </>
       ) : (
         <>
           <section
