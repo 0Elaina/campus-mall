@@ -25,7 +25,7 @@ import {
 } from 'lucide-react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
-import { QuantityStepper } from '@/features/cart/components/QuantityStepper'
+import { QuantityStepper } from '@campus-mall/ui/components/quantity-stepper'
 import { useAddToCart } from '@/features/cart/queries'
 import {
   usePublicCategories,

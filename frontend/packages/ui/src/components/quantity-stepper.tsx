@@ -1,7 +1,7 @@
 import { cn } from '@campus-mall/shared'
 import { Minus, Plus } from 'lucide-react'
 
-interface QuantityStepperProps {
+export interface QuantityStepperProps {
   value: number
   min?: number
   max: number

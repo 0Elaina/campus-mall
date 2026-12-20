@@ -9,7 +9,7 @@ import { Button } from '@campus-mall/ui/components/button'
 import { Checkbox } from '@campus-mall/ui/components/checkbox'
 import { Package, Trash2 } from 'lucide-react'
 import { Link } from 'react-router'
-import { QuantityStepper } from '@/features/cart/components/QuantityStepper'
+import { QuantityStepper } from '@campus-mall/ui/components/quantity-stepper'
 
 interface CartItemRowProps {
   item: CartItem
