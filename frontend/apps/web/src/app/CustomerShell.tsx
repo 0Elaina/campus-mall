@@ -21,7 +21,7 @@ import {
 import { StoreStatusBadge } from '@campus-mall/ui/components/store-status-badge'
 import { PRISM_SPRING } from '@campus-mall/ui/lib/motion'
 import { motion } from 'framer-motion'
-import { Home, LogOut, ShoppingBag, UserRound } from 'lucide-react'
+import { Home, LogOut, MapPin, ShoppingBag, UserRound } from 'lucide-react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { StoreNoticeBar } from '@/app/StoreNoticeBar'
 import { useLogout } from '@/features/auth/hooks'
@@ -160,6 +160,12 @@ export function CustomerShell() {
                     <Link to="/profile">
                       <UserRound className="size-4 text-primary" />
                       个人中心
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild className="rounded-xl px-2.5 py-2">
+                    <Link to="/addresses">
+                      <MapPin className="size-4 text-primary" />
+                      收货地址
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator className="bg-border/70" />

@@ -1,6 +1,7 @@
 import { createBrowserRouter } from 'react-router'
 import { CustomerShell } from '@/app/CustomerShell'
 import { ProfilePage } from '@/features/account/pages/ProfilePage'
+import { AddressesPage } from '@/features/address/pages/AddressesPage'
 import { LoginPage } from '@/features/auth/pages/LoginPage'
 import { RegisterPage } from '@/features/auth/pages/RegisterPage'
 import { CartPage } from '@/features/cart/pages/CartPage'
@@ -26,6 +27,7 @@ export const router = createBrowserRouter([
         element: <RequireAuth />,
         children: [
           { path: '/cart', element: <CartPage /> },
+          { path: '/addresses', element: <AddressesPage /> },
           { path: '/profile', element: <ProfilePage /> },
         ],
       },

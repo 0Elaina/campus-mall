@@ -8,6 +8,7 @@ import {
   AvatarFallback,
   AvatarImage,
 } from '@campus-mall/ui/components/avatar'
+import { Button } from '@campus-mall/ui/components/button'
 import {
   Tabs,
   TabsContent,
@@ -19,7 +20,8 @@ import {
   prismStaggerContainer,
 } from '@campus-mall/ui/lib/motion'
 import { motion } from 'framer-motion'
-import { CalendarDays, LockKeyhole, UserRound } from 'lucide-react'
+import { CalendarDays, LockKeyhole, MapPin, UserRound } from 'lucide-react'
+import { Link } from 'react-router'
 import { ProfileForm } from '@/features/account/components/ProfileForm'
 import { SecurityForm } from '@/features/account/components/SecurityForm'
 import { useAuthStore } from '@/lib/runtime'
@@ -76,6 +78,18 @@ export function ProfilePage() {
               </span>
             </div>
           </div>
+
+          <Button
+            asChild
+            variant="outline"
+            size="sm"
+            className="shrink-0 rounded-full border-white/90 bg-white/80 px-4 hover:bg-white"
+          >
+            <Link to="/addresses">
+              <MapPin className="size-4 text-primary" />
+              收货地址
+            </Link>
+          </Button>
         </div>
       </motion.section>
 
