@@ -1,12 +1,28 @@
 import {
   captureSessionIdentity,
+  idempotentIntentStore,
+  isAmbiguousMutationError,
   isSameSession,
   type AdminWalletTransactionQuery,
   type Wallet,
+  type WalletDirection,
   type WalletMutationResult,
 } from '@campus-mall/shared'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuthStore, useSessionMutation, walletApi } from '@/lib/runtime'
+
+export interface AdjustWalletIntentPayload {
+  direction: WalletDirection
+  amount_yuan: string
+  remark: string
+}
+
+export function getAdjustWalletIntentScope(
+  adminId: string,
+  targetAccountId: string,
+): string {
+  return `admin:wallet-adjust:${adminId}:${targetAccountId}`
+}
 
 export const adminWalletKeys = {
   all: ['private', 'admin-wallet'] as const,
@@ -32,9 +48,11 @@ export function useAdminWallet(accountId: string | null) {
 
 export function useAdminWalletTransactions(
   query: AdminWalletTransactionQuery,
-  enabled = true,
+  options?: { enabled?: boolean; keepPreviousData?: boolean },
 ) {
   const adminId = useAuthStore((state) => state.session?.account.id)
+  const enabled = options?.enabled ?? true
+  const keepPreviousData = options?.keepPreviousData ?? false
 
   return useQuery({
     queryKey: adminWalletKeys.transactions(adminId ?? '', query),
@@ -43,7 +61,15 @@ export function useAdminWalletTransactions(
       return walletApi.listAdminTransactions(query, { expectedSession })
     },
     enabled: Boolean(adminId && enabled),
-    placeholderData: (prev) => prev,
+    // 仅在开启复用且筛选账号 ID 未变化时保留上一页占位数据，避免跨用户展示旧流水
+    placeholderData: keepPreviousData
+      ? (prev, prevQuery) => {
+          const prevParams = prevQuery?.queryKey?.[4] as
+            | AdminWalletTransactionQuery
+            | undefined
+          return prevParams?.account_id === query.account_id ? prev : undefined
+        }
+      : undefined,
     staleTime: 10_000,
   })
 }
@@ -58,19 +84,32 @@ export function useAdjustAdminWallet(targetAccountId: string | null) {
       delta_cents: number
       remark: string
       idempotencyKey: string
+      intentScopeKey: string
     },
     WalletMutationResult
   >({
     scope: {
       id: `admin-wallet:${adminId ?? 'guest'}:${targetAccountId ?? 'none'}`,
     },
-    mutationFn: ({ accountId, delta_cents, remark, idempotencyKey }, started) =>
-      walletApi.adjustWallet(
+    mutationFn: (
+      {
+        accountId,
+        delta_cents,
+        remark,
+        idempotencyKey,
+        intentScopeKey: _intentScopeKey,
+      },
+      started,
+    ) => {
+      void _intentScopeKey
+      return walletApi.adjustWallet(
         accountId,
         { delta_cents, remark },
         { idempotencyKey, expectedSession: started },
-      ),
+      )
+    },
     onSuccess: async (result, { input, started }) => {
+      idempotentIntentStore.clear(input.intentScopeKey)
       if (!started.accountId || !isSameSession(useAuthStore, started)) {
         return
       }
@@ -86,6 +125,11 @@ export function useAdjustAdminWallet(targetAccountId: string | null) {
       void queryClient.invalidateQueries({
         queryKey: ['private', 'admin-wallet', started.accountId, 'transactions'],
       })
+    },
+    onError: (err, { input }) => {
+      if (!isAmbiguousMutationError(err)) {
+        idempotentIntentStore.clear(input.intentScopeKey)
+      }
     },
   })
 }

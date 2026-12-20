@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   WALLET_BIZ_TYPE_LABELS,
   WALLET_DIRECTION_LABELS,
@@ -109,21 +109,57 @@ export function WalletTransactionsPage() {
     })
   }
 
-  const txQuery = useAdminWalletTransactions({
-    page,
-    page_size: WALLET_RULES.pageSize,
-    account_id: accountIdParam || undefined,
-    biz_type: bizType || undefined,
-    direction: direction || undefined,
-    tx_no: txNoParam || undefined,
-    biz_no: bizNoParam || undefined,
-  })
+  const txQuery = useAdminWalletTransactions(
+    {
+      page,
+      page_size: WALLET_RULES.pageSize,
+      account_id: accountIdParam || undefined,
+      biz_type: bizType || undefined,
+      direction: direction || undefined,
+      tx_no: txNoParam || undefined,
+      biz_no: bizNoParam || undefined,
+    },
+    { keepPreviousData: true },
+  )
 
   const items = txQuery.data?.items ?? []
   const total = txQuery.data?.total ?? 0
+  const totalPages = Math.max(1, Math.ceil(total / WALLET_RULES.pageSize))
   const hasFilters = Boolean(
     accountIdParam || bizType || direction || txNoParam || bizNoParam,
   )
+
+  useEffect(() => {
+    if (
+      txQuery.isLoading ||
+      txQuery.isPlaceholderData ||
+      txQuery.isError ||
+      total <= 0 ||
+      page <= totalPages
+    ) {
+      return
+    }
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        if (totalPages <= 1) {
+          next.delete('page')
+        } else {
+          next.set('page', String(totalPages))
+        }
+        return next
+      },
+      { replace: true },
+    )
+  }, [
+    txQuery.isLoading,
+    txQuery.isPlaceholderData,
+    txQuery.isError,
+    total,
+    page,
+    totalPages,
+    setSearchParams,
+  ])
 
   return (
     <div className="space-y-4">
@@ -327,10 +363,11 @@ export function WalletTransactionsPage() {
                     <TableCell className="font-mono-num whitespace-nowrap px-4 py-3 text-xs">
                       <button
                         type="button"
+                        disabled={txQuery.isPlaceholderData}
                         onClick={() =>
                           updateParams({ account_id: tx.account_id, page: null })
                         }
-                        className="font-medium text-primary hover:underline"
+                        className="font-medium text-primary hover:underline disabled:opacity-50"
                       >
                         {tx.account_id}
                       </button>
@@ -376,6 +413,7 @@ export function WalletTransactionsPage() {
         page={page}
         pageSize={WALLET_RULES.pageSize}
         total={total}
+        disabled={txQuery.isPlaceholderData}
         onPageChange={(nextPage) =>
           updateParams({ page: nextPage <= 1 ? null : String(nextPage) })
         }
