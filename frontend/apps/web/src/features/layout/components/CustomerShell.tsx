@@ -36,7 +36,7 @@ export function CustomerShell() {
   const logout = useLogout('/')
 
   const account = session?.account
-  const avatarSrc = resolveMediaUrl(account?.avatar_path)
+  const avatarSrc = resolveMediaUrl(account?.avatar_path ?? '')
   const visibleNav = NAV_ITEMS.filter((item) => !item.requireAuth || Boolean(account))
 
   return (

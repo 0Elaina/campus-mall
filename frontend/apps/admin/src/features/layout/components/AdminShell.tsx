@@ -37,7 +37,7 @@ export function AdminShell() {
   const logout = useLogout('/login')
 
   const account = session?.account
-  const avatarSrc = resolveMediaUrl(account?.avatar_path)
+  const avatarSrc = resolveMediaUrl(account?.avatar_path ?? '')
 
   const currentNav = adminNavItems.find((item) =>
     item.end
