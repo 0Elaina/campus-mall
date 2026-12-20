@@ -5,6 +5,11 @@ export { createCartApi, type CartApi } from './api/cart'
 export { createCatalogApi, type CatalogApi } from './api/catalog'
 export { createStoreApi, type StoreApi } from './api/store'
 export {
+  createWalletApi,
+  type WalletApi,
+  type WalletIdempotentOptions,
+} from './api/wallet'
+export {
   applyAuthSessionIfSignedOut,
   assertSameSession,
   captureSessionIdentity,
@@ -23,6 +28,11 @@ export {
 } from './http/client'
 export { createQueryClient, type RequestMeta } from './http/query-client'
 export {
+  createUseSessionMutation,
+  type SessionBoundVariables,
+  type SessionMutationResult,
+} from './http/session-mutation'
+export {
   ADDRESS_RULES,
   type Address,
   type SaveAddressPayload,
@@ -38,11 +48,16 @@ export type {
   PageResult,
 } from './types/api'
 export {
+  ACCOUNT_ADMIN_RULES,
   AVATAR_RULES,
   CREDENTIAL_RULES,
+  type AdminAccountQuery,
+  type BatchAccountStatusPayload,
+  type BatchAccountStatusResult,
   type ChangePasswordPayload,
   type LoginPayload,
   type RegisterPayload,
+  type ResetAccountPasswordPayload,
   type UpdateProfilePayload,
 } from './types/auth'
 export {
@@ -71,6 +86,20 @@ export {
   type UpdateProductPayload,
 } from './types/catalog'
 export type { StoreInfo, StoreStatus } from './types/store'
+export {
+  WALLET_BIZ_TYPE_LABELS,
+  WALLET_DIRECTION_LABELS,
+  WALLET_RULES,
+  type AdminWalletTransactionQuery,
+  type Wallet,
+  type WalletAdjustPayload,
+  type WalletBizType,
+  type WalletDirection,
+  type WalletMutationResult,
+  type WalletRechargePayload,
+  type WalletTransaction,
+  type WalletTransactionQuery,
+} from './types/wallet'
 export { cn } from './utils/cn'
 export {
   formatCentsToYuanInput,

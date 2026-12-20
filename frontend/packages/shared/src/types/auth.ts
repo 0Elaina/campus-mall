@@ -1,3 +1,4 @@
+import type { AccountStatus, PageQuery } from './api'
 import { IMAGE_UPLOAD_RULES } from '../utils/media'
 
 export const CREDENTIAL_RULES = {
@@ -7,6 +8,11 @@ export const CREDENTIAL_RULES = {
   passwordMax: 64,
   nicknameMax: 32,
   visibleAsciiRegex: /^[\x21-\x7e]+$/,
+} as const
+
+export const ACCOUNT_ADMIN_RULES = {
+  batchStatusMax: 50,
+  pageSize: 20,
 } as const
 
 /** @deprecated 请直接使用 IMAGE_UPLOAD_RULES */
@@ -34,5 +40,23 @@ export interface UpdateProfilePayload {
 
 export interface ChangePasswordPayload {
   old_password: string
+  new_password: string
+}
+
+export interface AdminAccountQuery extends PageQuery {
+  keyword?: string
+  status?: AccountStatus
+}
+
+export interface BatchAccountStatusPayload {
+  ids: string[]
+  status: AccountStatus
+}
+
+export interface BatchAccountStatusResult {
+  updated_count: number
+}
+
+export interface ResetAccountPasswordPayload {
   new_password: string
 }
