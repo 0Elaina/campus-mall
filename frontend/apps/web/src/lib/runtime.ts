@@ -10,7 +10,6 @@ import {
   createStoreApi,
   createUseSessionMutation,
   createWalletApi,
-  idempotentIntentStore,
 } from '@campus-mall/shared'
 
 export const useAuthStore = createAuthStore('USER')
@@ -28,6 +27,5 @@ export const useSessionMutation = createUseSessionMutation(useAuthStore)
 
 export function clearLocalSession(): void {
   useAuthStore.getState().clearSession()
-  idempotentIntentStore.clearAll()
   queryClient.removeQueries({ queryKey: ['private'] })
 }

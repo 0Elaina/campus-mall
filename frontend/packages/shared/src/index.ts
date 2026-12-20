@@ -113,6 +113,7 @@ export {
 export {
   idempotentIntentStore,
   isAmbiguousMutationError,
+  shouldClearIdempotentIntent,
   type PendingIdempotentIntent,
 } from './utils/idempotency'
 export {
