@@ -11,6 +11,3 @@ node_modules
 dist
 dist-ssr
 *.local
-
-# Optional local Live2D assets (not committed)
-public/live2d/

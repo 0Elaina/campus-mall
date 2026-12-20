@@ -27,7 +27,6 @@ export function AiAssistantWidget() {
   return (
     <AiChatSheet
       launcherLabel="AI 导购"
-      live2dStorageKey="campus-mall:web:live2d-enabled"
       title="AI 智能导购"
       subtitle="实时查询商品、公告、订单与钱包"
       quickPrompts={CUSTOMER_QUICK_PROMPTS}
