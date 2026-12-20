@@ -19,11 +19,14 @@ declare module 'axios' {
 const SUCCESS_CODE = 'SUCCESS'
 
 export interface HttpClient {
+  readonly baseURL: string
   get<T>(url: string, config?: AxiosRequestConfig): Promise<T>
   post<T>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<T>
   put<T>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<T>
   patch<T>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<T>
   delete<T>(url: string, config?: AxiosRequestConfig): Promise<T>
+  refreshAccessToken(): Promise<string>
+  handleAuthInvalidation(err: ApiError): void
   waitForPendingRefresh(): Promise<void>
   setUnauthorizedHandler(handler: (() => void) | null): void
 }
@@ -88,6 +91,16 @@ export function createHttpClient({
     }
   }
 
+  function handleAuthInvalidation(apiErr: ApiError): void {
+    authStore.getState().clearSession()
+    toast.error(
+      apiErr.code === 'ACCOUNT_DISABLED'
+        ? apiErr.message
+        : '登录已过期, 请重新登录',
+    )
+    redirectToLogin()
+  }
+
   function refreshAccessToken(): Promise<string> {
     if (refreshPromise) {
       return refreshPromise
@@ -129,13 +142,7 @@ export function createHttpClient({
             : new ApiError(0, 'UNKNOWN_ERROR', '发生未知错误, 请稍后重试')
 
         if (isAuthInvalidationError(apiErr)) {
-          authStore.getState().clearSession()
-          toast.error(
-            apiErr.code === 'ACCOUNT_DISABLED'
-              ? apiErr.message
-              : '登录已过期, 请重新登录',
-          )
-          redirectToLogin()
+          handleAuthInvalidation(apiErr)
           throw new ApiError(
             apiErr.status,
             apiErr.code,
@@ -243,6 +250,7 @@ export function createHttpClient({
   )
 
   return {
+    baseURL,
     get: <T>(url: string, config?: AxiosRequestConfig) =>
       rawClient.get(url, config) as Promise<T>,
     post: <T>(url: string, data?: unknown, config?: AxiosRequestConfig) =>
@@ -253,6 +261,8 @@ export function createHttpClient({
       rawClient.patch(url, data, config) as Promise<T>,
     delete: <T>(url: string, config?: AxiosRequestConfig) =>
       rawClient.delete(url, config) as Promise<T>,
+    refreshAccessToken,
+    handleAuthInvalidation,
     async waitForPendingRefresh(): Promise<void> {
       if (refreshPromise) {
         await refreshPromise.catch(() => undefined)
