@@ -34,13 +34,17 @@ flowchart LR
 
 ## 快速启动
 
-**1. 配置本地密钥（首次）**
+**1. 首次准备与本地密钥**
 
 在 `backend/configs/config.local.yaml`（已被 Git 忽略）配置至少 32 字节的 `auth.secret` 与初始管理员 `seed` 账号（或使用 `CAMPUS_MALL_AUTH_SECRET`、`CAMPUS_MALL_SEED_PASSWORD` 环境变量）：
 
 ```powershell
+# 在仓库根目录执行
 cd backend
 go run ./cmd/seed   # 可选：幂等灌入演示数据
+cd ../frontend
+pnpm install        # 首次安装前端依赖
+cd ..
 ```
 
 **2. 一键启动前后端**

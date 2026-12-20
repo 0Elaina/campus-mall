@@ -16,7 +16,18 @@ const dbPath = path.join(tempDir, 'e2e.db').replaceAll('\\', '/')
 const uploadDir = path.join(tempDir, 'uploads').replaceAll('\\', '/')
 const logPath = path.join(tempDir, 'app.log').replaceAll('\\', '/')
 const configPath = path.join(tempDir, 'config.yaml')
+const binaryPath = path.join(
+  tempDir,
+  process.platform === 'win32' ? 'server.exe' : 'server',
+)
 const authSecret = randomBytes(32).toString('hex')
+
+// 剥离宿主环境中的 CAMPUS_MALL_*，防止覆盖临时配置文件并污染真实数据库/上传目录
+const isolatedEnv = Object.fromEntries(
+  Object.entries(process.env).filter(
+    ([key]) => !key.startsWith('CAMPUS_MALL_'),
+  ),
+)
 
 const yamlContent = `server:
   addr: ":${backendPort}"
@@ -68,7 +79,7 @@ function removeTempDir() {
   try {
     rmSync(tempDir, { recursive: true, force: true })
   } catch {
-    // 忽略 Windows 下退出瞬间 SQLite 句柄短暂占用
+    // 忽略 Windows 下退出瞬间文件句柄短暂占用
   }
 }
 
@@ -77,6 +88,7 @@ console.log('[e2e] 正在灌入隔离演示数据...')
 
 const seedResult = spawnSync('go', ['run', './cmd/seed', '-config', configPath], {
   cwd: backendDir,
+  env: isolatedEnv,
   stdio: 'inherit',
   shell: false,
 })
@@ -86,13 +98,32 @@ if (seedResult.status !== 0) {
   process.exit(seedResult.status ?? 1)
 }
 
+console.log('[e2e] 正在编译隔离后端二进制...')
+
+const buildResult = spawnSync(
+  'go',
+  ['build', '-o', binaryPath, './cmd/server'],
+  {
+    cwd: backendDir,
+    env: isolatedEnv,
+    stdio: 'inherit',
+    shell: false,
+  },
+)
+
+if (buildResult.status !== 0) {
+  removeTempDir()
+  process.exit(buildResult.status ?? 1)
+}
+
 console.log(`[e2e] 正在启动隔离后端 (http://127.0.0.1:${backendPort})...`)
 
-const isWindows = process.platform === 'win32'
-const server = spawn('go', ['run', './cmd/server', '-config', configPath], {
+// 直接运行编译产物，避免 go run 产生中间孙进程导致端口残留
+const server = spawn(binaryPath, ['-config', configPath], {
   cwd: backendDir,
+  env: isolatedEnv,
   stdio: 'inherit',
-  detached: !isWindows,
+  detached: false,
   shell: false,
 })
 
@@ -102,13 +133,13 @@ function cleanup(exitCode = 0) {
   cleaned = true
 
   if (server.pid && server.exitCode === null) {
-    if (isWindows) {
+    if (process.platform === 'win32') {
       spawnSync('taskkill', ['/PID', String(server.pid), '/T', '/F'], {
         stdio: 'ignore',
       })
     } else {
       try {
-        process.kill(-server.pid, 'SIGTERM')
+        server.kill('SIGTERM')
       } catch {
         // 进程可能已退出
       }

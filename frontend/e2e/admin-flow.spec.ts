@@ -10,8 +10,8 @@ test('B 端经营看板、低库存筛选与店铺营业时间 TimePicker 保存
   await expect(page).toHaveURL(`${E2E_URLS.admin}/`)
   await expect(page.getByText('累计模拟充值')).toBeVisible()
 
-  // 从侧边栏进入店铺设置并测试双列 TimePicker
-  await page.getByRole('link', { name: '店铺设置' }).click()
+  // 限定在侧边栏内定位，避免与工作台快捷入口「店铺设置」冲突
+  await page.locator('aside').getByRole('link', { name: '店铺设置' }).click()
   await expect(page).toHaveURL(`${E2E_URLS.admin}/store`)
 
   const startPicker = page.getByRole('button', { name: '开始营业时间' })
@@ -25,14 +25,13 @@ test('B 端经营看板、低库存筛选与店铺营业时间 TimePicker 保存
 
   await expect(startPicker).toContainText('09:15')
   await page.getByRole('button', { name: '保存设置' }).click()
-  await expect(page.getByText(/店铺设置已保存|已更新/)).toBeVisible()
+  await expect(page.getByText('店铺设置已保存')).toBeVisible()
 
   await page.reload()
   await expect(page.getByRole('button', { name: '开始营业时间' })).toContainText('09:15')
 
-  // 进入商品列表验证 URL max_stock 筛选联动
   await page.goto(`${E2E_URLS.admin}/products?max_stock=10`)
   await expect(page).toHaveURL(/max_stock=10/)
-  await page.getByRole('button', { name: '全部' }).first().click()
+  await page.getByRole('button', { name: '全部', exact: true }).click()
   await expect(page).not.toHaveURL(/max_stock=/)
 })

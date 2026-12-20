@@ -9,10 +9,9 @@ async function loginCustomer(page: import('@playwright/test').Page) {
   await expect(page).toHaveURL(`${E2E_URLS.web}/`)
 }
 
-test('C 端交易闭环：加购 -> 自提下单 -> 代币支付 -> 确认收货', async ({ page }) => {
+test('C 端交易闭环：加购 -> 自提下单 -> 代币支付 -> 确认已自提', async ({ page }) => {
   await loginCustomer(page)
 
-  // 进入任意一个有货商品详情页并直购（或经购物车）
   const firstProductCard = page.locator('a[href^="/products/"]').first()
   await expect(firstProductCard).toBeVisible()
   await firstProductCard.click()
@@ -30,20 +29,21 @@ test('C 端交易闭环：加购 -> 自提下单 -> 代币支付 -> 确认收货
   await expect(page).toHaveURL(`${E2E_URLS.web}/checkout`)
 
   await page.getByText('到店自提', { exact: true }).click()
+  await page.getByLabel('联系电话').fill('13800138000')
   await page.getByRole('button', { name: '提交订单' }).click()
   await expect(page).toHaveURL(/\/orders\/[A-Za-z0-9-]+/)
 
   await page.getByRole('button', { name: '立即支付' }).click()
-  await expect(page.getByRole('button', { name: '确认收货' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '确认已自提' })).toBeVisible()
 
-  await page.getByRole('button', { name: '确认收货' }).click()
+  await page.getByRole('button', { name: '确认已自提' }).click()
   const dialog = page.getByRole('alertdialog')
-  await dialog.getByRole('button', { name: '确认收货' }).click()
+  await dialog.getByRole('button', { name: '确认完成' }).click()
 
   await expect(page.getByText('已完成').first()).toBeVisible()
 })
 
-test('C 端钱包模拟充值与收货地址增删', async ({ page }) => {
+test('C 端钱包模拟充值与收货地址新增', async ({ page }) => {
   await loginCustomer(page)
 
   await page.goto(`${E2E_URLS.web}/wallet`)
@@ -56,8 +56,8 @@ test('C 端钱包模拟充值与收货地址增删', async ({ page }) => {
   await page.getByRole('button', { name: /新增地址/ }).first().click()
   await page.getByLabel('收货人').fill('测试同学')
   await page.getByLabel('手机号').fill('13800138000')
-  await page.getByLabel('楼栋').fill('9号楼')
-  await page.getByLabel('宿舍门牌').fill('302')
-  await page.getByRole('button', { name: '保存' }).click()
+  await page.getByLabel('宿舍楼栋 / 区域').fill('9号楼')
+  await page.getByLabel('宿舍门牌号').fill('302')
+  await page.getByRole('button', { name: '确认添加' }).click()
   await expect(page.getByText('测试同学')).toBeVisible()
 })
