@@ -1,258 +1,381 @@
+import { useEffect, useMemo, useState } from 'react'
+import { CATALOG_RULES, type ProductSort } from '@campus-mall/shared'
 import { Button } from '@campus-mall/ui/components/button'
-import { PrismScene } from '@campus-mall/ui/components/prism-scene'
-import { StoreStatusBadge } from '@campus-mall/ui/components/store-status-badge'
+import { Input } from '@campus-mall/ui/components/input'
+import { PaginationBar } from '@campus-mall/ui/components/pagination-bar'
 import {
-  PRISM_SPRING,
-  prismRiseVariants,
-  prismStaggerContainer,
-} from '@campus-mall/ui/lib/motion'
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@campus-mall/ui/components/select'
+import { Skeleton } from '@campus-mall/ui/components/skeleton'
+import { StoreStatusBadge } from '@campus-mall/ui/components/store-status-badge'
+import { PRISM_SPRING } from '@campus-mall/ui/lib/motion'
 import { motion } from 'framer-motion'
 import {
-  ArrowRight,
   Clock3,
-  Coins,
   MapPin,
-  Phone,
+  PackageOpen,
   RefreshCw,
-  Store,
-  Truck,
+  Search,
+  X,
 } from 'lucide-react'
-import { Link } from 'react-router'
+import { useSearchParams } from 'react-router'
+import { ProductCard } from '@/features/catalog/components/ProductCard'
+import {
+  usePublicCategories,
+  usePublicProducts,
+} from '@/features/catalog/queries'
 import { useStoreInfo } from '@/features/store/queries'
-import { useAuthStore } from '@/lib/runtime'
 
-const SERVICE_TILES = [
-  {
-    icon: Truck,
-    title: '宿舍配送',
-    detail: '填写楼栋与宿舍号即可下单配送',
-    tint: 'bg-sky-500/10 text-sky-600',
-  },
-  {
-    icon: Store,
-    title: '到店自提',
-    detail: '下单生成取货码，前往自提点领取',
-    tint: 'bg-indigo-500/10 text-indigo-600',
-  },
-] as const
+const SORT_OPTIONS: { value: ProductSort; label: string }[] = [
+  { value: 'newest', label: '最新上架' },
+  { value: 'sales_desc', label: '销量优先' },
+  { value: 'price_asc', label: '价格从低到高' },
+  { value: 'price_desc', label: '价格从高到低' },
+]
+
+function parseSort(value: string | null): ProductSort {
+  if (
+    value === 'price_asc' ||
+    value === 'price_desc' ||
+    value === 'sales_desc'
+  ) {
+    return value
+  }
+  return 'newest'
+}
+
+function parsePage(value: string | null): number {
+  const num = Number(value)
+  return Number.isInteger(num) && num >= 1 ? num : 1
+}
 
 export function HomePage() {
-  const session = useAuthStore((state) => state.session)
-  const { data: store, isLoading, isError, refetch } = useStoreInfo()
-  const account = session?.account
+  const [searchParams, setSearchParams] = useSearchParams()
+  const categoryId = searchParams.get('category_id') ?? ''
+  const urlKeyword = searchParams.get('keyword') ?? ''
+  const sort = parseSort(searchParams.get('sort'))
+  const page = parsePage(searchParams.get('page'))
+
+  const [keywordInput, setKeywordInput] = useState(urlKeyword)
+
+  useEffect(() => {
+    setKeywordInput(urlKeyword)
+  }, [urlKeyword])
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const trimmed = keywordInput.trim()
+      if (trimmed === urlKeyword) {
+        return
+      }
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev)
+          if (trimmed) {
+            next.set('keyword', trimmed)
+          } else {
+            next.delete('keyword')
+          }
+          next.delete('page')
+          return next
+        },
+        { replace: true },
+      )
+    }, 300)
+    return () => window.clearTimeout(timer)
+  }, [keywordInput, urlKeyword, setSearchParams])
+
+  const { data: store } = useStoreInfo()
+  const categoriesQuery = usePublicCategories()
+  const productsQuery = usePublicProducts({
+    page,
+    page_size: CATALOG_RULES.publicPageSize,
+    category_id: categoryId || undefined,
+    keyword: urlKeyword || undefined,
+    sort,
+  })
+
+  const categories = categoriesQuery.data ?? []
+  const categoryMap = useMemo(() => {
+    const map = new Map<string, string>()
+    for (const item of categories) {
+      map.set(item.id, item.name)
+    }
+    return map
+  }, [categories])
+
+  const updateParams = (patch: Record<string, string | null>) => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev)
+      for (const [key, value] of Object.entries(patch)) {
+        if (value) {
+          next.set(key, value)
+        } else {
+          next.delete(key)
+        }
+      }
+      return next
+    })
+  }
+
+  const hasFilters = Boolean(categoryId || urlKeyword || sort !== 'newest')
+  const products = productsQuery.data?.items ?? []
+  const total = productsQuery.data?.total ?? 0
 
   return (
-    <motion.div
-      variants={prismStaggerContainer}
-      initial="hidden"
-      animate="visible"
-      className="space-y-5"
-    >
-      <section className="grid gap-5 lg:grid-cols-12">
-        <motion.article
-          variants={prismRiseVariants(18)}
-          className="glass-card prism-edge relative overflow-hidden rounded-[2rem] p-7 sm:p-10 lg:col-span-7"
-        >
-          <div className="pointer-events-none absolute -right-14 -bottom-10 hidden h-[340px] w-[340px] opacity-90 sm:block lg:-right-12 lg:top-1/2 lg:h-[360px] lg:w-[360px] lg:-translate-y-1/2">
-            <PrismScene variant="compact" />
-          </div>
-
-          <div className="relative z-10 flex h-full max-w-md flex-col justify-between gap-8">
-            <div className="space-y-5">
-              <div className="flex flex-wrap items-center gap-2.5">
-                {store ? (
-                  <StoreStatusBadge status={store.status} />
-                ) : isLoading ? (
-                  <span className="inline-flex items-center rounded-full border border-primary/15 bg-primary/8 px-3 py-1 text-xs font-medium text-primary">
-                    加载中...
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center rounded-full border border-border bg-white/70 px-3 py-1 text-xs font-medium text-muted-foreground">
-                    状态暂不可用
-                  </span>
-                )}
-              </div>
-
-              <div>
-                <h1 className="font-display text-4xl font-bold tracking-[-0.035em] text-foreground sm:text-5xl sm:leading-[1.12]">
-                  {account ? (
-                    <>
-                      你好，
-                      <span className="brand-prism-text mt-1 block truncate">
-                        {account.nickname || account.username}
-                      </span>
-                    </>
-                  ) : (
-                    '校内便捷购物'
-                  )}
-                </h1>
-                <p className="mt-4 text-sm leading-7 text-muted-foreground sm:text-[15px]">
-                  支持宿舍配送与到店自提，使用模拟代币完成结算。
-                </p>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3">
-              {account ? (
-                <Button
-                  asChild
-                  className="prism-primary-btn prism-glint h-11 rounded-full border-0 px-6 text-sm font-medium"
-                >
-                  <Link to="/profile">
-                    个人中心
-                    <ArrowRight className="size-4" />
-                  </Link>
-                </Button>
-              ) : (
-                <>
-                  <Button
-                    asChild
-                    className="prism-primary-btn prism-glint h-11 rounded-full border-0 px-6 text-sm font-medium"
-                  >
-                    <Link to="/login">
-                      登录
-                      <ArrowRight className="size-4" />
-                    </Link>
-                  </Button>
-                  <Button
-                    asChild
-                    variant="outline"
-                    className="h-11 rounded-full border-white/80 bg-white/75 px-6 text-sm font-medium text-foreground shadow-sm backdrop-blur-md hover:bg-white"
-                  >
-                    <Link to="/register">注册</Link>
-                  </Button>
-                </>
-              )}
-            </div>
-          </div>
-        </motion.article>
-
-        <div className="grid gap-5 sm:grid-cols-2 lg:col-span-5 lg:grid-cols-1">
-          <motion.article
-            variants={prismRiseVariants(18)}
-            className="glass-card rounded-[1.75rem] p-6"
-          >
-            <h2 className="text-sm font-semibold text-foreground">门店信息</h2>
-
-            {isLoading ? (
-              <div className="mt-5 space-y-3">
-                <div className="h-5 w-2/3 animate-pulse rounded-lg bg-secondary" />
-                <div className="h-5 w-4/5 animate-pulse rounded-lg bg-secondary" />
-                <div className="h-5 w-1/2 animate-pulse rounded-lg bg-secondary" />
-              </div>
-            ) : isError ? (
-              <div className="mt-5 flex flex-col items-start gap-3 rounded-2xl border border-border/80 bg-white/60 p-4 text-sm text-muted-foreground">
-                <span>门店信息加载失败</span>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => void refetch()}
-                  className="h-8 rounded-full bg-white px-3.5 text-xs"
-                >
-                  <RefreshCw className="size-3.5" />
-                  重试
-                </Button>
-              </div>
-            ) : (
-              <dl className="mt-4 space-y-3 text-sm">
-                <div className="flex items-start gap-3">
-                  <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                    <Clock3 className="size-4" />
-                  </span>
-                  <div className="min-w-0">
-                    <dt className="text-xs text-muted-foreground">营业时间</dt>
-                    <dd className="mt-0.5 font-medium text-foreground">
-                      {store?.business_hours || '暂未设置'}
-                    </dd>
-                  </div>
-                </div>
-                <div className="flex items-start gap-3">
-                  <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-sky-500/10 text-sky-600">
-                    <MapPin className="size-4" />
-                  </span>
-                  <div className="min-w-0">
-                    <dt className="text-xs text-muted-foreground">自提点</dt>
-                    <dd className="mt-0.5 font-medium text-foreground">
-                      {store?.pickup_address || '暂未设置'}
-                    </dd>
-                  </div>
-                </div>
-                <div className="flex items-start gap-3">
-                  <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-600">
-                    <Phone className="size-4" />
-                  </span>
-                  <div className="min-w-0">
-                    <dt className="text-xs text-muted-foreground">联系电话</dt>
-                    <dd className="font-mono-num mt-0.5 font-medium text-foreground">
-                      {store?.contact_phone || '暂未设置'}
-                    </dd>
-                  </div>
-                </div>
-              </dl>
+    <div className="space-y-5">
+      {/* 精简门店状态栏 */}
+      {store && (
+        <section className="glass-card flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3 text-xs sm:px-5 sm:text-sm">
+          <div className="flex flex-wrap items-center gap-3">
+            <StoreStatusBadge status={store.status} size="sm" />
+            {store.business_hours && (
+              <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+                <Clock3 className="size-3.5 text-primary" />
+                {store.business_hours}
+              </span>
             )}
-          </motion.article>
+            {store.pickup_address && (
+              <span className="hidden items-center gap-1.5 text-muted-foreground sm:inline-flex">
+                <MapPin className="size-3.5 text-sky-600" />
+                {store.pickup_address}
+              </span>
+            )}
+          </div>
+          <span className="font-mono-num text-xs text-muted-foreground">
+            1 代币 = ¥1.00
+          </span>
+        </section>
+      )}
 
-          <motion.article
-            variants={prismRiseVariants(18)}
-            className="glass-card relative overflow-hidden rounded-[1.75rem] p-6"
-          >
-            <div
-              className="pointer-events-none absolute -top-10 -right-10 h-32 w-32 rounded-full blur-2xl"
-              style={{
-                background:
-                  'radial-gradient(circle, rgba(245,158,11,0.28) 0%, transparent 72%)',
-              }}
-              aria-hidden="true"
+      {/* 筛选工具栏：分类胶囊 + 搜索 + 排序 */}
+      <section className="glass-card space-y-3.5 rounded-[1.75rem] p-4 sm:p-5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="relative flex-1 sm:max-w-sm">
+            <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={keywordInput}
+              onChange={(event) => setKeywordInput(event.target.value)}
+              placeholder="搜索商品名称或简介"
+              aria-label="搜索商品"
+              className="h-10 rounded-full border-input/80 bg-white/85 pl-9 pr-9 focus-visible:bg-white"
             />
-            <div className="relative z-10 flex items-start gap-3.5">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-amber-soft text-amber ring-1 ring-amber-500/20">
-                <Coins className="size-5" />
-              </span>
-              <div className="min-w-0">
-                <p className="text-sm font-semibold text-foreground">模拟代币</p>
-                <p className="font-mono-num mt-1.5 inline-flex items-baseline gap-1.5 rounded-xl border border-amber-500/20 bg-white/75 px-3 py-1 text-xs font-medium text-amber-foreground">
-                  <span>1 代币</span>
-                  <span className="opacity-50">=</span>
-                  <span>¥1.00</span>
-                </p>
-                <p className="mt-2.5 text-xs leading-relaxed text-muted-foreground">
-                  用于站内充值、下单与退款
-                </p>
-              </div>
-            </div>
-          </motion.article>
+            {keywordInput && (
+              <button
+                type="button"
+                aria-label="清空搜索"
+                onClick={() => setKeywordInput('')}
+                className="absolute top-1/2 right-3 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              >
+                <X className="size-3.5" />
+              </button>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Select
+              value={sort}
+              onValueChange={(value) =>
+                updateParams({
+                  sort: value === 'newest' ? null : value,
+                  page: null,
+                })
+              }
+            >
+              <SelectTrigger
+                aria-label="排序方式"
+                className="h-10 w-40 rounded-full border-input/80 bg-white/85 text-sm"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className="glass-panel rounded-2xl">
+                {SORT_OPTIONS.map((option) => (
+                  <SelectItem
+                    key={option.value}
+                    value={option.value}
+                    className="rounded-xl"
+                  >
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            {hasFilters && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setKeywordInput('')
+                  setSearchParams({})
+                }}
+                className="h-10 rounded-full px-3 text-xs text-muted-foreground hover:text-foreground"
+              >
+                重置
+              </Button>
+            )}
+          </div>
         </div>
+
+        {/* 分类胶囊条 */}
+        {!categoriesQuery.isError && (
+          <div
+            className="flex items-center gap-1.5 overflow-x-auto pb-0.5"
+            role="tablist"
+            aria-label="商品分类"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={!categoryId}
+              onClick={() => updateParams({ category_id: null, page: null })}
+              className="relative shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors sm:text-sm"
+            >
+              {!categoryId && (
+                <motion.span
+                  layoutId="catalog-category-pill"
+                  transition={PRISM_SPRING.indicator}
+                  className="prism-primary-btn absolute inset-0 rounded-full"
+                />
+              )}
+              <span
+                className={`relative z-10 ${
+                  !categoryId
+                    ? 'text-white'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                全部
+              </span>
+            </button>
+
+            {categoriesQuery.isLoading
+              ? Array.from({ length: 4 }).map((_, index) => (
+                  <Skeleton
+                    key={index}
+                    className="h-8 w-16 shrink-0 rounded-full"
+                  />
+                ))
+              : categories.map((category) => {
+                  const active = categoryId === category.id
+                  return (
+                    <button
+                      key={category.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() =>
+                        updateParams({
+                          category_id: category.id,
+                          page: null,
+                        })
+                      }
+                      className="relative shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors sm:text-sm"
+                    >
+                      {active && (
+                        <motion.span
+                          layoutId="catalog-category-pill"
+                          transition={PRISM_SPRING.indicator}
+                          className="prism-primary-btn absolute inset-0 rounded-full"
+                        />
+                      )}
+                      <span
+                        className={`relative z-10 ${
+                          active
+                            ? 'text-white'
+                            : 'text-muted-foreground hover:text-foreground'
+                        }`}
+                      >
+                        {category.name}
+                      </span>
+                    </button>
+                  )
+                })}
+          </div>
+        )}
       </section>
 
-      <section className="grid gap-4 sm:grid-cols-2">
-        {SERVICE_TILES.map((item) => {
-          const Icon = item.icon
-          return (
-            <motion.article
-              key={item.title}
-              variants={prismRiseVariants(14)}
-              whileHover={{ y: -3 }}
-              transition={PRISM_SPRING.tactile}
-              className="glass-card flex items-start gap-3.5 rounded-2xl p-5"
+      {/* 商品网格 */}
+      {productsQuery.isLoading ? (
+        <section className="grid grid-cols-2 gap-3.5 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
+          {Array.from({ length: 8 }).map((_, index) => (
+            <div
+              key={index}
+              className="glass-card space-y-3 rounded-[1.5rem] p-3"
             >
-              <span
-                className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${item.tint}`}
-              >
-                <Icon className="size-4.5" />
-              </span>
-              <div className="min-w-0">
-                <h3 className="text-sm font-semibold text-foreground">
-                  {item.title}
-                </h3>
-                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                  {item.detail}
-                </p>
-              </div>
-            </motion.article>
-          )
-        })}
-      </section>
-    </motion.div>
+              <Skeleton className="aspect-square w-full rounded-2xl" />
+              <Skeleton className="h-4 w-3/4 rounded-md" />
+              <Skeleton className="h-5 w-1/2 rounded-md" />
+            </div>
+          ))}
+        </section>
+      ) : productsQuery.isError ? (
+        <section className="glass-card flex flex-col items-center justify-center gap-3 rounded-[1.75rem] px-6 py-16 text-center">
+          <p className="text-sm font-medium text-foreground">商品加载失败</p>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => void productsQuery.refetch()}
+            className="h-9 rounded-full bg-white px-4 text-xs"
+          >
+            <RefreshCw className="size-3.5" />
+            重试
+          </Button>
+        </section>
+      ) : products.length === 0 ? (
+        <section className="glass-card flex flex-col items-center justify-center gap-3 rounded-[1.75rem] px-6 py-16 text-center">
+          <PackageOpen className="size-10 text-muted-foreground/60" />
+          <p className="text-sm font-medium text-foreground">
+            {hasFilters ? '没有找到匹配的商品' : '暂无在售商品'}
+          </p>
+          {hasFilters && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setKeywordInput('')
+                setSearchParams({})
+              }}
+              className="h-9 rounded-full bg-white px-4 text-xs"
+            >
+              查看全部商品
+            </Button>
+          )}
+        </section>
+      ) : (
+        <>
+          <section
+            className={`grid grid-cols-2 gap-3.5 transition-opacity sm:gap-4 md:grid-cols-3 lg:grid-cols-4 ${
+              productsQuery.isFetching ? 'opacity-70' : 'opacity-100'
+            }`}
+          >
+            {products.map((product) => (
+              <ProductCard
+                key={product.id}
+                product={product}
+                categoryName={categoryMap.get(product.category_id)}
+              />
+            ))}
+          </section>
+
+          <PaginationBar
+            page={page}
+            pageSize={CATALOG_RULES.publicPageSize}
+            total={total}
+            onPageChange={(nextPage) =>
+              updateParams({ page: nextPage <= 1 ? null : String(nextPage) })
+            }
+            className="pt-2"
+          />
+        </>
+      )}
+    </div>
   )
 }

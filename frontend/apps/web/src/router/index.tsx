@@ -3,6 +3,7 @@ import { CustomerShell } from '@/app/CustomerShell'
 import { ProfilePage } from '@/features/account/pages/ProfilePage'
 import { LoginPage } from '@/features/auth/pages/LoginPage'
 import { RegisterPage } from '@/features/auth/pages/RegisterPage'
+import { ProductDetailPage } from '@/features/catalog/pages/ProductDetailPage'
 import { HomePage } from '@/pages/HomePage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { GuestOnly, RequireAuth } from '@/router/guards'
@@ -19,6 +20,7 @@ export const router = createBrowserRouter([
     element: <CustomerShell />,
     children: [
       { path: '/', element: <HomePage /> },
+      { path: '/products/:id', element: <ProductDetailPage /> },
       {
         element: <RequireAuth />,
         children: [{ path: '/profile', element: <ProfilePage /> }],
