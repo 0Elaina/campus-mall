@@ -145,8 +145,11 @@ export function UserWalletSheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="glass-panel flex w-full flex-col gap-5 overflow-y-auto sm:max-w-lg">
-        <SheetHeader className="pb-0">
+      <SheetContent
+        side="right"
+        className="glass-panel flex w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-lg"
+      >
+        <SheetHeader className="shrink-0 border-b border-border/70 px-6 py-5 pr-12">
           <SheetTitle className="flex items-center gap-2">
             <Wallet className="size-4.5 text-primary" />
             钱包与人工调账
@@ -158,8 +161,9 @@ export function UserWalletSheet({
           </SheetDescription>
         </SheetHeader>
 
-        {/* 余额卡片 */}
-        <section className="solid-panel space-y-1.5 rounded-2xl p-4">
+        <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
+          {/* 余额卡片 */}
+          <section className="solid-panel space-y-1.5 rounded-2xl p-4 sm:p-5">
           <p className="text-xs text-muted-foreground">
             当前代币余额（1 代币 = ¥1.00）
           </p>
@@ -193,11 +197,11 @@ export function UserWalletSheet({
           )}
         </section>
 
-        {/* 人工调账表单 */}
-        <form
-          onSubmit={handleSubmit}
-          className="solid-panel space-y-3.5 rounded-2xl p-4"
-        >
+          {/* 人工调账表单 */}
+          <form
+            onSubmit={handleSubmit}
+            className="solid-panel space-y-4 rounded-2xl p-4 sm:p-5"
+          >
           <h3 className="text-sm font-semibold text-foreground">人工调账</h3>
 
           <div className="grid grid-cols-2 gap-2">
@@ -280,8 +284,8 @@ export function UserWalletSheet({
           </Button>
         </form>
 
-        {/* 最近流水 */}
-        <section className="space-y-2.5 pb-4">
+          {/* 最近流水 */}
+          <section className="space-y-3">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-sm font-semibold text-foreground">最近流水</h3>
             {account && (
@@ -340,9 +344,10 @@ export function UserWalletSheet({
                   </div>
                 </div>
               ))}
-            </div>
-          )}
-        </section>
+              </div>
+            )}
+          </section>
+        </div>
       </SheetContent>
     </Sheet>
   )
