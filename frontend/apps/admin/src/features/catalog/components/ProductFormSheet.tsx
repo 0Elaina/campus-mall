@@ -57,8 +57,98 @@ export function ProductFormSheet({
   product,
   categories,
 }: ProductFormSheetProps) {
+  const queryClient = useQueryClient()
+  const activeIdRef = useRef<string | null>(null)
+  const [uploadedCoverMap, setUploadedCoverMap] = useState<
+    Record<string, string>
+  >({})
+
+  useEffect(() => {
+    activeIdRef.current = open ? (product?.id ?? 'new') : null
+  }, [open, product?.id])
+
+  // 将变更 mutation 留在常驻外壳层，确保关闭/重开抽屉期间在途请求仍受互斥保护
+  const uploadCoverMutation = useMutation({
+    mutationFn: ({ id, file }: { id: string; file: File }) =>
+      catalogApi.uploadProductCover(id, file),
+    onSuccess: (updated, { id }) => {
+      invalidateAdminCatalog(queryClient)
+      if (activeIdRef.current === id) {
+        setUploadedCoverMap((prev) => ({ ...prev, [id]: updated.cover_path }))
+        toast.success('封面已更新')
+      }
+    },
+  })
+
+  const saveMutation = useMutation({
+    mutationFn: async ({
+      values,
+      targetProduct,
+      pendingCover,
+    }: {
+      values: ProductFormValues
+      targetProduct: Product | null
+      pendingCover: File | null
+    }) => {
+      const priceCents = parseYuanToCents(values.price_yuan)
+      if (priceCents === null) {
+        throw new Error('价格格式无效')
+      }
+      if (targetProduct) {
+        await catalogApi.updateProduct(targetProduct.id, {
+          category_id: values.category_id,
+          name: values.name,
+          description: values.description || undefined,
+          price_cents: priceCents,
+          status: values.status,
+        })
+        return {
+          coverFailed: false,
+          wasEditing: true,
+          targetKey: targetProduct.id,
+        }
+      }
+      const created = await catalogApi.createProduct({
+        category_id: values.category_id,
+        name: values.name,
+        description: values.description || undefined,
+        price_cents: priceCents,
+        stock: values.stock === '' ? 0 : Number(values.stock),
+        status: values.status,
+      })
+      if (!pendingCover) {
+        return { coverFailed: false, wasEditing: false, targetKey: 'new' }
+      }
+      try {
+        await catalogApi.uploadProductCover(created.id, pendingCover)
+        return { coverFailed: false, wasEditing: false, targetKey: 'new' }
+      } catch {
+        return { coverFailed: true, wasEditing: false, targetKey: 'new' }
+      }
+    },
+    onSuccess: ({ coverFailed, wasEditing, targetKey }) => {
+      invalidateAdminCatalog(queryClient)
+      if (coverFailed) {
+        toast.warning('商品已创建，但封面上传失败，可在编辑中重试')
+      } else {
+        toast.success(wasEditing ? '商品已更新' : '商品已创建')
+      }
+      if (activeIdRef.current === targetKey) {
+        onOpenChange(false)
+      }
+    },
+  })
+
+  const isBusy = saveMutation.isPending || uploadCoverMutation.isPending
+
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
+    <Sheet
+      open={open}
+      onOpenChange={(next) => {
+        if (!next && isBusy) return
+        onOpenChange(next)
+      }}
+    >
       <SheetContent
         side="right"
         className="glass-panel flex w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-lg"
@@ -68,7 +158,26 @@ export function ProductFormSheet({
             key={product?.id ?? 'new'}
             product={product}
             categories={categories}
-            onClose={() => onOpenChange(false)}
+            uploadedCoverPath={
+              product ? uploadedCoverMap[product.id] : undefined
+            }
+            isSaving={saveMutation.isPending}
+            isUploadingCover={uploadCoverMutation.isPending}
+            onUploadCover={(id, file) => {
+              if (uploadCoverMutation.isPending) return
+              uploadCoverMutation.mutate({ id, file })
+            }}
+            onSubmitSave={(values, pendingCover) => {
+              if (saveMutation.isPending) return
+              saveMutation.mutate({
+                values,
+                targetProduct: product,
+                pendingCover,
+              })
+            }}
+            onClose={() => {
+              if (!isBusy) onOpenChange(false)
+            }}
           />
         )}
       </SheetContent>
@@ -79,23 +188,27 @@ export function ProductFormSheet({
 interface ProductFormBodyProps {
   product: Product | null
   categories: Category[]
+  uploadedCoverPath?: string
+  isSaving: boolean
+  isUploadingCover: boolean
+  onUploadCover: (id: string, file: File) => void
+  onSubmitSave: (values: ProductFormValues, pendingCover: File | null) => void
   onClose: () => void
 }
 
 function ProductFormBody({
   product,
   categories,
+  uploadedCoverPath,
+  isSaving,
+  isUploadingCover,
+  onUploadCover,
+  onSubmitSave,
   onClose,
 }: ProductFormBodyProps) {
-  const queryClient = useQueryClient()
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const mountedRef = useRef(true)
-
   const [pendingCover, setPendingCover] = useState<File | null>(null)
   const [previewUrl, setPreviewUrl] = useState('')
-  const [currentCoverPath, setCurrentCoverPath] = useState(
-    product?.cover_path ?? '',
-  )
 
   const isEditing = Boolean(product)
 
@@ -120,13 +233,6 @@ function ProductFormBody({
         },
   })
 
-  useEffect(() => {
-    mountedRef.current = true
-    return () => {
-      mountedRef.current = false
-    }
-  }, [])
-
   // 分类加载晚于打开新增抽屉时，仅补填尚未选择的默认分类
   useEffect(() => {
     if (isEditing || categories.length === 0 || form.getValues('category_id')) {
@@ -145,77 +251,17 @@ function ProductFormBody({
     }
   }, [previewUrl])
 
-  const uploadCoverMutation = useMutation({
-    mutationFn: ({ id, file }: { id: string; file: File }) =>
-      catalogApi.uploadProductCover(id, file),
-    onSuccess: (updated) => {
-      invalidateAdminCatalog(queryClient)
-      if (!mountedRef.current) {
-        return
-      }
-      setCurrentCoverPath(updated.cover_path)
-      toast.success('封面已更新')
-    },
-  })
-
-  const saveMutation = useMutation({
-    mutationFn: async (values: ProductFormValues) => {
-      const priceCents = parseYuanToCents(values.price_yuan)
-      if (priceCents === null) {
-        throw new Error('价格格式无效')
-      }
-      if (product) {
-        await catalogApi.updateProduct(product.id, {
-          category_id: values.category_id,
-          name: values.name,
-          description: values.description || undefined,
-          price_cents: priceCents,
-          status: values.status,
-        })
-        return { coverFailed: false, wasEditing: true }
-      }
-      const created = await catalogApi.createProduct({
-        category_id: values.category_id,
-        name: values.name,
-        description: values.description || undefined,
-        price_cents: priceCents,
-        stock: values.stock === '' ? 0 : Number(values.stock),
-        status: values.status,
-      })
-      if (!pendingCover) {
-        return { coverFailed: false, wasEditing: false }
-      }
-      try {
-        await catalogApi.uploadProductCover(created.id, pendingCover)
-        return { coverFailed: false, wasEditing: false }
-      } catch {
-        return { coverFailed: true, wasEditing: false }
-      }
-    },
-    onSuccess: ({ coverFailed, wasEditing }) => {
-      invalidateAdminCatalog(queryClient)
-      if (coverFailed) {
-        toast.warning('商品已创建，但封面上传失败，可在编辑中重试')
-      } else {
-        toast.success(wasEditing ? '商品已更新' : '商品已创建')
-      }
-      if (mountedRef.current) {
-        onClose()
-      }
-    },
-  })
-
   const handleCoverPick = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     event.target.value = ''
-    if (!file) return
+    if (!file || isUploadingCover) return
     const err = validateImageFile(file)
     if (err) {
       toast.error(err)
       return
     }
     if (product) {
-      uploadCoverMutation.mutate({ id: product.id, file })
+      onUploadCover(product.id, file)
       return
     }
     setPendingCover(file)
@@ -223,10 +269,11 @@ function ProductFormBody({
   }
 
   const handleFormSubmit = form.handleSubmit((values) => {
-    saveMutation.mutate(values)
+    onSubmitSave(values, pendingCover)
   })
 
-  const displayCover = previewUrl || resolveMediaUrl(currentCoverPath)
+  const displayCover =
+    previewUrl || resolveMediaUrl(uploadedCoverPath ?? product?.cover_path ?? '')
 
   return (
     <>
@@ -256,7 +303,7 @@ function ProductFormBody({
             ) : (
               <Package className="size-7" />
             )}
-            {uploadCoverMutation.isPending && (
+            {isUploadingCover && (
               <div className="absolute inset-0 flex items-center justify-center bg-white/70">
                 <Loader2 className="size-5 animate-spin text-primary" />
               </div>
@@ -271,7 +318,7 @@ function ProductFormBody({
               type="button"
               variant="outline"
               size="sm"
-              disabled={uploadCoverMutation.isPending}
+              disabled={isUploadingCover || isSaving}
               onClick={() => fileInputRef.current?.click()}
               className="h-8 rounded-full bg-white px-3 text-xs"
             >
@@ -419,6 +466,7 @@ function ProductFormBody({
         <Button
           type="button"
           variant="outline"
+          disabled={isSaving || isUploadingCover}
           onClick={onClose}
           className="rounded-full"
         >
@@ -427,10 +475,10 @@ function ProductFormBody({
         <Button
           type="submit"
           form="product-form"
-          disabled={saveMutation.isPending || categories.length === 0}
+          disabled={isSaving || isUploadingCover || categories.length === 0}
           className="prism-primary-btn rounded-full border-0 px-6"
         >
-          {saveMutation.isPending && <Loader2 className="size-4 animate-spin" />}
+          {isSaving && <Loader2 className="size-4 animate-spin" />}
           保存
         </Button>
       </SheetFooter>
