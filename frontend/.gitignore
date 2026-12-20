@@ -1,2 +1,6 @@
 # Monorepo 工作区公共依赖目录
 node_modules/
+
+# Playwright 端到端测试产物
+test-results/
+playwright-report/
