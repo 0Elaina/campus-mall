@@ -1,22 +1,29 @@
 import {
-  formatDate,
+  formatDateTime,
   getAccountInitials,
   resolveMediaUrl,
 } from '@campus-mall/shared'
-import { Avatar, AvatarFallback, AvatarImage } from '@campus-mall/ui/components/avatar'
+import {
+  Avatar,
+  AvatarFallback,
+  AvatarImage,
+} from '@campus-mall/ui/components/avatar'
 import { Badge } from '@campus-mall/ui/components/badge'
 import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from '@campus-mall/ui/components/card'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@campus-mall/ui/components/tabs'
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from '@campus-mall/ui/components/tabs'
+import {
+  prismRiseVariants,
+  prismStaggerContainer,
+} from '@campus-mall/ui/lib/motion'
 import { motion } from 'framer-motion'
-import { ShieldCheck, UserRound } from 'lucide-react'
+import { CalendarDays, LockKeyhole, UserRound } from 'lucide-react'
+import { ProfileForm } from '@/features/account/components/ProfileForm'
+import { SecurityForm } from '@/features/account/components/SecurityForm'
 import { useAuthStore } from '@/lib/runtime'
-import { ProfileForm } from '../components/ProfileForm'
-import { SecurityForm } from '../components/SecurityForm'
 
 export function SettingsPage() {
   const account = useAuthStore((state) => state.session?.account)
@@ -25,80 +32,76 @@ export function SettingsPage() {
     return null
   }
 
+  const avatarSrc = resolveMediaUrl(account.avatar_path)
+
   return (
     <motion.div
-      initial={{ opacity: 0, y: 14 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ type: 'spring', stiffness: 320, damping: 28 }}
-      className="flex max-w-4xl flex-col gap-6"
+      variants={prismStaggerContainer}
+      initial="hidden"
+      animate="visible"
+      className="max-w-3xl space-y-4"
     >
-      <Card className="surface-card rounded-3xl">
-        <CardContent className="flex items-center gap-4 p-6">
-          <Avatar className="size-14 border border-border/70">
-            <AvatarImage
-              src={resolveMediaUrl(account.avatar_path)}
-              alt={account.nickname}
-            />
-            <AvatarFallback className="bg-primary-soft text-base font-semibold text-primary">
-              {getAccountInitials(account.nickname, account.username)}
-            </AvatarFallback>
-          </Avatar>
-          <div className="min-w-0 space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="truncate text-lg font-semibold text-foreground">
-                {account.nickname}
-              </h2>
-              <Badge variant="outline" className="rounded-full text-[11px]">
-                管理员
-              </Badge>
-            </div>
-            <p className="text-xs tabular-num text-muted-foreground">
-              @{account.username} · 创建于 {formatDate(account.created_at)}
-            </p>
+      <motion.section
+        variants={prismRiseVariants(12)}
+        className="solid-panel flex flex-col gap-4 rounded-2xl p-5 sm:flex-row sm:items-center sm:p-6"
+      >
+        <Avatar className="size-14 ring-2 ring-slate-100">
+          {avatarSrc && (
+            <AvatarImage src={avatarSrc} alt={account.nickname} />
+          )}
+          <AvatarFallback className="bg-slate-900 text-base font-semibold text-white">
+            {getAccountInitials(account.nickname, account.username)}
+          </AvatarFallback>
+        </Avatar>
+        <div className="min-w-0 flex-1 space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="font-display truncate text-xl font-bold text-foreground">
+              {account.nickname || account.username}
+            </h2>
+            <Badge className="rounded-full bg-slate-900 px-2.5 py-0.5 text-[11px] font-medium text-sky-300 hover:bg-slate-900">
+              {account.role}
+            </Badge>
           </div>
-        </CardContent>
-      </Card>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+            <span className="font-mono-num">@{account.username}</span>
+            <span className="inline-flex items-center gap-1.5">
+              <CalendarDays className="size-3.5" />
+              创建于 {formatDateTime(account.created_at)}
+            </span>
+          </div>
+        </div>
+      </motion.section>
 
-      <Tabs defaultValue="profile" className="w-full space-y-4">
-        <TabsList className="h-11 rounded-full border border-border/70 bg-secondary/75 p-1">
-          <TabsTrigger
-            value="profile"
-            className="rounded-full px-5 text-sm data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-xs"
-          >
-            <UserRound className="mr-1.5 size-4" />
-            个人资料
-          </TabsTrigger>
-          <TabsTrigger
-            value="security"
-            className="rounded-full px-5 text-sm data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-xs"
-          >
-            <ShieldCheck className="mr-1.5 size-4" />
-            安全设置
-          </TabsTrigger>
-        </TabsList>
+      <motion.section
+        variants={prismRiseVariants(12)}
+        className="solid-panel rounded-2xl p-5 sm:p-6"
+      >
+        <Tabs defaultValue="profile" className="space-y-5">
+          <TabsList className="h-10 rounded-full bg-muted/80 p-1">
+            <TabsTrigger
+              value="profile"
+              className="rounded-full px-4 text-sm data-[state=active]:bg-white data-[state=active]:text-foreground data-[state=active]:shadow-xs"
+            >
+              <UserRound className="size-4" />
+              基本资料
+            </TabsTrigger>
+            <TabsTrigger
+              value="security"
+              className="rounded-full px-4 text-sm data-[state=active]:bg-white data-[state=active]:text-foreground data-[state=active]:shadow-xs"
+            >
+              <LockKeyhole className="size-4" />
+              安全设置
+            </TabsTrigger>
+          </TabsList>
 
-        <TabsContent value="profile" className="mt-0">
-          <Card className="surface-card rounded-3xl">
-            <CardHeader>
-              <CardTitle className="text-base">基本资料</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <ProfileForm account={account} />
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="security" className="mt-0">
-          <Card className="surface-card rounded-3xl">
-            <CardHeader>
-              <CardTitle className="text-base">修改密码</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <SecurityForm />
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
+          <TabsContent value="profile" className="mt-0">
+            <ProfileForm />
+          </TabsContent>
+          <TabsContent value="security" className="mt-0">
+            <SecurityForm />
+          </TabsContent>
+        </Tabs>
+      </motion.section>
     </motion.div>
   )
 }
