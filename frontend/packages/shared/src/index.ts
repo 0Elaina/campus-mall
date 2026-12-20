@@ -1,5 +1,6 @@
 export { createAccountApi, type AccountApi } from './api/account'
 export { createAddressApi, type AddressApi } from './api/address'
+export { createAiApi, type AiApi } from './api/ai'
 export { createAuthApi, type AuthApi } from './api/auth'
 export { createCartApi, type CartApi } from './api/cart'
 export { createCatalogApi, type CatalogApi } from './api/catalog'
@@ -24,6 +25,17 @@ export {
   type Address,
   type SaveAddressPayload,
 } from './types/address'
+export {
+  AI_RULES,
+  type AiChatMessage,
+  type AiChatRole,
+  type AiDeltaEvent,
+  type AiDoneEvent,
+  type AiErrorEvent,
+  type AiRecommendedProduct,
+  type AiStatusEvent,
+  type AiStreamHandlers,
+} from './types/ai'
 export type {
   Account,
   AccountStatus,

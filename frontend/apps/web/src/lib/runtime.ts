@@ -1,6 +1,7 @@
 import {
   createAccountApi,
   createAddressApi,
+  createAiApi,
   createAuthApi,
   createAuthStore,
   createCartApi,
@@ -19,6 +20,7 @@ export const queryClient = createQueryClient()
 export const authApi = createAuthApi(http)
 export const accountApi = createAccountApi(http)
 export const addressApi = createAddressApi(http)
+export const aiApi = createAiApi(http, useAuthStore)
 export const cartApi = createCartApi(http)
 export const storeApi = createStoreApi(http)
 export const catalogApi = createCatalogApi(http)
