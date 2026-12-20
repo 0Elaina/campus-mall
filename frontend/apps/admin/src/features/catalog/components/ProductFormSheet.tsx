@@ -3,7 +3,6 @@ import {
   useRef,
   useState,
   type ChangeEvent,
-  type FormEvent,
 } from 'react'
 import {
   formatCentsToYuanInput,
@@ -60,8 +59,8 @@ export function ProductFormSheet({
 }: ProductFormSheetProps) {
   const queryClient = useQueryClient()
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const formSessionRef = useRef(0)
   const lastInitKeyRef = useRef('')
+  const activeProductIdRef = useRef<string | null>(null)
   const categoriesRef = useRef(categories)
 
   const [pendingCover, setPendingCover] = useState<File | null>(null)
@@ -99,9 +98,8 @@ export function ProductFormSheet({
 
   const productId = product?.id ?? null
 
-  // 每次打开抽屉或切换编辑对象 ID 时递增实例代号，防止迟到响应污染新表单
   useEffect(() => {
-    formSessionRef.current += 1
+    activeProductIdRef.current = open ? productId : null
     if (!open) {
       lastInitKeyRef.current = ''
       return
@@ -160,21 +158,11 @@ export function ProductFormSheet({
   }, [previewUrl])
 
   const uploadCoverMutation = useMutation({
-    mutationFn: async ({
-      id,
-      file,
-      requestSession,
-    }: {
-      id: string
-      file: File
-      requestSession: number
-    }) => ({
-      updated: await catalogApi.uploadProductCover(id, file),
-      requestSession,
-    }),
-    onSuccess: ({ updated, requestSession }) => {
+    mutationFn: ({ id, file }: { id: string; file: File }) =>
+      catalogApi.uploadProductCover(id, file),
+    onSuccess: (updated, { id }) => {
       invalidateAdminCatalog(queryClient)
-      if (formSessionRef.current !== requestSession) {
+      if (activeProductIdRef.current !== id) {
         return
       }
       setCurrentCoverPath(updated.cover_path)
@@ -187,30 +175,24 @@ export function ProductFormSheet({
       values,
       targetProduct,
       coverFile,
-      requestSession,
     }: {
       values: ProductFormValues
       targetProduct: Product | null
       coverFile: File | null
-      requestSession: number
     }) => {
       const priceCents = parseYuanToCents(values.price_yuan)
       if (priceCents === null) {
         throw new Error('价格格式无效')
       }
       if (targetProduct) {
-        return {
-          product: await catalogApi.updateProduct(targetProduct.id, {
-            category_id: values.category_id,
-            name: values.name,
-            description: values.description || undefined,
-            price_cents: priceCents,
-            status: values.status,
-          }),
-          coverFailed: false,
-          wasEditing: true,
-          requestSession,
-        }
+        await catalogApi.updateProduct(targetProduct.id, {
+          category_id: values.category_id,
+          name: values.name,
+          description: values.description || undefined,
+          price_cents: priceCents,
+          status: values.status,
+        })
+        return { coverFailed: false, wasEditing: true }
       }
       const created = await catalogApi.createProduct({
         category_id: values.category_id,
@@ -221,38 +203,17 @@ export function ProductFormSheet({
         status: values.status,
       })
       if (!coverFile) {
-        return {
-          product: created,
-          coverFailed: false,
-          wasEditing: false,
-          requestSession,
-        }
+        return { coverFailed: false, wasEditing: false }
       }
       try {
-        const withCover = await catalogApi.uploadProductCover(
-          created.id,
-          coverFile,
-        )
-        return {
-          product: withCover,
-          coverFailed: false,
-          wasEditing: false,
-          requestSession,
-        }
+        await catalogApi.uploadProductCover(created.id, coverFile)
+        return { coverFailed: false, wasEditing: false }
       } catch {
-        return {
-          product: created,
-          coverFailed: true,
-          wasEditing: false,
-          requestSession,
-        }
+        return { coverFailed: true, wasEditing: false }
       }
     },
-    onSuccess: ({ coverFailed, wasEditing, requestSession }) => {
+    onSuccess: ({ coverFailed, wasEditing }) => {
       invalidateAdminCatalog(queryClient)
-      if (formSessionRef.current !== requestSession) {
-        return
-      }
       if (coverFailed) {
         toast.warning('商品已创建，但封面上传失败，可在编辑中重试')
       } else {
@@ -274,28 +235,20 @@ export function ProductFormSheet({
       return
     }
     if (product) {
-      uploadCoverMutation.mutate({
-        id: product.id,
-        file,
-        requestSession: formSessionRef.current,
-      })
+      uploadCoverMutation.mutate({ id: product.id, file })
       return
     }
     setPendingCover(file)
     setPreviewUrl(URL.createObjectURL(file))
   }
 
-  const handleFormSubmit = (event: FormEvent<HTMLFormElement>) => {
-    const requestSession = formSessionRef.current
-    void form.handleSubmit((values) =>
-      saveMutation.mutate({
-        values,
-        targetProduct: product,
-        coverFile: pendingCover,
-        requestSession,
-      }),
-    )(event)
-  }
+  const handleFormSubmit = form.handleSubmit((values) => {
+    saveMutation.mutate({
+      values,
+      targetProduct: product,
+      coverFile: pendingCover,
+    })
+  })
 
   const displayCover = previewUrl || resolveMediaUrl(currentCoverPath)
 

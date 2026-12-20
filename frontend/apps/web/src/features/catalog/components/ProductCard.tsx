@@ -1,8 +1,6 @@
 import {
   CATALOG_RULES,
-  captureSessionIdentity,
   formatPrice,
-  isSameSession,
   resolveMediaUrl,
   type Product,
 } from '@campus-mall/shared'
@@ -42,14 +40,11 @@ export function ProductCard({ product, categoryName }: ProductCardProps) {
       })
       return
     }
-    const started = captureSessionIdentity(useAuthStore)
     addToCart.mutate(
       { product_id: product.id, quantity: 1 },
       {
         onSuccess: () => {
-          if (isSameSession(useAuthStore, started)) {
-            toast.success(`已加入购物车：${product.name}`)
-          }
+          toast.success(`已加入购物车：${product.name}`)
         },
       },
     )

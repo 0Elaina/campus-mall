@@ -1,4 +1,4 @@
-import { useEffect, useRef, type FormEvent } from 'react'
+import { useEffect } from 'react'
 import { type Product } from '@campus-mall/shared'
 import { Button } from '@campus-mall/ui/components/button'
 import {
@@ -35,7 +35,6 @@ export function StockAdjustDialog({
   onClose,
 }: StockAdjustDialogProps) {
   const queryClient = useQueryClient()
-  const formSessionRef = useRef(0)
   const productId = product?.id ?? null
 
   const form = useForm<StockDeltaFormValues>({
@@ -44,7 +43,6 @@ export function StockAdjustDialog({
   })
 
   useEffect(() => {
-    formSessionRef.current += 1
     if (productId) {
       form.reset({ delta: '' })
     }
@@ -58,41 +56,24 @@ export function StockAdjustDialog({
   const snapshotNegative = previewStock !== null && previewStock < 0
 
   const adjustMutation = useMutation({
-    mutationFn: async ({
-      targetId,
-      delta,
-      requestSession,
-    }: {
-      targetId: string
-      delta: number
-      requestSession: number
-    }) => ({
-      updated: await catalogApi.adjustProductStock(targetId, { delta }),
-      requestSession,
-    }),
-    onSuccess: ({ updated, requestSession }) => {
+    mutationFn: ({ targetId, delta }: { targetId: string; delta: number }) =>
+      catalogApi.adjustProductStock(targetId, { delta }),
+    onSuccess: (updated) => {
       invalidateAdminCatalog(queryClient)
-      if (formSessionRef.current !== requestSession) {
-        return
-      }
       toast.success(`库存已调整为 ${updated.stock}`)
       onClose()
     },
   })
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    const requestSession = formSessionRef.current
-    void form.handleSubmit((values) => {
-      if (!product) {
-        return
-      }
-      adjustMutation.mutate({
-        targetId: product.id,
-        delta: Number(values.delta.trim()),
-        requestSession,
-      })
-    })(event)
-  }
+  const handleSubmit = form.handleSubmit((values) => {
+    if (!product) {
+      return
+    }
+    adjustMutation.mutate({
+      targetId: product.id,
+      delta: Number(values.delta.trim()),
+    })
+  })
 
   return (
     <Dialog

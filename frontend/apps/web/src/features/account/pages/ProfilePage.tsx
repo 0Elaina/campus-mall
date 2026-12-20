@@ -20,7 +20,7 @@ import {
   prismStaggerContainer,
 } from '@campus-mall/ui/lib/motion'
 import { motion } from 'framer-motion'
-import { CalendarDays, LockKeyhole, MapPin, UserRound } from 'lucide-react'
+import { CalendarDays, LockKeyhole, MapPin, UserRound, Wallet } from 'lucide-react'
 import { Link } from 'react-router'
 import { ProfileForm } from '@/features/account/components/ProfileForm'
 import { SecurityForm } from '@/features/account/components/SecurityForm'
@@ -79,17 +79,30 @@ export function ProfilePage() {
             </div>
           </div>
 
-          <Button
-            asChild
-            variant="outline"
-            size="sm"
-            className="shrink-0 rounded-full border-white/90 bg-white/80 px-4 hover:bg-white"
-          >
-            <Link to="/addresses">
-              <MapPin className="size-4 text-primary" />
-              收货地址
-            </Link>
-          </Button>
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <Button
+              asChild
+              variant="outline"
+              size="sm"
+              className="rounded-full border-white/90 bg-white/80 px-4 hover:bg-white"
+            >
+              <Link to="/wallet">
+                <Wallet className="size-4 text-primary" />
+                我的钱包
+              </Link>
+            </Button>
+            <Button
+              asChild
+              variant="outline"
+              size="sm"
+              className="rounded-full border-white/90 bg-white/80 px-4 hover:bg-white"
+            >
+              <Link to="/addresses">
+                <MapPin className="size-4 text-primary" />
+                收货地址
+              </Link>
+            </Button>
+          </div>
         </div>
       </motion.section>
 

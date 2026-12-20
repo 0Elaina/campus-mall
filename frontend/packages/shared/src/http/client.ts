@@ -4,12 +4,6 @@ import axios, {
   type InternalAxiosRequestConfig,
 } from 'axios'
 import { toast } from 'sonner'
-import {
-  assertSameSession,
-  createSessionChangedError,
-  isSameSession,
-  type SessionIdentity,
-} from '../auth/auth-session'
 import type { AuthStore } from '../auth/auth-store'
 import type { ApiResponse, AuthSession } from '../types/api'
 import { ApiError, isApiError } from './api-error'
@@ -17,9 +11,8 @@ import { ApiError, isApiError } from './api-error'
 declare module 'axios' {
   interface AxiosRequestConfig {
     skipAuth?: boolean
-    expectedSession?: SessionIdentity
     _retried?: boolean
-    _sessionIdentity?: SessionIdentity
+    _accountId?: string
   }
 }
 
@@ -84,7 +77,6 @@ export function createHttpClient({
   const rawClient = axios.create({ baseURL, timeout })
   let unauthorizedHandler: (() => void) | null = null
   let refreshPromise: Promise<string> | null = null
-  let refreshSession: SessionIdentity | undefined
 
   function redirectToLogin(): void {
     if (unauthorizedHandler) {
@@ -96,29 +88,18 @@ export function createHttpClient({
     }
   }
 
-  function refreshAccessToken(expectedSession?: SessionIdentity): Promise<string> {
-    if (
-      refreshPromise &&
-      refreshSession?.accountId === expectedSession?.accountId &&
-      refreshSession?.sessionKey === expectedSession?.sessionKey
-    ) {
+  function refreshAccessToken(): Promise<string> {
+    if (refreshPromise) {
       return refreshPromise
     }
 
-    const currentState = authStore.getState()
-    const currentSession = currentState.session
-    const refreshToken = currentSession?.refresh_token
+    const refreshToken = authStore.getState().session?.refresh_token
     if (!refreshToken) {
-      if (!expectedSession?.accountId) {
-        currentState.clearSession()
-        redirectToLogin()
-      }
+      authStore.getState().clearSession()
+      redirectToLogin()
       return Promise.reject(
         new ApiError(401, 'TOKEN_EXPIRED', '登录已过期, 请重新登录', [], true),
       )
-    }
-    if (expectedSession && !isSameSession(authStore, expectedSession)) {
-      return Promise.reject(createSessionChangedError())
     }
 
     const task = axios
@@ -133,18 +114,14 @@ export function createHttpClient({
           throw new ApiError(res.status, body.code, body.message, body.errors)
         }
         if (authStore.getState().session?.refresh_token !== refreshToken) {
-          throw createSessionChangedError()
+          return Promise.reject(
+            new ApiError(401, 'TOKEN_EXPIRED', '登录状态已变更', [], true),
+          )
         }
         authStore.getState().setSession(body.data, { preserveKey: true })
         return body.data.access_token
       })
       .catch((err: unknown) => {
-        if (isApiError(err) && err.code === 'SESSION_CHANGED') {
-          throw err
-        }
-        if (authStore.getState().session?.refresh_token !== refreshToken) {
-          throw createSessionChangedError()
-        }
         const apiErr = isApiError(err)
           ? err
           : axios.isAxiosError(err)
@@ -170,13 +147,9 @@ export function createHttpClient({
         throw apiErr
       })
       .finally(() => {
-        if (refreshPromise === task) {
-          refreshPromise = null
-          refreshSession = undefined
-        }
+        refreshPromise = null
       })
 
-    refreshSession = expectedSession
     refreshPromise = task
     return task
   }
@@ -185,17 +158,10 @@ export function createHttpClient({
     if (config.skipAuth) {
       return config
     }
-    if (config.expectedSession) {
-      assertSameSession(authStore, config.expectedSession)
-    }
-    const state = authStore.getState()
-    const session = state.session
+    const session = authStore.getState().session
     if (session?.access_token) {
       config.headers.Authorization = `Bearer ${session.access_token}`
-      config._sessionIdentity = {
-        accountId: session.account.id,
-        sessionKey: state.sessionKey,
-      }
+      config._accountId = session.account.id
     }
     return config
   })
@@ -225,15 +191,15 @@ export function createHttpClient({
 
       const config = error.config
       const apiError = toApiError(error)
-      const current = authStore.getState().session
+      const currentSession = authStore.getState().session
 
       if (
         config &&
         !config.skipAuth &&
-        config._sessionIdentity &&
-        !isSameSession(authStore, config._sessionIdentity)
+        config._accountId &&
+        currentSession?.account.id !== config._accountId
       ) {
-        return Promise.reject(createSessionChangedError())
+        return Promise.reject(apiError)
       }
 
       if (
@@ -243,16 +209,17 @@ export function createHttpClient({
         apiError.status === 401 &&
         apiError.code === 'TOKEN_EXPIRED'
       ) {
+        const currentToken = currentSession?.access_token
         const nextToken =
-          current?.access_token &&
-          config.headers.Authorization !== `Bearer ${current.access_token}`
-            ? current.access_token
-            : await refreshAccessToken(config._sessionIdentity)
+          currentToken &&
+          config.headers.Authorization !== `Bearer ${currentToken}`
+            ? currentToken
+            : await refreshAccessToken()
         if (
-          config._sessionIdentity &&
-          !isSameSession(authStore, config._sessionIdentity)
+          config._accountId &&
+          authStore.getState().session?.account.id !== config._accountId
         ) {
-          return Promise.reject(createSessionChangedError())
+          return Promise.reject(apiError)
         }
         config._retried = true
         config.headers.Authorization = `Bearer ${nextToken}`
@@ -265,7 +232,7 @@ export function createHttpClient({
         (apiError.code === 'ACCOUNT_DISABLED' ||
           (apiError.status === 401 && apiError.code === 'UNAUTHORIZED'))
       ) {
-        if (authStore.getState().session) {
+        if (currentSession) {
           authStore.getState().clearSession()
           redirectToLogin()
         }
@@ -276,25 +243,16 @@ export function createHttpClient({
   )
 
   return {
-    get<T>(url: string, config?: AxiosRequestConfig): Promise<T> {
-      return rawClient.get(url, config) as Promise<T>
-    },
-    post<T>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<T> {
-      return rawClient.post(url, data, config) as Promise<T>
-    },
-    put<T>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<T> {
-      return rawClient.put(url, data, config) as Promise<T>
-    },
-    patch<T>(
-      url: string,
-      data?: unknown,
-      config?: AxiosRequestConfig,
-    ): Promise<T> {
-      return rawClient.patch(url, data, config) as Promise<T>
-    },
-    delete<T>(url: string, config?: AxiosRequestConfig): Promise<T> {
-      return rawClient.delete(url, config) as Promise<T>
-    },
+    get: <T>(url: string, config?: AxiosRequestConfig) =>
+      rawClient.get(url, config) as Promise<T>,
+    post: <T>(url: string, data?: unknown, config?: AxiosRequestConfig) =>
+      rawClient.post(url, data, config) as Promise<T>,
+    put: <T>(url: string, data?: unknown, config?: AxiosRequestConfig) =>
+      rawClient.put(url, data, config) as Promise<T>,
+    patch: <T>(url: string, data?: unknown, config?: AxiosRequestConfig) =>
+      rawClient.patch(url, data, config) as Promise<T>,
+    delete: <T>(url: string, config?: AxiosRequestConfig) =>
+      rawClient.delete(url, config) as Promise<T>,
     async waitForPendingRefresh(): Promise<void> {
       if (refreshPromise) {
         await refreshPromise.catch(() => undefined)

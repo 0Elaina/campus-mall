@@ -1,10 +1,5 @@
 import { useState } from 'react'
-import {
-  CART_RULES,
-  captureSessionIdentity,
-  formatPrice,
-  isSameSession,
-} from '@campus-mall/shared'
+import { CART_RULES, formatPrice } from '@campus-mall/shared'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -37,7 +32,6 @@ import {
   useSetCartSelected,
   useUpdateCartQuantity,
 } from '@/features/cart/queries'
-import { useAuthStore } from '@/lib/runtime'
 
 export function CartPage() {
   const cartQuery = useCart()
@@ -77,14 +71,11 @@ export function CartPage() {
   }
 
   const handleRemoveItem = (productId: string) => {
-    const started = captureSessionIdentity(useAuthStore)
     removeItems.mutate(
       { product_ids: [productId] },
       {
         onSuccess: () => {
-          if (isSameSession(useAuthStore, started)) {
-            toast.success('已移出购物车')
-          }
+          toast.success('已移出购物车')
         },
       },
     )
@@ -94,21 +85,17 @@ export function CartPage() {
     if (unavailableIds.length === 0) {
       return
     }
-    const started = captureSessionIdentity(useAuthStore)
     removeItems.mutate(
       { product_ids: unavailableIds },
       {
         onSuccess: () => {
-          if (isSameSession(useAuthStore, started)) {
-            toast.success(`已清理 ${unavailableIds.length} 件失效商品`)
-          }
+          toast.success(`已清理 ${unavailableIds.length} 件失效商品`)
         },
       },
     )
   }
 
   const handleConfirmAction = () => {
-    const started = captureSessionIdentity(useAuthStore)
     if (confirmAction === 'remove-selected') {
       if (selectedIds.length === 0) {
         setConfirmAction(null)
@@ -119,9 +106,6 @@ export function CartPage() {
         { product_ids: targetIds },
         {
           onSuccess: () => {
-            if (!isSameSession(useAuthStore, started)) {
-              return
-            }
             setConfirmAction(null)
             toast.success(`已移除 ${targetIds.length} 种已选商品`)
           },
@@ -133,9 +117,6 @@ export function CartPage() {
     if (confirmAction === 'clear') {
       clearCart.mutate(undefined, {
         onSuccess: () => {
-          if (!isSameSession(useAuthStore, started)) {
-            return
-          }
           setConfirmAction(null)
           toast.success('购物车已清空')
         },

@@ -1,9 +1,11 @@
 import { createBrowserRouter } from 'react-router'
 import { AdminShell } from '@/app/AdminShell'
 import { SettingsPage } from '@/features/account/pages/SettingsPage'
+import { UsersPage } from '@/features/account/pages/UsersPage'
 import { LoginPage } from '@/features/auth/pages/LoginPage'
 import { CategoriesPage } from '@/features/catalog/pages/CategoriesPage'
 import { ProductsPage } from '@/features/catalog/pages/ProductsPage'
+import { WalletTransactionsPage } from '@/features/wallet/pages/WalletTransactionsPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { WorkspacePage } from '@/pages/WorkspacePage'
 import { GuestOnly, RequireAuth } from '@/router/guards'
@@ -22,6 +24,8 @@ export const router = createBrowserRouter([
           { path: '/', element: <WorkspacePage /> },
           { path: '/products', element: <ProductsPage /> },
           { path: '/categories', element: <CategoriesPage /> },
+          { path: '/users', element: <UsersPage /> },
+          { path: '/wallet-transactions', element: <WalletTransactionsPage /> },
           { path: '/settings', element: <SettingsPage /> },
         ],
       },

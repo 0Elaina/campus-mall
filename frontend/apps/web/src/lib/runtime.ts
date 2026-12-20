@@ -8,6 +8,7 @@ import {
   createHttpClient,
   createQueryClient,
   createStoreApi,
+  createWalletApi,
 } from '@campus-mall/shared'
 
 export const useAuthStore = createAuthStore('USER')
@@ -20,6 +21,7 @@ export const addressApi = createAddressApi(http)
 export const cartApi = createCartApi(http)
 export const storeApi = createStoreApi(http)
 export const catalogApi = createCatalogApi(http)
+export const walletApi = createWalletApi(http)
 
 export function clearLocalSession(): void {
   useAuthStore.getState().clearSession()
