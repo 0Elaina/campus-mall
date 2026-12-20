@@ -1,4 +1,4 @@
-import { useEffect, useRef, type FormEvent } from 'react'
+import { useEffect } from 'react'
 import { type Category } from '@campus-mall/shared'
 import { Button } from '@campus-mall/ui/components/button'
 import {
@@ -42,7 +42,6 @@ export function CategoryFormDialog({
   category,
 }: CategoryFormDialogProps) {
   const queryClient = useQueryClient()
-  const formSessionRef = useRef(0)
   const isEditing = Boolean(category)
 
   const form = useForm<CategoryFormValues>({
@@ -53,7 +52,6 @@ export function CategoryFormDialog({
   const categoryId = category?.id ?? null
 
   useEffect(() => {
-    formSessionRef.current += 1
     if (!open) {
       return
     }
@@ -74,38 +72,29 @@ export function CategoryFormDialog({
     mutationFn: async ({
       values,
       targetCategory,
-      requestSession,
     }: {
       values: CategoryFormValues
       targetCategory: Category | null
-      requestSession: number
     }) => {
       const payload = {
         name: values.name,
         sort_order: values.sort_order === '' ? 0 : Number(values.sort_order),
         status: values.status,
       }
-      const saved = targetCategory
-        ? await catalogApi.updateCategory(targetCategory.id, payload)
-        : await catalogApi.createCategory(payload)
-      return { saved, wasEditing: Boolean(targetCategory), requestSession }
+      return targetCategory
+        ? catalogApi.updateCategory(targetCategory.id, payload)
+        : catalogApi.createCategory(payload)
     },
-    onSuccess: ({ wasEditing, requestSession }) => {
+    onSuccess: (_saved, { targetCategory }) => {
       invalidateAdminCatalog(queryClient)
-      if (formSessionRef.current !== requestSession) {
-        return
-      }
-      toast.success(wasEditing ? '分类已更新' : '分类已创建')
+      toast.success(targetCategory ? '分类已更新' : '分类已创建')
       onOpenChange(false)
     },
   })
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    const requestSession = formSessionRef.current
-    void form.handleSubmit((values) => {
-      saveMutation.mutate({ values, targetCategory: category, requestSession })
-    })(event)
-  }
+  const handleSubmit = form.handleSubmit((values) => {
+    saveMutation.mutate({ values, targetCategory: category })
+  })
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
