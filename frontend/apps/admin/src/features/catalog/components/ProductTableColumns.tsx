@@ -24,6 +24,7 @@ const columnHelper = createColumnHelper<typeof productTableFeatures, Product>()
 interface BuildColumnsOptions {
   categoryMap: Map<string, string>
   busyStatus: boolean
+  selectionDisabled: boolean
   onEdit: (product: Product) => void
   onAdjustStock: (product: Product) => void
   onToggleStatus: (product: Product, target: ProductStatus) => void
@@ -32,6 +33,7 @@ interface BuildColumnsOptions {
 export function buildProductColumns({
   categoryMap,
   busyStatus,
+  selectionDisabled,
   onEdit,
   onAdjustStock,
   onToggleStatus,
@@ -41,6 +43,7 @@ export function buildProductColumns({
       id: 'select',
       header: ({ table }) => (
         <Checkbox
+          disabled={selectionDisabled}
           checked={
             table.getIsAllPageRowsSelected()
               ? true
@@ -56,6 +59,7 @@ export function buildProductColumns({
       ),
       cell: ({ row }) => (
         <Checkbox
+          disabled={selectionDisabled}
           checked={row.getIsSelected()}
           onCheckedChange={(checked) => row.toggleSelected(Boolean(checked))}
           aria-label={`选择 ${row.original.name}`}
@@ -161,7 +165,7 @@ export function buildProductColumns({
               type="button"
               variant="ghost"
               size="sm"
-              disabled={busyStatus}
+              disabled={busyStatus || selectionDisabled}
               onClick={() =>
                 onToggleStatus(product, onSale ? 'OFF_SALE' : 'ON_SALE')
               }
@@ -173,6 +177,7 @@ export function buildProductColumns({
               type="button"
               variant="ghost"
               size="icon-sm"
+              disabled={selectionDisabled}
               aria-label={`调整 ${product.name} 库存`}
               onClick={() => onAdjustStock(product)}
               className="rounded-lg text-muted-foreground hover:text-primary"
@@ -183,6 +188,7 @@ export function buildProductColumns({
               type="button"
               variant="ghost"
               size="icon-sm"
+              disabled={selectionDisabled}
               aria-label={`编辑 ${product.name}`}
               onClick={() => onEdit(product)}
               className="rounded-lg text-muted-foreground hover:text-foreground"

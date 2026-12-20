@@ -111,12 +111,14 @@ export function ProductsPage() {
     [productsQuery.data?.items],
   )
   const total = productsQuery.data?.total ?? 0
+  const isStaleData = productsQuery.isPlaceholderData
 
   const columns = useMemo(
     () =>
       buildProductColumns({
         categoryMap,
         busyStatus: statusMutation.isPending,
+        selectionDisabled: isStaleData,
         onEdit: (product) => {
           setEditing(product)
           setSheetOpen(true)
@@ -125,7 +127,7 @@ export function ProductsPage() {
         onToggleStatus: (product, target) =>
           statusMutation.mutate({ ids: [product.id], target }),
       }),
-    [categoryMap, statusMutation],
+    [categoryMap, statusMutation, isStaleData],
   )
 
   const table = useTable({
@@ -133,13 +135,13 @@ export function ProductsPage() {
     data: products,
     columns,
     getRowId: (row) => row.id,
-    state: { rowSelection },
+    state: { rowSelection: isStaleData ? {} : rowSelection },
     onRowSelectionChange: setRowSelection,
   })
 
-  const selectedIds = Object.keys(rowSelection).filter(
-    (key) => rowSelection[key],
-  )
+  const selectedIds = isStaleData
+    ? []
+    : products.filter((item) => Boolean(rowSelection[item.id])).map((item) => item.id)
 
   const handleBatchStatus = (target: ProductStatus) => {
     if (selectedIds.length === 0) {
@@ -214,6 +216,7 @@ export function ProductsPage() {
         onSortChange={(value) => {
           setSort(value)
           setPage(1)
+          setRowSelection({})
         }}
         maxStockInput={maxStockInput}
         onMaxStockChange={(value) => {
@@ -302,7 +305,13 @@ export function ProductsPage() {
             )}
           </div>
         ) : (
-          <div className={productsQuery.isFetching ? 'opacity-75 transition-opacity' : ''}>
+          <div
+            className={
+              isStaleData || productsQuery.isFetching
+                ? 'pointer-events-none opacity-65 transition-opacity'
+                : 'transition-opacity'
+            }
+          >
             <Table>
               <TableHeader>
                 {table.getHeaderGroups().map((headerGroup) => (
