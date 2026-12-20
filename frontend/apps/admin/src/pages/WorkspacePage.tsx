@@ -1,6 +1,6 @@
-import { cn, formatDateTime } from '@campus-mall/shared'
-import { Badge } from '@campus-mall/ui/components/badge'
+import { formatDateTime } from '@campus-mall/shared'
 import { Button } from '@campus-mall/ui/components/button'
+import { StoreStatusBadge } from '@campus-mall/ui/components/store-status-badge'
 import {
   prismRiseVariants,
   prismStaggerContainer,
@@ -64,28 +64,7 @@ export function WorkspacePage() {
               </span>
               <h3 className="text-sm font-semibold text-foreground">店铺信息</h3>
             </div>
-            {store && (
-              <Badge
-                variant="outline"
-                className={cn(
-                  'gap-2 rounded-full px-3 py-1 text-xs font-medium',
-                  store.status === 'OPEN'
-                    ? 'border-emerald-500/20 bg-status-open-soft text-status-open'
-                    : 'border-amber-500/25 bg-status-closed-soft text-status-closed',
-                )}
-              >
-                <span
-                  className={cn(
-                    'relative inline-flex size-2 rounded-full',
-                    store.status === 'OPEN'
-                      ? 'prism-pulse-dot bg-emerald-500 text-emerald-500'
-                      : 'bg-amber-500',
-                  )}
-                  aria-hidden="true"
-                />
-                {store.status === 'OPEN' ? '营业中' : '已打烊'}
-              </Badge>
-            )}
+            {store && <StoreStatusBadge status={store.status} />}
           </div>
 
           {isLoading ? (

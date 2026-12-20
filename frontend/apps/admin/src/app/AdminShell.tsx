@@ -1,11 +1,10 @@
 import { useState } from 'react'
-import { cn, getAccountInitials, resolveMediaUrl } from '@campus-mall/shared'
+import { getAccountInitials, resolveMediaUrl } from '@campus-mall/shared'
 import {
   Avatar,
   AvatarFallback,
   AvatarImage,
 } from '@campus-mall/ui/components/avatar'
-import { Badge } from '@campus-mall/ui/components/badge'
 import { Button } from '@campus-mall/ui/components/button'
 import {
   DropdownMenu,
@@ -21,6 +20,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@campus-mall/ui/components/sheet'
+import { StoreStatusBadge } from '@campus-mall/ui/components/store-status-badge'
 import { LogOut, Menu, Settings } from 'lucide-react'
 import { Link, Outlet, useLocation } from 'react-router'
 import { AdminSidebar } from '@/app/AdminSidebar'
@@ -88,26 +88,10 @@ export function AdminShell() {
 
           <div className="flex shrink-0 items-center gap-2.5">
             {store && (
-              <Badge
-                variant="outline"
-                className={cn(
-                  'hidden gap-2 rounded-full px-3 py-1 text-xs font-medium sm:inline-flex',
-                  store.status === 'OPEN'
-                    ? 'border-emerald-500/20 bg-status-open-soft text-status-open'
-                    : 'border-amber-500/25 bg-status-closed-soft text-status-closed',
-                )}
-              >
-                <span
-                  className={cn(
-                    'relative inline-flex size-2 rounded-full',
-                    store.status === 'OPEN'
-                      ? 'prism-pulse-dot bg-emerald-500 text-emerald-500'
-                      : 'bg-amber-500',
-                  )}
-                  aria-hidden="true"
-                />
-                {store.status === 'OPEN' ? '营业中' : '已打烊'}
-              </Badge>
+              <StoreStatusBadge
+                status={store.status}
+                className="hidden sm:inline-flex"
+              />
             )}
 
             {account && (

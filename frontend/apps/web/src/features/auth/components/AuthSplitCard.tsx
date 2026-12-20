@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react'
-import { cn } from '@campus-mall/shared'
-import { Badge } from '@campus-mall/ui/components/badge'
 import { BrandMark } from '@campus-mall/ui/components/brand-mark'
 import { PrismScene } from '@campus-mall/ui/components/prism-scene'
+import { StoreStatusBadge } from '@campus-mall/ui/components/store-status-badge'
 import { PRISM_EASE } from '@campus-mall/ui/lib/motion'
 import { motion } from 'framer-motion'
 import { Clock3, MapPin } from 'lucide-react'
@@ -48,28 +47,7 @@ export function AuthSplitCard({
             >
               <BrandMark size="md" variant="web" />
             </Link>
-            {store && (
-              <Badge
-                variant="outline"
-                className={cn(
-                  'gap-2 rounded-full px-3 py-1 text-xs font-medium',
-                  store.status === 'OPEN'
-                    ? 'border-emerald-500/20 bg-status-open-soft text-status-open'
-                    : 'border-amber-500/25 bg-status-closed-soft text-status-closed',
-                )}
-              >
-                <span
-                  className={cn(
-                    'relative inline-flex size-2 rounded-full',
-                    store.status === 'OPEN'
-                      ? 'prism-pulse-dot bg-emerald-500 text-emerald-500'
-                      : 'bg-amber-500',
-                  )}
-                  aria-hidden="true"
-                />
-                {store.status === 'OPEN' ? '营业中' : '已打烊'}
-              </Badge>
-            )}
+            {store && <StoreStatusBadge status={store.status} />}
           </div>
 
           <div className="relative z-10 min-h-[20px]">
@@ -98,28 +76,7 @@ export function AuthSplitCard({
             <Link to="/" aria-label="返回首页">
               <BrandMark size="md" variant="web" />
             </Link>
-            {store && (
-              <Badge
-                variant="outline"
-                className={cn(
-                  'gap-2 rounded-full px-3 py-1 text-xs font-medium',
-                  store.status === 'OPEN'
-                    ? 'border-emerald-500/20 bg-status-open-soft text-status-open'
-                    : 'border-amber-500/25 bg-status-closed-soft text-status-closed',
-                )}
-              >
-                <span
-                  className={cn(
-                    'relative inline-flex size-2 rounded-full',
-                    store.status === 'OPEN'
-                      ? 'prism-pulse-dot bg-emerald-500 text-emerald-500'
-                      : 'bg-amber-500',
-                  )}
-                  aria-hidden="true"
-                />
-                {store.status === 'OPEN' ? '营业中' : '已打烊'}
-              </Badge>
-            )}
+            {store && <StoreStatusBadge status={store.status} />}
           </div>
 
           <div className="mb-7 space-y-1">
