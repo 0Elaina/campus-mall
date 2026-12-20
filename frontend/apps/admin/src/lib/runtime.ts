@@ -2,6 +2,7 @@ import {
   createAccountApi,
   createAuthApi,
   createAuthStore,
+  createCatalogApi,
   createHttpClient,
   createQueryClient,
   createStoreApi,
@@ -14,6 +15,7 @@ export const queryClient = createQueryClient()
 export const authApi = createAuthApi(http)
 export const accountApi = createAccountApi(http)
 export const storeApi = createStoreApi(http)
+export const catalogApi = createCatalogApi(http)
 
 export function clearLocalSession(): void {
   useAuthStore.getState().clearSession()

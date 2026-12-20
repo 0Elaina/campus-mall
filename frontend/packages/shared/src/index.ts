@@ -1,5 +1,6 @@
 export { createAccountApi, type AccountApi } from './api/account'
 export { createAuthApi, type AuthApi } from './api/auth'
+export { createCatalogApi, type CatalogApi } from './api/catalog'
 export { createStoreApi, type StoreApi } from './api/store'
 export {
   applyAuthSessionIfSignedOut,
@@ -34,13 +35,36 @@ export {
   type RegisterPayload,
   type UpdateProfilePayload,
 } from './types/auth'
+export {
+  CATALOG_RULES,
+  type AdjustProductStockPayload,
+  type AdminProductQuery,
+  type BatchProductStatusPayload,
+  type BatchProductStatusResult,
+  type Category,
+  type CategoryPayload,
+  type CategoryStatus,
+  type CreateProductPayload,
+  type Product,
+  type ProductSort,
+  type ProductStatus,
+  type PublicProductQuery,
+  type UpdateProductPayload,
+} from './types/catalog'
 export type { StoreInfo, StoreStatus } from './types/store'
 export { cn } from './utils/cn'
 export {
+  formatCentsToYuanInput,
   formatDate,
   formatDateTime,
   formatPrice,
   newIdempotencyKey,
+  parseYuanToCents,
   resolveMediaUrl,
 } from './utils/format'
+export {
+  IMAGE_UPLOAD_RULES,
+  validateImageFile,
+  type ValidateImageOptions,
+} from './utils/media'
 export { getAccountInitials, resolveSafeRedirect } from './utils/url'
