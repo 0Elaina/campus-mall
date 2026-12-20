@@ -1,31 +1,35 @@
 import {
   captureSessionIdentity,
+  isApiError,
   isSameSession,
   type CartSnapshot,
   type RemoveCartItemsPayload,
   type SessionIdentity,
   type UpdateCartSelectedPayload,
 } from '@campus-mall/shared'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { cartApi, useAuthStore } from '@/lib/runtime'
+import { useSessionMutation } from '@/lib/session-mutation'
 
 export const cartKeys = {
   all: ['private', 'cart'] as const,
   detail: (accountId: string) => ['private', 'cart', accountId] as const,
 }
 
-function syncCartSnapshot(
+async function applyCartSnapshot(
   queryClient: ReturnType<typeof useQueryClient>,
   started: SessionIdentity,
   snapshot: CartSnapshot,
-): void {
+): Promise<void> {
   if (!started.accountId || !isSameSession(useAuthStore, started)) {
     return
   }
-  queryClient.setQueryData<CartSnapshot>(
-    cartKeys.detail(started.accountId),
-    snapshot,
-  )
+  const queryKey = cartKeys.detail(started.accountId)
+  await queryClient.cancelQueries({ queryKey })
+  if (!isSameSession(useAuthStore, started)) {
+    return
+  }
+  queryClient.setQueryData<CartSnapshot>(queryKey, snapshot)
 }
 
 function invalidateIfSameSession(
@@ -40,12 +44,43 @@ function invalidateIfSameSession(
   })
 }
 
+function useCartMutation<TInput>(
+  mutationFn: (input: TInput, started: SessionIdentity) => Promise<CartSnapshot>,
+) {
+  const queryClient = useQueryClient()
+  const accountId = useAuthStore((state) => state.session?.account.id)
+
+  return useSessionMutation<TInput, CartSnapshot>({
+    scope: { id: `cart:${accountId ?? 'guest'}` },
+    onMutate: async ({ started }) => {
+      if (started.accountId && isSameSession(useAuthStore, started)) {
+        await queryClient.cancelQueries({
+          queryKey: cartKeys.detail(started.accountId),
+        })
+      }
+    },
+    mutationFn,
+    onSuccess: async (snapshot, { started }) => {
+      await applyCartSnapshot(queryClient, started, snapshot)
+    },
+    onError: (err, { started }) => {
+      if (isApiError(err) && err.code === 'SESSION_CHANGED') {
+        return
+      }
+      invalidateIfSameSession(queryClient, started)
+    },
+  })
+}
+
 export function useCart(options?: { silentError?: boolean }) {
   const accountId = useAuthStore((state) => state.session?.account.id)
 
   return useQuery({
     queryKey: cartKeys.detail(accountId ?? ''),
-    queryFn: () => cartApi.getCart(),
+    queryFn: () => {
+      const expectedSession = captureSessionIdentity(useAuthStore)
+      return cartApi.getCart({ expectedSession })
+    },
     enabled: Boolean(accountId),
     staleTime: 15_000,
     meta: options?.silentError ? { silentError: true } : undefined,
@@ -53,93 +88,37 @@ export function useCart(options?: { silentError?: boolean }) {
 }
 
 export function useAddToCart() {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: async (payload: { product_id: string; quantity: number }) => {
-      const started = captureSessionIdentity(useAuthStore)
-      const snapshot = await cartApi.addItem(payload)
-      return { started, snapshot }
-    },
-    onSuccess: ({ started, snapshot }) => {
-      syncCartSnapshot(queryClient, started, snapshot)
-    },
-  })
+  return useCartMutation<{ product_id: string; quantity: number }>(
+    (payload, started) =>
+      cartApi.addItem(payload, { expectedSession: started }),
+  )
 }
 
 export function useUpdateCartQuantity() {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: async (payload: { productId: string; quantity: number }) => {
-      const started = captureSessionIdentity(useAuthStore)
-      try {
-        const snapshot = await cartApi.updateQuantity(payload.productId, {
-          quantity: payload.quantity,
-        })
-        return { started, snapshot }
-      } catch (err) {
-        invalidateIfSameSession(queryClient, started)
-        throw err
-      }
-    },
-    onSuccess: ({ started, snapshot }) => {
-      syncCartSnapshot(queryClient, started, snapshot)
-    },
-  })
+  return useCartMutation<{ productId: string; quantity: number }>(
+    (payload, started) =>
+      cartApi.updateQuantity(
+        payload.productId,
+        { quantity: payload.quantity },
+        { expectedSession: started },
+      ),
+  )
 }
 
 export function useSetCartSelected() {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: async (payload: UpdateCartSelectedPayload) => {
-      const started = captureSessionIdentity(useAuthStore)
-      try {
-        const snapshot = await cartApi.setSelected(payload)
-        return { started, snapshot }
-      } catch (err) {
-        invalidateIfSameSession(queryClient, started)
-        throw err
-      }
-    },
-    onSuccess: ({ started, snapshot }) => {
-      syncCartSnapshot(queryClient, started, snapshot)
-    },
-  })
+  return useCartMutation<UpdateCartSelectedPayload>((payload, started) =>
+    cartApi.setSelected(payload, { expectedSession: started }),
+  )
 }
 
 export function useRemoveCartItems() {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: async (payload: RemoveCartItemsPayload) => {
-      const started = captureSessionIdentity(useAuthStore)
-      try {
-        const snapshot = await cartApi.removeItems(payload)
-        return { started, snapshot }
-      } catch (err) {
-        invalidateIfSameSession(queryClient, started)
-        throw err
-      }
-    },
-    onSuccess: ({ started, snapshot }) => {
-      syncCartSnapshot(queryClient, started, snapshot)
-    },
-  })
+  return useCartMutation<RemoveCartItemsPayload>((payload, started) =>
+    cartApi.removeItems(payload, { expectedSession: started }),
+  )
 }
 
 export function useClearCart() {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: async () => {
-      const started = captureSessionIdentity(useAuthStore)
-      const snapshot = await cartApi.clearCart()
-      return { started, snapshot }
-    },
-    onSuccess: ({ started, snapshot }) => {
-      syncCartSnapshot(queryClient, started, snapshot)
-    },
-  })
+  return useCartMutation<void>((_input, started) =>
+    cartApi.clearCart({ expectedSession: started }),
+  )
 }

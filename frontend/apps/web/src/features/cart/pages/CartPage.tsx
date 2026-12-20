@@ -45,10 +45,15 @@ export function CartPage() {
   const setSelected = useSetCartSelected()
   const removeItems = useRemoveCartItems()
   const clearCart = useClearCart()
-  const [clearDialogOpen, setClearDialogOpen] = useState(false)
+  const [confirmAction, setConfirmAction] = useState<
+    'clear' | 'remove-selected' | null
+  >(null)
 
   const cart = cartQuery.data
   const items = cart?.items ?? []
+  const selectedIds = items
+    .filter((item) => item.selected)
+    .map((item) => item.product_id)
   const unavailableIds = items
     .filter((item) => !item.available)
     .map((item) => item.product_id)
@@ -102,17 +107,40 @@ export function CartPage() {
     )
   }
 
-  const handleClearConfirm = () => {
+  const handleConfirmAction = () => {
     const started = captureSessionIdentity(useAuthStore)
-    clearCart.mutate(undefined, {
-      onSuccess: () => {
-        if (!isSameSession(useAuthStore, started)) {
-          return
-        }
-        setClearDialogOpen(false)
-        toast.success('购物车已清空')
-      },
-    })
+    if (confirmAction === 'remove-selected') {
+      if (selectedIds.length === 0) {
+        setConfirmAction(null)
+        return
+      }
+      const targetIds = selectedIds
+      removeItems.mutate(
+        { product_ids: targetIds },
+        {
+          onSuccess: () => {
+            if (!isSameSession(useAuthStore, started)) {
+              return
+            }
+            setConfirmAction(null)
+            toast.success(`已移除 ${targetIds.length} 种已选商品`)
+          },
+        },
+      )
+      return
+    }
+
+    if (confirmAction === 'clear') {
+      clearCart.mutate(undefined, {
+        onSuccess: () => {
+          if (!isSameSession(useAuthStore, started)) {
+            return
+          }
+          setConfirmAction(null)
+          toast.success('购物车已清空')
+        },
+      })
+    }
   }
 
   if (cartQuery.isLoading) {
@@ -200,7 +228,20 @@ export function CartPage() {
           </span>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {selectedIds.length > 0 && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={isBusy}
+              onClick={() => setConfirmAction('remove-selected')}
+              className="h-8 rounded-full border-border bg-white px-3 text-xs text-foreground hover:border-destructive/35 hover:bg-destructive/5 hover:text-destructive"
+            >
+              <Trash2 className="size-3.5" />
+              移除已选 ({selectedIds.length})
+            </Button>
+          )}
           {unavailableIds.length > 0 && (
             <Button
               type="button"
@@ -219,7 +260,7 @@ export function CartPage() {
             variant="ghost"
             size="sm"
             disabled={isBusy}
-            onClick={() => setClearDialogOpen(true)}
+            onClick={() => setConfirmAction('clear')}
             className="h-8 rounded-full px-3 text-xs text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
           >
             <Trash2 className="size-3.5" />
@@ -273,26 +314,42 @@ export function CartPage() {
         </div>
       </section>
 
-      <AlertDialog open={clearDialogOpen} onOpenChange={setClearDialogOpen}>
+      <AlertDialog
+        open={confirmAction !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setConfirmAction(null)
+          }
+        }}
+      >
         <AlertDialogContent className="glass-panel rounded-[1.75rem]">
           <AlertDialogHeader>
-            <AlertDialogTitle>清空购物车</AlertDialogTitle>
+            <AlertDialogTitle>
+              {confirmAction === 'remove-selected'
+                ? '移除已选商品'
+                : '清空购物车'}
+            </AlertDialogTitle>
             <AlertDialogDescription>
-              将移除全部 {cart.total_items} 种（共 {cart.total_quantity}{' '}
-              件）商品，操作不可撤销。
+              {confirmAction === 'remove-selected'
+                ? `将移除已勾选的 ${selectedIds.length} 种商品，操作不可撤销。`
+                : `将移除全部 ${cart.total_items} 种（共 ${cart.total_quantity} 件）商品，操作不可撤销。`}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel className="rounded-full">取消</AlertDialogCancel>
             <AlertDialogAction
-              disabled={clearCart.isPending}
+              disabled={clearCart.isPending || removeItems.isPending}
               onClick={(event) => {
                 event.preventDefault()
-                handleClearConfirm()
+                handleConfirmAction()
               }}
               className="rounded-full bg-destructive text-white hover:bg-destructive/90"
             >
-              {clearCart.isPending ? '清空中...' : '确认清空'}
+              {clearCart.isPending || removeItems.isPending
+                ? '处理中...'
+                : confirmAction === 'remove-selected'
+                  ? '确认移除'
+                  : '确认清空'}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
