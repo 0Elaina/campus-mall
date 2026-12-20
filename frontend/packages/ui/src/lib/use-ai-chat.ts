@@ -117,6 +117,7 @@ export function useAiChat({ accountId, streamFn }: UseAiChatOptions) {
 
       const isCurrent = () =>
         accountIdRef.current === requestAccountId && !controller.signal.aborted
+      let resetOnNextDelta = false
 
       try {
         await streamFn(
@@ -124,22 +125,27 @@ export function useAiChat({ accountId, streamFn }: UseAiChatOptions) {
           {
             onStatus: (ev) => {
               if (!isCurrent()) return
+              resetOnNextDelta = true
               setMessages((prev) =>
                 prev.map((item) =>
                   item.id === assistantId
-                    ? { ...item, statusText: ev.message }
+                    ? { ...item, content: '', statusText: ev.message }
                     : item,
                 ),
               )
             },
             onDelta: (ev) => {
               if (!isCurrent()) return
+              const shouldReset = resetOnNextDelta
+              resetOnNextDelta = false
               setMessages((prev) =>
                 prev.map((item) =>
                   item.id === assistantId
                     ? {
                         ...item,
-                        content: item.content + ev.content,
+                        content: shouldReset
+                          ? ev.content
+                          : item.content + ev.content,
                         statusText: undefined,
                       }
                     : item,
