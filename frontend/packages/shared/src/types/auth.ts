@@ -1,3 +1,5 @@
+import { IMAGE_UPLOAD_RULES } from '../utils/media'
+
 export const CREDENTIAL_RULES = {
   usernameMin: 4,
   usernameMax: 32,
@@ -7,11 +9,12 @@ export const CREDENTIAL_RULES = {
   visibleAsciiRegex: /^[\x21-\x7e]+$/,
 } as const
 
+/** @deprecated 请直接使用 IMAGE_UPLOAD_RULES */
 export const AVATAR_RULES = {
-  maxSizeBytes: 10 * 1024 * 1024,
-  maxSizeMB: 10,
-  acceptTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/gif'] as const,
-  acceptAttr: 'image/jpeg,image/png,image/webp,image/gif',
+  maxSizeBytes: IMAGE_UPLOAD_RULES.defaultMaxSizeMB * 1024 * 1024,
+  maxSizeMB: IMAGE_UPLOAD_RULES.defaultMaxSizeMB,
+  acceptTypes: IMAGE_UPLOAD_RULES.acceptTypes,
+  acceptAttr: IMAGE_UPLOAD_RULES.acceptAttr,
 } as const
 
 export interface LoginPayload {

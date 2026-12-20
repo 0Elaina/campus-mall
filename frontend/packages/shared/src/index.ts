@@ -62,5 +62,9 @@ export {
   parseYuanToCents,
   resolveMediaUrl,
 } from './utils/format'
-export { validateImageFile } from './utils/media'
+export {
+  IMAGE_UPLOAD_RULES,
+  validateImageFile,
+  type ValidateImageOptions,
+} from './utils/media'
 export { getAccountInitials, resolveSafeRedirect } from './utils/url'

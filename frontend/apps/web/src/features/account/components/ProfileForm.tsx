@@ -1,9 +1,10 @@
 import { useEffect, useRef, type ChangeEvent } from 'react'
 import {
-  AVATAR_RULES,
   getAccountInitials,
+  IMAGE_UPLOAD_RULES,
   resolveMediaUrl,
   syncAccountProfile,
+  validateImageFile,
 } from '@campus-mall/shared'
 import {
   Avatar,
@@ -20,7 +21,6 @@ import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import {
   profileSchema,
-  validateAvatarFile,
   type ProfileFormValues,
 } from '@/features/account/schemas'
 import { authKeys } from '@/features/auth/hooks'
@@ -82,7 +82,7 @@ export function ProfileForm() {
     if (!file) {
       return
     }
-    const validationError = validateAvatarFile(file)
+    const validationError = validateImageFile(file)
     if (validationError) {
       toast.error(validationError)
       return
@@ -122,7 +122,7 @@ export function ProfileForm() {
           <input
             ref={fileInputRef}
             type="file"
-            accept={AVATAR_RULES.acceptAttr}
+            accept={IMAGE_UPLOAD_RULES.acceptAttr}
             className="hidden"
             onChange={handleFileChange}
           />
@@ -131,7 +131,7 @@ export function ProfileForm() {
         <div className="min-w-0 flex-1 space-y-1">
           <p className="text-sm font-semibold text-foreground">个人头像</p>
           <p className="text-xs leading-relaxed text-muted-foreground">
-            支持 JPG、PNG、WEBP 或 GIF 格式，大小不超过 {AVATAR_RULES.maxSizeMB}MB
+            支持 JPG、PNG、WEBP 或 GIF 格式，默认上限 {IMAGE_UPLOAD_RULES.defaultMaxSizeMB}MB（以服务端配置为准）
           </p>
         </div>
 
