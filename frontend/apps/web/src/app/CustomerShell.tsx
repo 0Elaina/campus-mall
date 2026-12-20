@@ -21,7 +21,15 @@ import {
 import { StoreStatusBadge } from '@campus-mall/ui/components/store-status-badge'
 import { PRISM_SPRING } from '@campus-mall/ui/lib/motion'
 import { motion } from 'framer-motion'
-import { Home, LogOut, MapPin, ShoppingBag, UserRound, Wallet } from 'lucide-react'
+import {
+  ClipboardList,
+  Home,
+  LogOut,
+  MapPin,
+  ShoppingBag,
+  UserRound,
+  Wallet,
+} from 'lucide-react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { StoreNoticeBar } from '@/app/StoreNoticeBar'
 import { useLogout } from '@/features/auth/hooks'
@@ -31,6 +39,7 @@ import { useAuthStore } from '@/lib/runtime'
 
 const NAV_ITEMS = [
   { to: '/', label: '首页', icon: Home, requireAuth: false },
+  { to: '/orders', label: '订单', icon: ClipboardList, requireAuth: true },
   { to: '/wallet', label: '钱包', icon: Wallet, requireAuth: true },
   { to: '/profile', label: '个人中心', icon: UserRound, requireAuth: true },
 ] as const
@@ -161,6 +170,12 @@ export function CustomerShell() {
                     <Link to="/profile">
                       <UserRound className="size-4 text-primary" />
                       个人中心
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild className="rounded-xl px-2.5 py-2">
+                    <Link to="/orders">
+                      <ClipboardList className="size-4 text-primary" />
+                      我的订单
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild className="rounded-xl px-2.5 py-2">
