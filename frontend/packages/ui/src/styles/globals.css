@@ -222,56 +222,58 @@
   box-shadow: var(--prism-shadow-sm);
 }
 
-/* 顶部光学折射边缘 */
-.prism-edge {
-  position: relative;
-}
+/* 顶部光学折射边缘与扫光（放入 components 层，确保 Tailwind utilities 如 fixed/absolute 优先级更高） */
+@layer components {
+  .prism-edge {
+    position: relative;
+  }
 
-.prism-edge::before {
-  content: "";
-  position: absolute;
-  inset: -1px;
-  border-radius: inherit;
-  padding: 1px;
-  pointer-events: none;
-  background: linear-gradient(
-    130deg,
-    rgba(59, 130, 246, 0.36) 0%,
-    rgba(14, 165, 233, 0.22) 28%,
-    rgba(255, 255, 255, 0.65) 56%,
-    rgba(99, 102, 241, 0.20) 100%
-  );
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-}
+  .prism-edge::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    padding: 1px;
+    pointer-events: none;
+    background: linear-gradient(
+      130deg,
+      rgba(59, 130, 246, 0.36) 0%,
+      rgba(14, 165, 233, 0.22) 28%,
+      rgba(255, 255, 255, 0.65) 56%,
+      rgba(99, 102, 241, 0.20) 100%
+    );
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+  }
 
-/* 仅 hover 时触发的 GPU 合成镜面轻扫光 */
-.prism-glint {
-  position: relative;
-  overflow: hidden;
-}
+  /* 仅 hover 时触发的 GPU 合成镜面轻扫光 */
+  .prism-glint {
+    position: relative;
+    overflow: hidden;
+  }
 
-.prism-glint::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  transform: translateX(-115%) skewX(-18deg);
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(255, 255, 255, 0.48) 50%,
-    transparent 100%
-  );
-  transition: transform 0.62s cubic-bezier(0.22, 1, 0.36, 1);
-}
+  .prism-glint::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    transform: translateX(-115%) skewX(-18deg);
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0.48) 50%,
+      transparent 100%
+    );
+    transition: transform 0.62s cubic-bezier(0.22, 1, 0.36, 1);
+  }
 
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .prism-glint:hover::after {
-    transform: translateX(125%) skewX(-18deg);
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .prism-glint:hover::after {
+      transform: translateX(125%) skewX(-18deg);
+    }
   }
 }
 
