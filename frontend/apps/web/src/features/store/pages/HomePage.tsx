@@ -13,6 +13,7 @@ import {
   Coins,
   MapPin,
   Phone,
+  RefreshCw,
   Store,
   Truck,
 } from 'lucide-react'
@@ -37,7 +38,7 @@ const SERVICE_TILES = [
 
 export function HomePage() {
   const session = useAuthStore((state) => state.session)
-  const { data: store, isLoading } = useStoreInfo()
+  const { data: store, isLoading, isError, refetch } = useStoreInfo()
   const account = session?.account
 
   return (
@@ -138,6 +139,20 @@ export function HomePage() {
                 <div className="h-5 w-2/3 animate-pulse rounded-lg bg-secondary" />
                 <div className="h-5 w-4/5 animate-pulse rounded-lg bg-secondary" />
                 <div className="h-5 w-1/2 animate-pulse rounded-lg bg-secondary" />
+              </div>
+            ) : isError ? (
+              <div className="mt-5 flex flex-col items-start gap-3 rounded-2xl border border-border/80 bg-white/60 p-4 text-sm text-muted-foreground">
+                <span>门店信息加载失败</span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void refetch()}
+                  className="h-8 rounded-full bg-white px-3.5 text-xs"
+                >
+                  <RefreshCw className="size-3.5" />
+                  重试
+                </Button>
               </div>
             ) : (
               <dl className="mt-4 space-y-3 text-sm">

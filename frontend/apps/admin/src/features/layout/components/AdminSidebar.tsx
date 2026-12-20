@@ -3,6 +3,7 @@ import { BrandMark } from '@campus-mall/ui/components/brand-mark'
 import { StatusPill } from '@campus-mall/ui/components/status-pill'
 import { PRISM_SPRING } from '@campus-mall/ui/lib/motion'
 import { motion } from 'framer-motion'
+import { RefreshCw } from 'lucide-react'
 import { Link, NavLink, useLocation } from 'react-router'
 import { adminNavItems } from '@/features/layout/nav-items'
 import { useStoreInfo } from '@/features/store/queries'
@@ -19,7 +20,7 @@ export function AdminSidebar({
   layoutGroup = 'admin-nav-desktop',
 }: AdminSidebarProps) {
   const location = useLocation()
-  const { data: store } = useStoreInfo()
+  const { data: store, isError, refetch } = useStoreInfo()
 
   return (
     <aside
@@ -89,12 +90,25 @@ export function AdminSidebar({
           <span className="font-medium text-foreground">门店状态</span>
           {store ? (
             <StatusPill status={store.status} />
+          ) : isError ? (
+            <button
+              type="button"
+              onClick={() => void refetch()}
+              className="inline-flex items-center gap-1 rounded-full border border-border bg-white px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground"
+            >
+              <RefreshCw className="size-3" />
+              重试
+            </button>
           ) : (
             <span className="text-muted-foreground">加载中</span>
           )}
         </div>
         <p className="mt-2 truncate text-muted-foreground">
-          {store?.business_hours || '暂未设置营业时间'}
+          {store
+            ? store.business_hours || '暂未设置营业时间'
+            : isError
+              ? '门店信息加载失败'
+              : '正在获取门店信息'}
         </p>
       </div>
     </aside>

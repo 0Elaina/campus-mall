@@ -3,6 +3,7 @@ import {
   AVATAR_RULES,
   getAccountInitials,
   resolveMediaUrl,
+  syncAccountProfile,
 } from '@campus-mall/shared'
 import {
   Avatar,
@@ -13,7 +14,7 @@ import { Button } from '@campus-mall/ui/components/button'
 import { Input } from '@campus-mall/ui/components/input'
 import { Label } from '@campus-mall/ui/components/label'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Camera, Loader2, Save } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -22,12 +23,14 @@ import {
   validateAvatarFile,
   type ProfileFormValues,
 } from '@/features/account/schemas'
+import { authKeys } from '@/features/auth/hooks'
 import { accountApi, useAuthStore } from '@/lib/runtime'
 
 export function ProfileForm() {
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const queryClient = useQueryClient()
   const account = useAuthStore((state) => state.session?.account)
-  const patchAccount = useAuthStore((state) => state.patchAccount)
+  const prevAccountIdRef = useRef<string | undefined>(account?.id)
 
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(profileSchema),
@@ -35,14 +38,23 @@ export function ProfileForm() {
   })
 
   useEffect(() => {
-    form.reset({ nickname: account?.nickname ?? '' })
-  }, [account?.id, account?.nickname, form])
+    if (!account) {
+      return
+    }
+    const switchedAccount = prevAccountIdRef.current !== account.id
+    prevAccountIdRef.current = account.id
+    if (switchedAccount || !form.formState.isDirty) {
+      form.reset({ nickname: account.nickname })
+    }
+  }, [account, account?.id, account?.nickname, form.formState.isDirty, form])
 
   const nicknameMutation = useMutation({
     mutationFn: (values: ProfileFormValues) =>
       accountApi.updateProfile({ nickname: values.nickname }),
     onSuccess: (updated) => {
-      patchAccount(updated.id, { nickname: updated.nickname })
+      syncAccountProfile(useAuthStore, queryClient, authKeys.me, updated, {
+        nickname: updated.nickname,
+      })
       form.reset({ nickname: updated.nickname })
       toast.success('昵称已更新')
     },
@@ -51,7 +63,9 @@ export function ProfileForm() {
   const avatarMutation = useMutation({
     mutationFn: (file: File) => accountApi.uploadAvatar(file),
     onSuccess: (updated) => {
-      patchAccount(updated.id, { avatar_path: updated.avatar_path })
+      syncAccountProfile(useAuthStore, queryClient, authKeys.me, updated, {
+        avatar_path: updated.avatar_path,
+      })
       toast.success('头像已更新')
     },
   })

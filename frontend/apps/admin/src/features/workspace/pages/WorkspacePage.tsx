@@ -12,6 +12,7 @@ import {
   MapPin,
   Megaphone,
   Phone,
+  RefreshCw,
   Settings,
   ShieldCheck,
   Store,
@@ -22,7 +23,7 @@ import { useAuthStore } from '@/lib/runtime'
 
 export function WorkspacePage() {
   const account = useAuthStore((state) => state.session?.account)
-  const { data: store, isLoading } = useStoreInfo()
+  const { data: store, isLoading, isError, refetch } = useStoreInfo()
 
   return (
     <motion.div
@@ -74,6 +75,20 @@ export function WorkspacePage() {
                   className="h-16 animate-pulse rounded-xl bg-muted/70"
                 />
               ))}
+            </div>
+          ) : isError ? (
+            <div className="mt-5 flex items-center justify-between gap-3 rounded-xl border border-border/80 bg-muted/35 p-4 text-sm text-muted-foreground">
+              <span>店铺信息加载失败</span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => void refetch()}
+                className="h-8 rounded-full bg-white px-3.5 text-xs"
+              >
+                <RefreshCw className="size-3.5" />
+                重试
+              </Button>
             </div>
           ) : (
             <div className="mt-5 space-y-4">
