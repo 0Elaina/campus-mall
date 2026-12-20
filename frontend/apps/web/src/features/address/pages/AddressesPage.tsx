@@ -1,10 +1,5 @@
 import { useState } from 'react'
-import {
-  ADDRESS_RULES,
-  captureSessionIdentity,
-  isSameSession,
-  type Address,
-} from '@campus-mall/shared'
+import { ADDRESS_RULES, type Address } from '@campus-mall/shared'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -36,7 +31,6 @@ import {
   useDeleteAddress,
   useSetDefaultAddress,
 } from '@/features/address/queries'
-import { useAuthStore } from '@/lib/runtime'
 
 export function AddressesPage() {
   const addressesQuery = useAddresses()
@@ -66,12 +60,9 @@ export function AddressesPage() {
   }
 
   const handleSetDefault = (id: string) => {
-    const started = captureSessionIdentity(useAuthStore)
     setDefault.mutate(id, {
       onSuccess: () => {
-        if (isSameSession(useAuthStore, started)) {
-          toast.success('已设为默认收货地址')
-        }
+        toast.success('已设为默认收货地址')
       },
     })
   }
@@ -80,13 +71,8 @@ export function AddressesPage() {
     if (!deleting) {
       return
     }
-    const targetId = deleting.id
-    const started = captureSessionIdentity(useAuthStore)
-    deleteAddress.mutate(targetId, {
+    deleteAddress.mutate(deleting.id, {
       onSuccess: () => {
-        if (!isSameSession(useAuthStore, started)) {
-          return
-        }
         setDeleting(null)
         toast.success('收货地址已删除')
       },

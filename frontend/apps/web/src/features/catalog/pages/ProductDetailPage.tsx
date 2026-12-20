@@ -2,10 +2,8 @@ import { useState } from 'react'
 import {
   CART_RULES,
   CATALOG_RULES,
-  captureSessionIdentity,
   formatPrice,
   isApiError,
-  isSameSession,
   resolveMediaUrl,
 } from '@campus-mall/shared'
 import { Badge } from '@campus-mall/ui/components/badge'
@@ -133,19 +131,16 @@ export function ProductDetailPage() {
       })
       return
     }
-    const started = captureSessionIdentity(useAuthStore)
     addToCart.mutate(
       { product_id: product.id, quantity: effectiveQty },
       {
         onSuccess: () => {
-          if (isSameSession(useAuthStore, started)) {
-            toast.success(`已加入购物车（${effectiveQty} 件）`, {
-              action: {
-                label: '查看购物车',
-                onClick: () => void navigate('/cart'),
-              },
-            })
-          }
+          toast.success(`已加入购物车（${effectiveQty} 件）`, {
+            action: {
+              label: '查看购物车',
+              onClick: () => void navigate('/cart'),
+            },
+          })
         },
       },
     )

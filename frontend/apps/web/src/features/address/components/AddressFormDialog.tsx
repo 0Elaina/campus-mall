@@ -1,8 +1,6 @@
-import { useEffect, useRef, type FormEvent } from 'react'
+import { useEffect } from 'react'
 import {
   ADDRESS_RULES,
-  captureSessionIdentity,
-  isSameSession,
   type Address,
   type SaveAddressPayload,
 } from '@campus-mall/shared'
@@ -27,7 +25,6 @@ import {
   addressSchema,
   type AddressFormValues,
 } from '@/features/address/schemas'
-import { useAuthStore } from '@/lib/runtime'
 
 interface AddressFormDialogProps {
   open: boolean
@@ -42,7 +39,6 @@ export function AddressFormDialog({
   address,
   existingCount,
 }: AddressFormDialogProps) {
-  const formSessionRef = useRef(0)
   const saveAddress = useSaveAddress()
 
   const isEditing = Boolean(address)
@@ -63,7 +59,6 @@ export function AddressFormDialog({
   })
 
   useEffect(() => {
-    formSessionRef.current += 1
     if (!open) {
       return
     }
@@ -93,41 +88,26 @@ export function AddressFormDialog({
     name: 'is_default',
   })
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    const requestSession = formSessionRef.current
-    const authSnapshot = captureSessionIdentity(useAuthStore)
-    const wasEditing = isEditing
-
-    void form.handleSubmit((values) => {
-      const payload: SaveAddressPayload = {
-        recipient_name: values.recipient_name,
-        phone: values.phone,
-        building: values.building,
-        room: values.room,
-        ...(form.getFieldState('is_default').isDirty && !lockDefaultOn
-          ? { is_default: values.is_default }
-          : {}),
-      }
-      saveAddress.mutate(
-        {
-          targetId: addressId,
-          payload,
+  const handleSubmit = form.handleSubmit((values) => {
+    const payload: SaveAddressPayload = {
+      recipient_name: values.recipient_name,
+      phone: values.phone,
+      building: values.building,
+      room: values.room,
+      ...(form.getFieldState('is_default').isDirty && !lockDefaultOn
+        ? { is_default: values.is_default }
+        : {}),
+    }
+    saveAddress.mutate(
+      { targetId: addressId, payload },
+      {
+        onSuccess: () => {
+          toast.success(isEditing ? '收货地址已更新' : '收货地址已添加')
+          onOpenChange(false)
         },
-        {
-          onSuccess: () => {
-            if (
-              formSessionRef.current !== requestSession ||
-              !isSameSession(useAuthStore, authSnapshot)
-            ) {
-              return
-            }
-            toast.success(wasEditing ? '收货地址已更新' : '收货地址已添加')
-            onOpenChange(false)
-          },
-        },
-      )
-    })(event)
-  }
+      },
+    )
+  })
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
