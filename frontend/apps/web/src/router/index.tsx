@@ -1,45 +1,104 @@
 import { createBrowserRouter } from 'react-router'
 import { CustomerShell } from '@/app/CustomerShell'
-import { ProfilePage } from '@/features/account/pages/ProfilePage'
-import { AddressesPage } from '@/features/address/pages/AddressesPage'
-import { LoginPage } from '@/features/auth/pages/LoginPage'
-import { RegisterPage } from '@/features/auth/pages/RegisterPage'
-import { CartPage } from '@/features/cart/pages/CartPage'
-import { ProductDetailPage } from '@/features/catalog/pages/ProductDetailPage'
-import { CheckoutPage } from '@/features/order/pages/CheckoutPage'
-import { OrderDetailPage } from '@/features/order/pages/OrderDetailPage'
-import { OrdersPage } from '@/features/order/pages/OrdersPage'
-import { WalletPage } from '@/features/wallet/pages/WalletPage'
-import { HomePage } from '@/pages/HomePage'
-import { NotFoundPage } from '@/pages/NotFoundPage'
 import { GuestOnly, RequireAuth } from '@/router/guards'
 
 export const router = createBrowserRouter([
   {
     element: <GuestOnly />,
     children: [
-      { path: '/login', element: <LoginPage /> },
-      { path: '/register', element: <RegisterPage /> },
+      {
+        path: '/login',
+        lazy: async () => ({
+          Component: (await import('@/features/auth/pages/LoginPage')).LoginPage,
+        }),
+      },
+      {
+        path: '/register',
+        lazy: async () => ({
+          Component: (await import('@/features/auth/pages/RegisterPage'))
+            .RegisterPage,
+        }),
+      },
     ],
   },
   {
     element: <CustomerShell />,
     children: [
-      { path: '/', element: <HomePage /> },
-      { path: '/products/:id', element: <ProductDetailPage /> },
+      {
+        path: '/',
+        lazy: async () => ({
+          Component: (await import('@/pages/HomePage')).HomePage,
+        }),
+      },
+      {
+        path: '/products/:id',
+        lazy: async () => ({
+          Component: (await import('@/features/catalog/pages/ProductDetailPage'))
+            .ProductDetailPage,
+        }),
+      },
       {
         element: <RequireAuth />,
         children: [
-          { path: '/cart', element: <CartPage /> },
-          { path: '/checkout', element: <CheckoutPage /> },
-          { path: '/orders', element: <OrdersPage /> },
-          { path: '/orders/:orderNo', element: <OrderDetailPage /> },
-          { path: '/wallet', element: <WalletPage /> },
-          { path: '/addresses', element: <AddressesPage /> },
-          { path: '/profile', element: <ProfilePage /> },
+          {
+            path: '/cart',
+            lazy: async () => ({
+              Component: (await import('@/features/cart/pages/CartPage'))
+                .CartPage,
+            }),
+          },
+          {
+            path: '/checkout',
+            lazy: async () => ({
+              Component: (await import('@/features/order/pages/CheckoutPage'))
+                .CheckoutPage,
+            }),
+          },
+          {
+            path: '/orders',
+            lazy: async () => ({
+              Component: (await import('@/features/order/pages/OrdersPage'))
+                .OrdersPage,
+            }),
+          },
+          {
+            path: '/orders/:orderNo',
+            lazy: async () => ({
+              Component: (
+                await import('@/features/order/pages/OrderDetailPage')
+              ).OrderDetailPage,
+            }),
+          },
+          {
+            path: '/wallet',
+            lazy: async () => ({
+              Component: (await import('@/features/wallet/pages/WalletPage'))
+                .WalletPage,
+            }),
+          },
+          {
+            path: '/addresses',
+            lazy: async () => ({
+              Component: (
+                await import('@/features/address/pages/AddressesPage')
+              ).AddressesPage,
+            }),
+          },
+          {
+            path: '/profile',
+            lazy: async () => ({
+              Component: (await import('@/features/account/pages/ProfilePage'))
+                .ProfilePage,
+            }),
+          },
         ],
       },
     ],
   },
-  { path: '*', element: <NotFoundPage /> },
+  {
+    path: '*',
+    lazy: async () => ({
+      Component: (await import('@/pages/NotFoundPage')).NotFoundPage,
+    }),
+  },
 ])

@@ -10,6 +10,32 @@ export default defineConfig({
       '@': path.resolve(import.meta.dirname, './src'),
     },
   },
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: 'react-vendor',
+              test: /node_modules[\\/](react|react-dom|react-router|scheduler)[\\/]/,
+            },
+            {
+              name: 'ui-vendor',
+              test: /node_modules[\\/](radix-ui|@radix-ui|lucide-react|framer-motion|motion-dom|motion-utils)[\\/]/,
+            },
+            {
+              name: 'data-vendor',
+              test: /node_modules[\\/](@tanstack|axios|zustand|zod|react-hook-form|@hookform)[\\/]/,
+            },
+            {
+              name: 'markdown-vendor',
+              test: /node_modules[\\/](react-markdown|remark-|micromark|mdast-|hast-|unist-|vfile|unified)[\\/]/,
+            },
+          ],
+        },
+      },
+    },
+  },
   server: {
     port: 5173,
     proxy: {
