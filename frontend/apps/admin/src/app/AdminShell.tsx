@@ -25,6 +25,7 @@ import { LogOut, Menu, Settings } from 'lucide-react'
 import { Link, Outlet, useLocation } from 'react-router'
 import { AdminSidebar } from '@/app/AdminSidebar'
 import { adminNavItems } from '@/app/nav-items'
+import { AiAssistantWidget } from '@/features/ai/components/AiAssistantWidget'
 import { useLogout } from '@/features/auth/hooks'
 import { useStoreInfo } from '@/features/store/queries'
 import { useAuthStore } from '@/lib/runtime'
@@ -154,6 +155,7 @@ export function AdminShell() {
           <Outlet />
         </main>
       </div>
+      <AiAssistantWidget />
     </div>
   )
 }
