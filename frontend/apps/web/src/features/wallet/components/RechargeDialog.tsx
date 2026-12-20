@@ -30,6 +30,7 @@ import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 import {
   getRechargeIntentScope,
+  useIsRechargingWallet,
   useRechargeWallet,
   type RechargeIntentPayload,
 } from '@/features/wallet/queries'
@@ -49,6 +50,8 @@ export function RechargeDialog({ open, onOpenChange }: RechargeDialogProps) {
   const accountId = useAuthStore((state) => state.session?.account.id)
   const scopeKey = getRechargeIntentScope(accountId ?? '')
   const recharge = useRechargeWallet()
+  const isRechargingGlobal = useIsRechargingWallet(accountId)
+  const isSubmitting = recharge.isPending || isRechargingGlobal
 
   const subscribe = useCallback(
     (listener: () => void) => idempotentIntentStore.subscribe(scopeKey, listener),
@@ -69,6 +72,9 @@ export function RechargeDialog({ open, onOpenChange }: RechargeDialogProps) {
 
   useEffect(() => {
     formSessionRef.current += 1
+  }, [open, scopeKey])
+
+  useEffect(() => {
     if (!open || !scopeKey) {
       return
     }
@@ -87,7 +93,7 @@ export function RechargeDialog({ open, onOpenChange }: RechargeDialogProps) {
   const hasPending = Boolean(pendingIntent)
 
   const handleDiscardPending = () => {
-    if (!pendingIntent) {
+    if (!pendingIntent || isSubmitting) {
       return
     }
     idempotentIntentStore.clear(scopeKey, pendingIntent.key)
@@ -132,7 +138,8 @@ export function RechargeDialog({ open, onOpenChange }: RechargeDialogProps) {
   }
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    if (!accountId || !scopeKey) {
+    if (!accountId || !scopeKey || isSubmitting) {
+      event.preventDefault()
       return
     }
     if (hasPending) {
@@ -196,7 +203,7 @@ export function RechargeDialog({ open, onOpenChange }: RechargeDialogProps) {
               type="button"
               variant="ghost"
               size="sm"
-              disabled={recharge.isPending}
+              disabled={isSubmitting}
               onClick={handleDiscardPending}
               className="h-7 shrink-0 rounded-full px-2 text-xs text-amber-foreground hover:bg-white/70"
             >
@@ -215,7 +222,7 @@ export function RechargeDialog({ open, onOpenChange }: RechargeDialogProps) {
                   <Button
                     key={preset}
                     type="button"
-                    disabled={hasPending || recharge.isPending}
+                    disabled={hasPending || isSubmitting}
                     variant={active ? 'default' : 'outline'}
                     size="sm"
                     onClick={() =>
@@ -241,7 +248,7 @@ export function RechargeDialog({ open, onOpenChange }: RechargeDialogProps) {
             <Input
               id="recharge-amount"
               inputMode="decimal"
-              disabled={hasPending || recharge.isPending}
+              disabled={hasPending || isSubmitting}
               placeholder="例如：50.00"
               className="font-mono-num rounded-xl bg-white/85"
               {...form.register('amount_yuan')}
@@ -257,7 +264,7 @@ export function RechargeDialog({ open, onOpenChange }: RechargeDialogProps) {
             <Label htmlFor="recharge-remark">备注（可选）</Label>
             <Input
               id="recharge-remark"
-              disabled={hasPending || recharge.isPending}
+              disabled={hasPending || isSubmitting}
               placeholder="留空默认「模拟充值」"
               maxLength={WALLET_RULES.remarkMax}
               className="rounded-xl bg-white/85"
@@ -281,10 +288,10 @@ export function RechargeDialog({ open, onOpenChange }: RechargeDialogProps) {
             </Button>
             <Button
               type="submit"
-              disabled={recharge.isPending}
+              disabled={isSubmitting}
               className="prism-primary-btn prism-glint rounded-full border-0 px-5"
             >
-              {recharge.isPending && (
+              {isSubmitting && (
                 <Loader2 className="size-4 animate-spin" />
               )}
               {hasPending ? '重试原请求' : '确认充值'}

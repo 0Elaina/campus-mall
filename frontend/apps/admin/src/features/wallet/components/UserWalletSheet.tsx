@@ -50,6 +50,7 @@ import {
   useAdjustAdminWallet,
   useAdminWallet,
   useAdminWalletTransactions,
+  useIsAdjustingAdminWallet,
   type AdjustWalletIntentPayload,
 } from '@/features/wallet/queries'
 import {
@@ -84,6 +85,8 @@ export function UserWalletSheet({
     { enabled: Boolean(accountId), keepPreviousData: false },
   )
   const adjustWallet = useAdjustAdminWallet(accountId)
+  const isAdjustingGlobal = useIsAdjustingAdminWallet(accountId)
+  const isSubmitting = adjustWallet.isPending || isAdjustingGlobal
 
   const subscribe = useCallback(
     (listener: () => void) => idempotentIntentStore.subscribe(scopeKey, listener),
@@ -104,6 +107,9 @@ export function UserWalletSheet({
 
   useEffect(() => {
     formSessionRef.current += 1
+  }, [open, scopeKey])
+
+  useEffect(() => {
     if (!open || !scopeKey) {
       return
     }
@@ -125,7 +131,7 @@ export function UserWalletSheet({
   const recentItems = recentTxQuery.data?.items ?? []
 
   const handleDiscardPending = () => {
-    if (!pendingIntent) {
+    if (!pendingIntent || isSubmitting) {
       return
     }
     idempotentIntentStore.clear(scopeKey, pendingIntent.key)
@@ -173,7 +179,8 @@ export function UserWalletSheet({
   }
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    if (!account || !adminId || !scopeKey) {
+    if (!account || !adminId || !scopeKey || isSubmitting) {
+      event.preventDefault()
       return
     }
     const targetAccountId = account.id
@@ -326,7 +333,7 @@ export function UserWalletSheet({
                   type="button"
                   variant="ghost"
                   size="sm"
-                  disabled={adjustWallet.isPending}
+                  disabled={isSubmitting}
                   onClick={handleDiscardPending}
                   className="h-7 shrink-0 rounded-full px-2 text-xs text-amber-foreground hover:bg-white/70"
                 >
@@ -338,7 +345,7 @@ export function UserWalletSheet({
             <div className="grid grid-cols-2 gap-2">
               <Button
                 type="button"
-                disabled={hasPending || adjustWallet.isPending}
+                disabled={hasPending || isSubmitting}
                 variant={direction === 'IN' ? 'default' : 'outline'}
                 size="sm"
                 onClick={() => form.setValue('direction', 'IN')}
@@ -353,7 +360,7 @@ export function UserWalletSheet({
               </Button>
               <Button
                 type="button"
-                disabled={hasPending || adjustWallet.isPending}
+                disabled={hasPending || isSubmitting}
                 variant={direction === 'OUT' ? 'default' : 'outline'}
                 size="sm"
                 onClick={() => form.setValue('direction', 'OUT')}
@@ -373,7 +380,7 @@ export function UserWalletSheet({
               <Input
                 id="adjust-wallet-amount"
                 inputMode="decimal"
-                disabled={hasPending || adjustWallet.isPending}
+                disabled={hasPending || isSubmitting}
                 placeholder="请输入正数金额，最多两位小数"
                 className="font-mono-num rounded-xl bg-white"
                 {...form.register('amount_yuan')}
@@ -390,7 +397,7 @@ export function UserWalletSheet({
               <Textarea
                 id="adjust-wallet-remark"
                 rows={2}
-                disabled={hasPending || adjustWallet.isPending}
+                disabled={hasPending || isSubmitting}
                 maxLength={WALLET_RULES.remarkMax}
                 placeholder="请填写明确原因，将永久记录在账务流水中"
                 className="rounded-xl bg-white"
@@ -405,14 +412,14 @@ export function UserWalletSheet({
 
             <Button
               type="submit"
-              disabled={adjustWallet.isPending || !account}
+              disabled={isSubmitting || !account}
               className={`w-full rounded-full border-0 ${
                 direction === 'OUT'
                   ? 'bg-destructive text-white hover:bg-destructive/90'
                   : 'prism-primary-btn'
               }`}
             >
-              {adjustWallet.isPending && (
+              {isSubmitting && (
                 <Loader2 className="size-4 animate-spin" />
               )}
               {hasPending

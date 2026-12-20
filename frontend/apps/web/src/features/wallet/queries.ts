@@ -7,7 +7,7 @@ import {
   type WalletMutationResult,
   type WalletTransactionQuery,
 } from '@campus-mall/shared'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useIsMutating, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuthStore, useSessionMutation, walletApi } from '@/lib/runtime'
 
 export interface RechargeIntentPayload {
@@ -24,6 +24,8 @@ export const walletKeys = {
   account: (accountId: string) => ['private', 'wallet', accountId] as const,
   balance: (accountId: string) =>
     ['private', 'wallet', accountId, 'balance'] as const,
+  rechargeMutation: (accountId: string) =>
+    ['private', 'wallet', accountId, 'recharge'] as const,
   transactions: (accountId: string, query: WalletTransactionQuery) =>
     ['private', 'wallet', accountId, 'transactions', query] as const,
 }
@@ -71,6 +73,7 @@ export function useRechargeWallet() {
     },
     WalletMutationResult
   >({
+    mutationKey: walletKeys.rechargeMutation(accountId ?? ''),
     scope: { id: `wallet:${accountId ?? 'guest'}` },
     mutationFn: (
       {
@@ -109,4 +112,11 @@ export function useRechargeWallet() {
       }
     },
   })
+}
+
+export function useIsRechargingWallet(accountId: string | undefined): boolean {
+  const count = useIsMutating({
+    mutationKey: walletKeys.rechargeMutation(accountId ?? ''),
+  })
+  return Boolean(accountId) && count > 0
 }

@@ -8,7 +8,7 @@ import {
   type WalletDirection,
   type WalletMutationResult,
 } from '@campus-mall/shared'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useIsMutating, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuthStore, useSessionMutation, walletApi } from '@/lib/runtime'
 
 export interface AdjustWalletIntentPayload {
@@ -30,6 +30,8 @@ export const adminWalletKeys = {
   all: ['private', 'admin-wallet'] as const,
   balance: (adminId: string, accountId: string) =>
     ['private', 'admin-wallet', adminId, 'balance', accountId] as const,
+  adjustMutation: (adminId: string, accountId: string) =>
+    ['private', 'admin-wallet', adminId, 'adjust', accountId] as const,
   transactions: (adminId: string, query: AdminWalletTransactionQuery) =>
     ['private', 'admin-wallet', adminId, 'transactions', query] as const,
 }
@@ -91,6 +93,10 @@ export function useAdjustAdminWallet(targetAccountId: string | null) {
     },
     WalletMutationResult
   >({
+    mutationKey: adminWalletKeys.adjustMutation(
+      adminId ?? '',
+      targetAccountId ?? '',
+    ),
     scope: {
       id: `admin-wallet:${adminId ?? 'guest'}:${targetAccountId ?? 'none'}`,
     },
@@ -137,4 +143,17 @@ export function useAdjustAdminWallet(targetAccountId: string | null) {
       }
     },
   })
+}
+
+export function useIsAdjustingAdminWallet(
+  targetAccountId: string | null,
+): boolean {
+  const adminId = useAuthStore((state) => state.session?.account.id)
+  const count = useIsMutating({
+    mutationKey: adminWalletKeys.adjustMutation(
+      adminId ?? '',
+      targetAccountId ?? '',
+    ),
+  })
+  return Boolean(adminId && targetAccountId) && count > 0
 }
