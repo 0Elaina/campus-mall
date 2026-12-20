@@ -47,7 +47,7 @@ async function parseErrorResponse(res: Response): Promise<ApiError> {
   return new ApiError(res.status, 'INTERNAL_ERROR', '请求失败, 请稍后重试')
 }
 
-function dispatchSseFrame(frame: string, handlers: AiStreamHandlers): void {
+function dispatchSseFrame(frame: string, handlers: AiStreamHandlers): boolean {
   const lines = frame.split('\n')
   let eventName = 'message'
   const dataLines: string[] = []
@@ -61,7 +61,7 @@ function dispatchSseFrame(frame: string, handlers: AiStreamHandlers): void {
   }
 
   if (dataLines.length === 0) {
-    return
+    return false
   }
 
   const rawData = dataLines.join('\n')
@@ -69,18 +69,26 @@ function dispatchSseFrame(frame: string, handlers: AiStreamHandlers): void {
   try {
     parsed = JSON.parse(rawData)
   } catch {
-    return
+    return false
   }
 
   if (eventName === 'status') {
     handlers.onStatus?.(parsed as AiStatusEvent)
-  } else if (eventName === 'delta') {
-    handlers.onDelta?.(parsed as AiDeltaEvent)
-  } else if (eventName === 'done') {
-    handlers.onDone?.(parsed as AiDoneEvent)
-  } else if (eventName === 'error') {
-    handlers.onError?.(parsed as AiErrorEvent)
+    return false
   }
+  if (eventName === 'delta') {
+    handlers.onDelta?.(parsed as AiDeltaEvent)
+    return false
+  }
+  if (eventName === 'done') {
+    handlers.onDone?.(parsed as AiDoneEvent)
+    return true
+  }
+  if (eventName === 'error') {
+    handlers.onError?.(parsed as AiErrorEvent)
+    return true
+  }
+  return false
 }
 
 async function readSseStream(
@@ -94,6 +102,7 @@ async function readSseStream(
 
   const decoder = new TextDecoder('utf-8')
   let buffer = ''
+  let receivedTerminal = false
 
   try {
     while (true) {
@@ -108,7 +117,9 @@ async function readSseStream(
         const frame = buffer.slice(0, separatorIndex)
         buffer = buffer.slice(separatorIndex + 2)
         if (frame.trim()) {
-          dispatchSseFrame(frame, handlers)
+          if (dispatchSseFrame(frame, handlers)) {
+            receivedTerminal = true
+          }
         }
         separatorIndex = buffer.indexOf('\n\n')
       }
@@ -116,7 +127,13 @@ async function readSseStream(
 
     buffer += decoder.decode().replaceAll('\r\n', '\n')
     if (buffer.trim()) {
-      dispatchSseFrame(buffer, handlers)
+      if (dispatchSseFrame(buffer, handlers)) {
+        receivedTerminal = true
+      }
+    }
+
+    if (!receivedTerminal) {
+      throw new ApiError(502, 'AI_UPSTREAM_ERROR', 'AI 响应意外中断, 请稍后重试')
     }
   } finally {
     reader.releaseLock()

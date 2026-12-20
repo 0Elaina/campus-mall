@@ -55,7 +55,7 @@ export function AiAssistantWidget() {
               onClick={close}
               className="prism-primary-btn mt-1 rounded-full border-0 px-6"
             >
-              <Link to={`/login?redirect=${encodeURIComponent(redirectPath)}`}>
+              <Link to="/login" state={{ from: redirectPath }}>
                 <LogIn className="size-4" />
                 立即登录
               </Link>

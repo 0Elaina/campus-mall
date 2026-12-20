@@ -91,7 +91,12 @@ export function useAiChat({ accountId, streamFn }: UseAiChatOptions) {
         ...messages
           .filter((item) => !item.isError && item.content.trim().length > 0)
           .map(
-            (item): AiChatMessage => ({ role: item.role, content: item.content }),
+            (item): AiChatMessage => ({
+              role: item.role,
+              content: Array.from(item.content)
+                .slice(0, AI_RULES.maxMessageChars)
+                .join(''),
+            }),
           ),
         { role: 'user' as const, content },
       ].slice(-AI_RULES.maxHistoryMessages)

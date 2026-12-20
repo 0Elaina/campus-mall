@@ -74,13 +74,15 @@ export function AiChatSheet({
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [open])
 
-  const submit = async (text = input) => {
-    const trimmed = text.trim()
+  const submit = (text?: string) => {
+    const isFromInput = text === undefined
+    const target = isFromInput ? input : text
+    const trimmed = target.trim()
     if (!trimmed || isStreaming) return
-    const ok = await onSend(trimmed)
-    if (ok && text === input) {
+    if (isFromInput) {
       setInput('')
     }
+    void onSend(trimmed)
   }
 
   const unauthNode = unauthenticatedContent?.(close)
@@ -230,7 +232,7 @@ export function AiChatSheet({
                           key={prompt}
                           type="button"
                           disabled={isStreaming}
-                          onClick={() => void submit(prompt)}
+                          onClick={() => submit(prompt)}
                           className="rounded-full border border-white/85 bg-white/85 px-3 py-1.5 text-xs font-medium text-foreground shadow-xs transition hover:border-primary/30 hover:bg-white hover:text-primary disabled:opacity-50"
                         >
                           {prompt}
@@ -300,7 +302,7 @@ export function AiChatSheet({
                         !e.nativeEvent.isComposing
                       ) {
                         e.preventDefault()
-                        void submit()
+                        submit()
                       }
                     }}
                     maxLength={AI_RULES.maxMessageChars}
@@ -324,7 +326,7 @@ export function AiChatSheet({
                       type="button"
                       size="icon"
                       disabled={!input.trim()}
-                      onClick={() => void submit()}
+                      onClick={() => submit()}
                       aria-label="发送消息"
                       className="prism-primary-btn size-9 shrink-0 rounded-full border-0"
                     >

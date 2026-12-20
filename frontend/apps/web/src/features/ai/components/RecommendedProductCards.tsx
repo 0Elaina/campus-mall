@@ -70,8 +70,9 @@ export function RecommendedProductCards({
                   type="button"
                   size="sm"
                   variant="outline"
-                  disabled={outOfStock || isAdding}
+                  disabled={outOfStock || addToCart.isPending}
                   onClick={() => {
+                    if (outOfStock || addToCart.isPending) return
                     setAddingId(item.product_id)
                     addToCart.mutate(
                       { product_id: item.product_id, quantity: 1 },
