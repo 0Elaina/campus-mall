@@ -21,6 +21,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { Loader2, RefreshCw, Save, Store } from 'lucide-react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
+import { BusinessHoursField } from '@/features/store/components/BusinessHoursField'
 import { useAdminStore, useUpdateAdminStore } from '@/features/store/queries'
 import {
   storeSettingsSchema,
@@ -137,7 +138,9 @@ export function StoreSettingsPage() {
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="store-name">店铺名称</Label>
+              <div className="flex h-5 items-center">
+                <Label htmlFor="store-name">店铺名称</Label>
+              </div>
               <Input
                 id="store-name"
                 maxLength={STORE_RULES.nameMax}
@@ -153,13 +156,17 @@ export function StoreSettingsPage() {
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="store-hours">营业时间</Label>
-              <Input
-                id="store-hours"
-                maxLength={STORE_RULES.businessHoursMax}
-                placeholder="例如：08:00-23:00"
-                className="rounded-xl bg-white"
-                {...form.register('business_hours')}
+              <Controller
+                control={form.control}
+                name="business_hours"
+                render={({ field }) => (
+                  <BusinessHoursField
+                    id="store-hours"
+                    value={field.value}
+                    maxLength={STORE_RULES.businessHoursMax}
+                    onChange={field.onChange}
+                  />
+                )}
               />
               {form.formState.errors.business_hours && (
                 <p className="text-xs text-destructive">

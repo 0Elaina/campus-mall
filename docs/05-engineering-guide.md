@@ -31,7 +31,7 @@
 - **本地启动 Web 前端（`frontend/apps/web` 与 `frontend/apps/admin`）**：
   - 开发环境要求 Node.js（当前为 `v24.13.0`）与 `pnpm`（当前为 `11.9.0`）；在 `frontend/` 目录分别执行 `pnpm dev:web`（C 端 `http://localhost:5173`）与 `pnpm dev:admin`（B 端 `http://localhost:5174`），两者均自动代理 `/api` 与 `/uploads` 至 `http://localhost:8080`。
   - 常用工作区脚本：`pnpm typecheck`、`pnpm lint`、`pnpm build`、`pnpm preview:web`、`pnpm preview:admin`。
-  - 已知工具链兼容说明：`openapi-typescript` v7 要求 OpenAPI 3.x 输入（当前 `backend/docs/swagger.json` 为 Swagger 2.0，后续接入代码生成前需先经转换），且 `pnpm peers check` 存在 `openapi-typescript@7.13.0` 与 `typescript@6.0.3` 的 peer 提示。
+  - 已知工具链说明：`backend/docs/swagger.json` 为 Swagger 2.0，前端按模块手写显式 TS 类型，不再保留未使用的 `openapi-typescript` 依赖。
 
 ## 2. Git 协作规范
 

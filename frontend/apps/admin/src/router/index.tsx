@@ -1,21 +1,18 @@
 import { createBrowserRouter } from 'react-router'
 import { AdminShell } from '@/app/AdminShell'
-import { SettingsPage } from '@/features/account/pages/SettingsPage'
-import { UsersPage } from '@/features/account/pages/UsersPage'
-import { LoginPage } from '@/features/auth/pages/LoginPage'
-import { CategoriesPage } from '@/features/catalog/pages/CategoriesPage'
-import { ProductsPage } from '@/features/catalog/pages/ProductsPage'
-import { OrdersPage } from '@/features/order/pages/OrdersPage'
-import { StoreSettingsPage } from '@/features/store/pages/StoreSettingsPage'
-import { WalletTransactionsPage } from '@/features/wallet/pages/WalletTransactionsPage'
-import { NotFoundPage } from '@/pages/NotFoundPage'
-import { WorkspacePage } from '@/pages/WorkspacePage'
 import { GuestOnly, RequireAuth } from '@/router/guards'
 
 export const router = createBrowserRouter([
   {
     element: <GuestOnly />,
-    children: [{ path: '/login', element: <LoginPage /> }],
+    children: [
+      {
+        path: '/login',
+        lazy: async () => ({
+          Component: (await import('@/features/auth/pages/LoginPage')).LoginPage,
+        }),
+      },
+    ],
   },
   {
     element: <RequireAuth />,
@@ -23,17 +20,72 @@ export const router = createBrowserRouter([
       {
         element: <AdminShell />,
         children: [
-          { path: '/', element: <WorkspacePage /> },
-          { path: '/products', element: <ProductsPage /> },
-          { path: '/categories', element: <CategoriesPage /> },
-          { path: '/orders', element: <OrdersPage /> },
-          { path: '/users', element: <UsersPage /> },
-          { path: '/wallet-transactions', element: <WalletTransactionsPage /> },
-          { path: '/store', element: <StoreSettingsPage /> },
-          { path: '/settings', element: <SettingsPage /> },
+          {
+            path: '/',
+            lazy: async () => ({
+              Component: (await import('@/pages/WorkspacePage')).WorkspacePage,
+            }),
+          },
+          {
+            path: '/products',
+            lazy: async () => ({
+              Component: (await import('@/features/catalog/pages/ProductsPage'))
+                .ProductsPage,
+            }),
+          },
+          {
+            path: '/categories',
+            lazy: async () => ({
+              Component: (
+                await import('@/features/catalog/pages/CategoriesPage')
+              ).CategoriesPage,
+            }),
+          },
+          {
+            path: '/orders',
+            lazy: async () => ({
+              Component: (await import('@/features/order/pages/OrdersPage'))
+                .OrdersPage,
+            }),
+          },
+          {
+            path: '/users',
+            lazy: async () => ({
+              Component: (await import('@/features/account/pages/UsersPage'))
+                .UsersPage,
+            }),
+          },
+          {
+            path: '/wallet-transactions',
+            lazy: async () => ({
+              Component: (
+                await import('@/features/wallet/pages/WalletTransactionsPage')
+              ).WalletTransactionsPage,
+            }),
+          },
+          {
+            path: '/store',
+            lazy: async () => ({
+              Component: (
+                await import('@/features/store/pages/StoreSettingsPage')
+              ).StoreSettingsPage,
+            }),
+          },
+          {
+            path: '/settings',
+            lazy: async () => ({
+              Component: (await import('@/features/account/pages/SettingsPage'))
+                .SettingsPage,
+            }),
+          },
         ],
       },
     ],
   },
-  { path: '*', element: <NotFoundPage /> },
+  {
+    path: '*',
+    lazy: async () => ({
+      Component: (await import('@/pages/NotFoundPage')).NotFoundPage,
+    }),
+  },
 ])

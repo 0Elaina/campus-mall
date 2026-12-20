@@ -16,7 +16,7 @@
 | 客户端状态与表单校验 | Zustand 5 + React Hook Form 7 + Zod 4 | 单端认证状态工厂沉淀在 `packages/shared`，表单统一 Zod 校验 |
 | HTTP 与 AI 流式 | `axios` + 原生 `fetch`（`ReadableStream`） | 常规 REST 走 `packages/shared` 的 `createHttpClient`（信封解包 + 同页单飞刷新 + 仅认证失效才清会话），AI SSE 流式走原生 `fetch` |
 | 样式、组件与动效 | Tailwind CSS v4 + shadcn/ui（`radix-ui` + `cn`）+ `lucide-react` + `sonner` + `framer-motion` | 官方 `shadcn` CLI 组件、动效物理常量与「晴空棱镜（Sky Prism Glass）」浅色液态玻璃主题沉淀于 `packages/ui`（冷雾珠光画布 + 天青钴蓝主色 + `--amber` 暖光语义强调，`Sora` / `Noto Sans SC` / `JetBrains Mono` 非阻塞加载）；全局请求异常由 TanStack Query 统一通过 `sonner` 提示（`meta.silentError` 可按需关闭） |
-| 图表 / 内容 / 日期 / 类型 | Recharts 3 + `react-markdown`（`remark-gfm`）+ `dayjs` | B 端经营图表与 AI Markdown 回复渲染；因 `backend/docs/swagger.json` 为 Swagger 2.0（`openapi-typescript` v7 仅支持 OpenAPI 3.x），前端当前按模块手写显式 TS 类型 |
+| 图表 / 内容 / 日期 / 类型 | Recharts 3 + `react-markdown`（`remark-gfm`）+ `dayjs` | B 端经营图表与双端 AI Markdown 回复渲染（沉淀在 `packages/ui`）；因 `backend/docs/swagger.json` 为 Swagger 2.0，前端按模块手写显式 TS 类型 |
 
 ## 3. 后端技术选型
 
