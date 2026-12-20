@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   WALLET_BIZ_TYPE_LABELS,
   WALLET_DIRECTION_LABELS,
@@ -25,6 +25,7 @@ import {
 import { PRISM_EASE } from '@campus-mall/ui/lib/motion'
 import { motion } from 'framer-motion'
 import { Plus, ReceiptText, RefreshCw, Wallet } from 'lucide-react'
+import { useSearchParams } from 'react-router'
 import { RechargeDialog } from '@/features/wallet/components/RechargeDialog'
 import {
   useMyWallet,
@@ -33,11 +34,32 @@ import {
 
 const ALL_VALUE = '__ALL__'
 
+function parsePage(raw: string | null): number {
+  const num = Number(raw)
+  return Number.isInteger(num) && num >= 1 ? num : 1
+}
+
 export function WalletPage() {
   const [rechargeOpen, setRechargeOpen] = useState(false)
-  const [page, setPage] = useState(1)
+  const [searchParams, setSearchParams] = useSearchParams()
   const [bizType, setBizType] = useState<WalletBizType | ''>('')
   const [direction, setDirection] = useState<WalletDirection | ''>('')
+  const page = parsePage(searchParams.get('page'))
+
+  const setPage = (nextPage: number, replace = false) => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        if (nextPage <= 1) {
+          next.delete('page')
+        } else {
+          next.set('page', String(nextPage))
+        }
+        return next
+      },
+      { replace },
+    )
+  }
 
   const walletQuery = useMyWallet()
   const txQuery = useMyWalletTransactions({
@@ -49,7 +71,40 @@ export function WalletPage() {
 
   const items = txQuery.data?.items ?? []
   const total = txQuery.data?.total ?? 0
+  const totalPages = Math.max(1, Math.ceil(total / WALLET_RULES.pageSize))
   const hasFilters = Boolean(bizType || direction)
+
+  useEffect(() => {
+    if (
+      txQuery.isLoading ||
+      txQuery.isPlaceholderData ||
+      txQuery.isError ||
+      total <= 0 ||
+      page <= totalPages
+    ) {
+      return
+    }
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        if (totalPages <= 1) {
+          next.delete('page')
+        } else {
+          next.set('page', String(totalPages))
+        }
+        return next
+      },
+      { replace: true },
+    )
+  }, [
+    txQuery.isLoading,
+    txQuery.isPlaceholderData,
+    txQuery.isError,
+    total,
+    page,
+    totalPages,
+    setSearchParams,
+  ])
 
   return (
     <motion.div
@@ -74,8 +129,17 @@ export function WalletPage() {
               <Wallet className="size-4 text-primary" />
               <span>模拟代币余额（1 代币 = ¥1.00）</span>
             </div>
-            {walletQuery.isLoading ? (
-              <Skeleton className="h-10 w-44 rounded-xl" />
+            {walletQuery.data ? (
+              <div className="space-y-1">
+                <p className="font-mono-num text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+                  {formatPrice(walletQuery.data.balance_cents)}
+                </p>
+                {walletQuery.data.updated_at && (
+                  <p className="font-mono-num text-[11px] text-muted-foreground">
+                    更新于 {formatDateTime(walletQuery.data.updated_at)}
+                  </p>
+                )}
+              </div>
             ) : walletQuery.isError ? (
               <div className="flex items-center gap-3 text-sm text-muted-foreground">
                 <span>余额加载失败</span>
@@ -90,17 +154,22 @@ export function WalletPage() {
                   重试
                 </Button>
               </div>
-            ) : (
-              <div className="space-y-1">
-                <p className="font-mono-num text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-                  {formatPrice(walletQuery.data?.balance_cents ?? 0)}
-                </p>
-                {walletQuery.data?.updated_at && (
-                  <p className="font-mono-num text-[11px] text-muted-foreground">
-                    更新于 {formatDateTime(walletQuery.data.updated_at)}
-                  </p>
-                )}
+            ) : walletQuery.fetchStatus === 'paused' ? (
+              <div className="flex items-center gap-3 text-sm text-muted-foreground">
+                <span>暂未获取余额（网络已暂停）</span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void walletQuery.refetch()}
+                  className="h-8 rounded-full bg-white px-3 text-xs"
+                >
+                  <RefreshCw className="size-3.5" />
+                  重试
+                </Button>
               </div>
+            ) : (
+              <Skeleton className="h-10 w-44 rounded-xl" />
             )}
           </div>
 
@@ -228,12 +297,29 @@ export function WalletPage() {
           </Button>
         </section>
       ) : items.length === 0 ? (
-        <section className="glass-card flex flex-col items-center gap-3 rounded-[2rem] px-6 py-14 text-center">
-          <ReceiptText className="size-10 text-muted-foreground/55" />
-          <p className="text-sm font-medium text-foreground">
-            {hasFilters ? '没有匹配的账务流水' : '暂无账务流水'}
-          </p>
-        </section>
+        <>
+          <section className="glass-card flex flex-col items-center gap-3 rounded-[2rem] px-6 py-14 text-center">
+            <ReceiptText className="size-10 text-muted-foreground/55" />
+            <p className="text-sm font-medium text-foreground">
+              {total > 0
+                ? '当前页已无流水，正在返回有效页'
+                : hasFilters
+                  ? '没有匹配的账务流水'
+                  : '暂无账务流水'}
+            </p>
+          </section>
+
+          {total > 0 && (
+            <PaginationBar
+              page={page}
+              pageSize={WALLET_RULES.pageSize}
+              total={total}
+              disabled={txQuery.isPlaceholderData}
+              onPageChange={setPage}
+              className="pt-1"
+            />
+          )}
+        </>
       ) : (
         <>
           <section
@@ -286,6 +372,7 @@ export function WalletPage() {
             page={page}
             pageSize={WALLET_RULES.pageSize}
             total={total}
+            disabled={txQuery.isPlaceholderData}
             onPageChange={setPage}
             className="pt-1"
           />

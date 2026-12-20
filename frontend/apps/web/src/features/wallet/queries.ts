@@ -1,5 +1,7 @@
 import {
   captureSessionIdentity,
+  idempotentIntentStore,
+  isAmbiguousMutationError,
   isSameSession,
   type Wallet,
   type WalletMutationResult,
@@ -7,6 +9,15 @@ import {
 } from '@campus-mall/shared'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuthStore, useSessionMutation, walletApi } from '@/lib/runtime'
+
+export interface RechargeIntentPayload {
+  amount_yuan: string
+  remark: string
+}
+
+export function getRechargeIntentScope(accountId: string): string {
+  return `web:recharge:${accountId}`
+}
 
 export const walletKeys = {
   all: ['private', 'wallet'] as const,
@@ -51,16 +62,27 @@ export function useRechargeWallet() {
   const accountId = useAuthStore((state) => state.session?.account.id)
 
   return useSessionMutation<
-    { amount_cents: number; remark?: string; idempotencyKey: string },
+    {
+      amount_cents: number
+      remark?: string
+      idempotencyKey: string
+      intentScopeKey: string
+    },
     WalletMutationResult
   >({
     scope: { id: `wallet:${accountId ?? 'guest'}` },
-    mutationFn: ({ idempotencyKey, ...payload }, started) =>
-      walletApi.recharge(payload, {
+    mutationFn: (
+      { idempotencyKey, intentScopeKey: _intentScopeKey, ...payload },
+      started,
+    ) => {
+      void _intentScopeKey
+      return walletApi.recharge(payload, {
         idempotencyKey,
         expectedSession: started,
-      }),
-    onSuccess: async (result, { started }) => {
+      })
+    },
+    onSuccess: async (result, { input, started }) => {
+      idempotentIntentStore.clear(input.intentScopeKey)
       if (!started.accountId || !isSameSession(useAuthStore, started)) {
         return
       }
@@ -73,6 +95,11 @@ export function useRechargeWallet() {
       void queryClient.invalidateQueries({
         queryKey: [...walletKeys.account(started.accountId), 'transactions'],
       })
+    },
+    onError: (err, { input }) => {
+      if (!isAmbiguousMutationError(err)) {
+        idempotentIntentStore.clear(input.intentScopeKey)
+      }
     },
   })
 }

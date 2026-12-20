@@ -1,11 +1,12 @@
-import { useEffect, useRef, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import {
   WALLET_RULES,
   captureSessionIdentity,
   formatPrice,
+  idempotentIntentStore,
   isSameSession,
-  newIdempotencyKey,
   parseYuanToCents,
+  type PendingIdempotentIntent,
 } from '@campus-mall/shared'
 import { Button } from '@campus-mall/ui/components/button'
 import {
@@ -19,10 +20,14 @@ import {
 import { Input } from '@campus-mall/ui/components/input'
 import { Label } from '@campus-mall/ui/components/label'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Loader2 } from 'lucide-react'
+import { AlertTriangle, Loader2 } from 'lucide-react'
 import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
-import { useRechargeWallet } from '@/features/wallet/queries'
+import {
+  getRechargeIntentScope,
+  useRechargeWallet,
+  type RechargeIntentPayload,
+} from '@/features/wallet/queries'
 import {
   rechargeSchema,
   type RechargeFormValues,
@@ -36,27 +41,61 @@ interface RechargeDialogProps {
 
 export function RechargeDialog({ open, onOpenChange }: RechargeDialogProps) {
   const formSessionRef = useRef(0)
-  const intentKeyRef = useRef<{ fingerprint: string; key: string } | null>(null)
+  const accountId = useAuthStore((state) => state.session?.account.id)
+  const scopeKey = getRechargeIntentScope(accountId ?? '')
   const recharge = useRechargeWallet()
+
+  const [pendingIntent, setPendingIntent] =
+    useState<PendingIdempotentIntent<RechargeIntentPayload> | null>(null)
 
   const form = useForm<RechargeFormValues>({
     resolver: zodResolver(rechargeSchema),
     defaultValues: { amount_yuan: '50', remark: '' },
   })
 
+  const [prevOpenKey, setPrevOpenKey] = useState(`${open}:${scopeKey}`)
+  const currentOpenKey = `${open}:${scopeKey}`
+  if (prevOpenKey !== currentOpenKey) {
+    setPrevOpenKey(currentOpenKey)
+    if (open && accountId) {
+      setPendingIntent(
+        idempotentIntentStore.get<RechargeIntentPayload>(scopeKey),
+      )
+    }
+  }
+
   useEffect(() => {
     formSessionRef.current += 1
-    if (open) {
-      intentKeyRef.current = null
+    if (!open || !accountId) {
+      return
+    }
+    const existing = idempotentIntentStore.get<RechargeIntentPayload>(scopeKey)
+    if (existing) {
+      form.reset({
+        amount_yuan: existing.payload.amount_yuan,
+        remark: existing.payload.remark,
+      })
+    } else {
       form.reset({ amount_yuan: '50', remark: '' })
     }
-  }, [open, form])
+  }, [open, accountId, scopeKey, form])
 
   const currentAmount = useWatch({ control: form.control, name: 'amount_yuan' })
+  const hasPending = Boolean(pendingIntent)
+
+  const handleDiscardPending = () => {
+    idempotentIntentStore.clear(scopeKey)
+    setPendingIntent(null)
+    form.reset({ amount_yuan: '50', remark: '' })
+  }
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    if (!accountId) {
+      return
+    }
     const requestSession = formSessionRef.current
     const authSnapshot = captureSessionIdentity(useAuthStore)
+    const activeScopeKey = scopeKey
 
     void form.handleSubmit((values) => {
       const amountCents = parseYuanToCents(values.amount_yuan)
@@ -65,35 +104,47 @@ export function RechargeDialog({ open, onOpenChange }: RechargeDialogProps) {
       }
       const trimmedRemark = values.remark.trim()
       const fingerprint = JSON.stringify([amountCents, trimmedRemark])
-      if (
-        !intentKeyRef.current ||
-        intentKeyRef.current.fingerprint !== fingerprint
-      ) {
-        intentKeyRef.current = { fingerprint, key: newIdempotencyKey() }
+      const payloadForStore: RechargeIntentPayload = {
+        amount_yuan: values.amount_yuan.trim(),
+        remark: trimmedRemark,
       }
-      const idempotencyKey = intentKeyRef.current.key
+      const idempotencyKey = idempotentIntentStore.acquire(
+        activeScopeKey,
+        fingerprint,
+        payloadForStore,
+      )
 
       recharge.mutate(
         {
           amount_cents: amountCents,
           remark: trimmedRemark || undefined,
           idempotencyKey,
+          intentScopeKey: activeScopeKey,
         },
         {
           onSuccess: (result) => {
-            if (formSessionRef.current === requestSession) {
-              intentKeyRef.current = null
-            }
             if (
               formSessionRef.current !== requestSession ||
               !isSameSession(useAuthStore, authSnapshot)
             ) {
               return
             }
+            setPendingIntent(null)
             toast.success(
               `充值成功，已入账 ${formatPrice(result.transaction.amount_cents)}`,
             )
             onOpenChange(false)
+          },
+          onError: () => {
+            if (
+              formSessionRef.current !== requestSession ||
+              !isSameSession(useAuthStore, authSnapshot)
+            ) {
+              return
+            }
+            setPendingIntent(
+              idempotentIntentStore.get<RechargeIntentPayload>(activeScopeKey),
+            )
           },
         },
       )
@@ -110,6 +161,28 @@ export function RechargeDialog({ open, onOpenChange }: RechargeDialogProps) {
           </DialogDescription>
         </DialogHeader>
 
+        {pendingIntent && (
+          <div className="flex items-start justify-between gap-3 rounded-2xl border border-amber-500/30 bg-amber-soft/70 p-3 text-xs text-amber-foreground">
+            <div className="flex items-start gap-2">
+              <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber" />
+              <p className="leading-relaxed">
+                上一次提交（¥{pendingIntent.payload.amount_yuan}
+                ）结果尚未确认。点击「重试原请求」将复用原幂等键防止重复入账；若已核对流水确认无需重试，可放弃新建。
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={recharge.isPending}
+              onClick={handleDiscardPending}
+              className="h-7 shrink-0 rounded-full px-2 text-xs text-amber-foreground hover:bg-white/70"
+            >
+              放弃并新建
+            </Button>
+          </div>
+        )}
+
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
             <Label>常用面额</Label>
@@ -120,6 +193,7 @@ export function RechargeDialog({ open, onOpenChange }: RechargeDialogProps) {
                   <Button
                     key={preset}
                     type="button"
+                    disabled={hasPending || recharge.isPending}
                     variant={active ? 'default' : 'outline'}
                     size="sm"
                     onClick={() =>
@@ -145,6 +219,7 @@ export function RechargeDialog({ open, onOpenChange }: RechargeDialogProps) {
             <Input
               id="recharge-amount"
               inputMode="decimal"
+              disabled={hasPending || recharge.isPending}
               placeholder="例如：50.00"
               className="font-mono-num rounded-xl bg-white/85"
               {...form.register('amount_yuan')}
@@ -160,6 +235,7 @@ export function RechargeDialog({ open, onOpenChange }: RechargeDialogProps) {
             <Label htmlFor="recharge-remark">备注（可选）</Label>
             <Input
               id="recharge-remark"
+              disabled={hasPending || recharge.isPending}
               placeholder="留空默认「模拟充值」"
               maxLength={WALLET_RULES.remarkMax}
               className="rounded-xl bg-white/85"
@@ -189,7 +265,7 @@ export function RechargeDialog({ open, onOpenChange }: RechargeDialogProps) {
               {recharge.isPending && (
                 <Loader2 className="size-4 animate-spin" />
               )}
-              确认充值
+              {hasPending ? '重试原请求' : '确认充值'}
             </Button>
           </DialogFooter>
         </form>
