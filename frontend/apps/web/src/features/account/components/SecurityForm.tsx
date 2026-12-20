@@ -1,3 +1,4 @@
+import { captureSessionIdentity, isSameSession } from '@campus-mall/shared'
 import { Button } from '@campus-mall/ui/components/button'
 import { Input } from '@campus-mall/ui/components/input'
 import { Label } from '@campus-mall/ui/components/label'
@@ -27,25 +28,21 @@ export function SecurityForm() {
 
   const passwordMutation = useMutation({
     mutationFn: async (values: ChangePasswordFormValues) => {
-      const started = useAuthStore.getState()
-      const startedAccountId = started.session?.account.id
-      const startedSessionKey = started.sessionKey
+      const started = captureSessionIdentity(useAuthStore)
 
       await accountApi.changePassword({
         old_password: values.oldPassword,
         new_password: values.newPassword,
       })
       await http.waitForPendingRefresh()
-      return { startedAccountId, startedSessionKey }
+      return started
     },
-    onSuccess: ({ startedAccountId, startedSessionKey }) => {
-      const current = useAuthStore.getState()
-      if (
-        current.session?.account.id === startedAccountId &&
-        current.sessionKey === startedSessionKey
-      ) {
-        clearLocalSession()
+    onSuccess: (started) => {
+      if (!isSameSession(useAuthStore, started)) {
+        toast.success('密码已修改')
+        return
       }
+      clearLocalSession()
       toast.success('密码已修改，请重新登录')
       void navigate('/login', { replace: true })
     },

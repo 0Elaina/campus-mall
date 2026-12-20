@@ -1,5 +1,8 @@
 import { useState } from 'react'
-import { resolveSafeRedirect } from '@campus-mall/shared'
+import {
+  applyAuthSessionIfSignedOut,
+  resolveSafeRedirect,
+} from '@campus-mall/shared'
 import { Button } from '@campus-mall/ui/components/button'
 import { Input } from '@campus-mall/ui/components/input'
 import { Label } from '@campus-mall/ui/components/label'
@@ -16,7 +19,6 @@ import { authApi, useAuthStore } from '@/lib/runtime'
 export function LoginPage() {
   const navigate = useNavigate()
   const location = useLocation()
-  const setSession = useAuthStore((state) => state.setSession)
   const [showPassword, setShowPassword] = useState(false)
 
   const form = useForm<LoginFormValues>({
@@ -26,16 +28,21 @@ export function LoginPage() {
 
   const loginMutation = useMutation({
     mutationFn: (values: LoginFormValues) => authApi.loginUser(values),
-    onSuccess: (session) => {
-      setSession(session)
-      toast.success(`欢迎回来，${session.account.nickname || session.account.username}`)
-      const state = location.state as { from?: unknown } | null
-      void navigate(resolveSafeRedirect(state?.from, '/'), { replace: true })
-    },
   })
 
   const handleSubmit = form.handleSubmit((values) => {
-    loginMutation.mutate(values)
+    loginMutation.mutate(values, {
+      onSuccess: (session) => {
+        if (!applyAuthSessionIfSignedOut(useAuthStore, session)) {
+          return
+        }
+        toast.success(
+          `欢迎回来，${session.account.nickname || session.account.username}`,
+        )
+        const state = location.state as { from?: unknown } | null
+        void navigate(resolveSafeRedirect(state?.from, '/'), { replace: true })
+      },
+    })
   })
 
   return (
