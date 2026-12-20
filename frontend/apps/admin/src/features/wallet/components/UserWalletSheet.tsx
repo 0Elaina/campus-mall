@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type FormEvent } from 'react'
 import {
   WALLET_BIZ_TYPE_LABELS,
   WALLET_RULES,
@@ -88,39 +88,41 @@ export function UserWalletSheet({
   const direction = useWatch({ control: form.control, name: 'direction' })
   const recentItems = recentTxQuery.data?.items ?? []
 
-  const handleSubmit = form.handleSubmit((values) => {
-    if (!account) {
-      return
-    }
-    const absCents = parseYuanToCents(values.amount_yuan)
-    if (absCents === null || absCents <= 0) {
-      return
-    }
-    const deltaCents = values.direction === 'IN' ? absCents : -absCents
-    const remark = values.remark.trim()
-    const fingerprint = `${account.id}:${deltaCents}:${remark}`
-    if (idempotencyRef.current?.fingerprint !== fingerprint) {
-      idempotencyRef.current = { fingerprint, key: newIdempotencyKey() }
-    }
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    void form.handleSubmit((values) => {
+      if (!account) {
+        return
+      }
+      const absCents = parseYuanToCents(values.amount_yuan)
+      if (absCents === null || absCents <= 0) {
+        return
+      }
+      const deltaCents = values.direction === 'IN' ? absCents : -absCents
+      const remark = values.remark.trim()
+      const fingerprint = `${account.id}:${deltaCents}:${remark}`
+      if (idempotencyRef.current?.fingerprint !== fingerprint) {
+        idempotencyRef.current = { fingerprint, key: newIdempotencyKey() }
+      }
 
-    adjustWallet.mutate(
-      {
-        accountId: account.id,
-        delta_cents: deltaCents,
-        remark,
-        idempotencyKey: idempotencyRef.current.key,
-      },
-      {
-        onSuccess: (result) => {
-          idempotencyRef.current = null
-          form.reset({ direction: 'IN', amount_yuan: '', remark: '' })
-          toast.success(
-            `调账成功，当前余额 ${formatPrice(result.wallet.balance_cents)}`,
-          )
+      adjustWallet.mutate(
+        {
+          accountId: account.id,
+          delta_cents: deltaCents,
+          remark,
+          idempotencyKey: idempotencyRef.current.key,
         },
-      },
-    )
-  })
+        {
+          onSuccess: (result) => {
+            idempotencyRef.current = null
+            form.reset({ direction: 'IN', amount_yuan: '', remark: '' })
+            toast.success(
+              `调账成功，当前余额 ${formatPrice(result.wallet.balance_cents)}`,
+            )
+          },
+        },
+      )
+    })(event)
+  }
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type FormEvent } from 'react'
 import {
   WALLET_RULES,
   formatPrice,
@@ -51,34 +51,36 @@ export function RechargeDialog({ open, onOpenChange }: RechargeDialogProps) {
 
   const currentAmount = useWatch({ control: form.control, name: 'amount_yuan' })
 
-  const handleSubmit = form.handleSubmit((values) => {
-    const amountCents = parseYuanToCents(values.amount_yuan)
-    if (amountCents === null || amountCents <= 0) {
-      return
-    }
-    const remark = values.remark.trim()
-    const fingerprint = `${amountCents}:${remark}`
-    if (idempotencyRef.current?.fingerprint !== fingerprint) {
-      idempotencyRef.current = { fingerprint, key: newIdempotencyKey() }
-    }
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    void form.handleSubmit((values) => {
+      const amountCents = parseYuanToCents(values.amount_yuan)
+      if (amountCents === null || amountCents <= 0) {
+        return
+      }
+      const remark = values.remark.trim()
+      const fingerprint = `${amountCents}:${remark}`
+      if (idempotencyRef.current?.fingerprint !== fingerprint) {
+        idempotencyRef.current = { fingerprint, key: newIdempotencyKey() }
+      }
 
-    recharge.mutate(
-      {
-        amount_cents: amountCents,
-        remark: remark || undefined,
-        idempotencyKey: idempotencyRef.current.key,
-      },
-      {
-        onSuccess: (result) => {
-          idempotencyRef.current = null
-          toast.success(
-            `充值成功，已入账 ${formatPrice(result.transaction.amount_cents)}`,
-          )
-          onOpenChange(false)
+      recharge.mutate(
+        {
+          amount_cents: amountCents,
+          remark: remark || undefined,
+          idempotencyKey: idempotencyRef.current.key,
         },
-      },
-    )
-  })
+        {
+          onSuccess: (result) => {
+            idempotencyRef.current = null
+            toast.success(
+              `充值成功，已入账 ${formatPrice(result.transaction.amount_cents)}`,
+            )
+            onOpenChange(false)
+          },
+        },
+      )
+    })(event)
+  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
