@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useSyncExternalStore,
+  type FormEvent,
+} from 'react'
 import {
   WALLET_RULES,
   captureSessionIdentity,
@@ -6,7 +12,6 @@ import {
   idempotentIntentStore,
   isSameSession,
   parseYuanToCents,
-  type PendingIdempotentIntent,
 } from '@campus-mall/shared'
 import { Button } from '@campus-mall/ui/components/button'
 import {
@@ -45,28 +50,26 @@ export function RechargeDialog({ open, onOpenChange }: RechargeDialogProps) {
   const scopeKey = getRechargeIntentScope(accountId ?? '')
   const recharge = useRechargeWallet()
 
-  const [pendingIntent, setPendingIntent] =
-    useState<PendingIdempotentIntent<RechargeIntentPayload> | null>(null)
+  const subscribe = useCallback(
+    (listener: () => void) => idempotentIntentStore.subscribe(scopeKey, listener),
+    [scopeKey],
+  )
+  const getSnapshot = useCallback(
+    () => idempotentIntentStore.get<RechargeIntentPayload>(scopeKey),
+    [scopeKey],
+  )
+  const pendingIntent = useSyncExternalStore(subscribe, getSnapshot, () => null)
 
   const form = useForm<RechargeFormValues>({
     resolver: zodResolver(rechargeSchema),
     defaultValues: { amount_yuan: '50', remark: '' },
   })
 
-  const [prevOpenKey, setPrevOpenKey] = useState(`${open}:${scopeKey}`)
-  const currentOpenKey = `${open}:${scopeKey}`
-  if (prevOpenKey !== currentOpenKey) {
-    setPrevOpenKey(currentOpenKey)
-    if (open && accountId) {
-      setPendingIntent(
-        idempotentIntentStore.get<RechargeIntentPayload>(scopeKey),
-      )
-    }
-  }
+  const pendingKey = pendingIntent?.key ?? null
 
   useEffect(() => {
     formSessionRef.current += 1
-    if (!open || !accountId) {
+    if (!open || !scopeKey) {
       return
     }
     const existing = idempotentIntentStore.get<RechargeIntentPayload>(scopeKey)
@@ -78,26 +81,79 @@ export function RechargeDialog({ open, onOpenChange }: RechargeDialogProps) {
     } else {
       form.reset({ amount_yuan: '50', remark: '' })
     }
-  }, [open, accountId, scopeKey, form])
+  }, [open, scopeKey, pendingKey, form])
 
   const currentAmount = useWatch({ control: form.control, name: 'amount_yuan' })
   const hasPending = Boolean(pendingIntent)
 
   const handleDiscardPending = () => {
-    idempotentIntentStore.clear(scopeKey)
-    setPendingIntent(null)
-    form.reset({ amount_yuan: '50', remark: '' })
+    if (!pendingIntent) {
+      return
+    }
+    idempotentIntentStore.clear(scopeKey, pendingIntent.key)
   }
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    if (!accountId) {
+  const submitWithIntent = (
+    activeScopeKey: string,
+    idempotencyKey: string,
+    payload: RechargeIntentPayload,
+    isRetry: boolean,
+  ) => {
+    const amountCents = parseYuanToCents(payload.amount_yuan)
+    if (amountCents === null || amountCents <= 0) {
       return
     }
     const requestSession = formSessionRef.current
     const authSnapshot = captureSessionIdentity(useAuthStore)
-    const activeScopeKey = scopeKey
 
+    recharge.mutate(
+      {
+        amount_cents: amountCents,
+        remark: payload.remark.trim() || undefined,
+        idempotencyKey,
+        intentScopeKey: activeScopeKey,
+        isRetry,
+      },
+      {
+        onSuccess: (result) => {
+          if (
+            formSessionRef.current !== requestSession ||
+            !isSameSession(useAuthStore, authSnapshot)
+          ) {
+            return
+          }
+          toast.success(
+            `充值成功，已入账 ${formatPrice(result.transaction.amount_cents)}`,
+          )
+          onOpenChange(false)
+        },
+      },
+    )
+  }
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    if (!accountId || !scopeKey) {
+      return
+    }
+    if (hasPending) {
+      event.preventDefault()
+      const liveIntent =
+        idempotentIntentStore.get<RechargeIntentPayload>(scopeKey)
+      if (!liveIntent) {
+        return
+      }
+      submitWithIntent(scopeKey, liveIntent.key, liveIntent.payload, true)
+      return
+    }
+
+    const activeScopeKey = scopeKey
     void form.handleSubmit((values) => {
+      const existing =
+        idempotentIntentStore.get<RechargeIntentPayload>(activeScopeKey)
+      if (existing) {
+        submitWithIntent(activeScopeKey, existing.key, existing.payload, true)
+        return
+      }
       const amountCents = parseYuanToCents(values.amount_yuan)
       if (amountCents === null || amountCents <= 0) {
         return
@@ -108,46 +164,12 @@ export function RechargeDialog({ open, onOpenChange }: RechargeDialogProps) {
         amount_yuan: values.amount_yuan.trim(),
         remark: trimmedRemark,
       }
-      const idempotencyKey = idempotentIntentStore.acquire(
+      const intent = idempotentIntentStore.acquire(
         activeScopeKey,
         fingerprint,
         payloadForStore,
       )
-
-      recharge.mutate(
-        {
-          amount_cents: amountCents,
-          remark: trimmedRemark || undefined,
-          idempotencyKey,
-          intentScopeKey: activeScopeKey,
-        },
-        {
-          onSuccess: (result) => {
-            if (
-              formSessionRef.current !== requestSession ||
-              !isSameSession(useAuthStore, authSnapshot)
-            ) {
-              return
-            }
-            setPendingIntent(null)
-            toast.success(
-              `充值成功，已入账 ${formatPrice(result.transaction.amount_cents)}`,
-            )
-            onOpenChange(false)
-          },
-          onError: () => {
-            if (
-              formSessionRef.current !== requestSession ||
-              !isSameSession(useAuthStore, authSnapshot)
-            ) {
-              return
-            }
-            setPendingIntent(
-              idempotentIntentStore.get<RechargeIntentPayload>(activeScopeKey),
-            )
-          },
-        },
-      )
+      submitWithIntent(activeScopeKey, intent.key, intent.payload, false)
     })(event)
   }
 

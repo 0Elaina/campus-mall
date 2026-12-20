@@ -1,8 +1,8 @@
 import {
   captureSessionIdentity,
   idempotentIntentStore,
-  isAmbiguousMutationError,
   isSameSession,
+  shouldClearIdempotentIntent,
   type Wallet,
   type WalletMutationResult,
   type WalletTransactionQuery,
@@ -16,7 +16,7 @@ export interface RechargeIntentPayload {
 }
 
 export function getRechargeIntentScope(accountId: string): string {
-  return `web:recharge:${accountId}`
+  return accountId ? `web:recharge:${accountId}` : ''
 }
 
 export const walletKeys = {
@@ -67,22 +67,29 @@ export function useRechargeWallet() {
       remark?: string
       idempotencyKey: string
       intentScopeKey: string
+      isRetry: boolean
     },
     WalletMutationResult
   >({
     scope: { id: `wallet:${accountId ?? 'guest'}` },
     mutationFn: (
-      { idempotencyKey, intentScopeKey: _intentScopeKey, ...payload },
+      {
+        idempotencyKey,
+        intentScopeKey: _intentScopeKey,
+        isRetry: _isRetry,
+        ...payload
+      },
       started,
     ) => {
       void _intentScopeKey
+      void _isRetry
       return walletApi.recharge(payload, {
         idempotencyKey,
         expectedSession: started,
       })
     },
     onSuccess: async (result, { input, started }) => {
-      idempotentIntentStore.clear(input.intentScopeKey)
+      idempotentIntentStore.clear(input.intentScopeKey, input.idempotencyKey)
       if (!started.accountId || !isSameSession(useAuthStore, started)) {
         return
       }
@@ -97,8 +104,8 @@ export function useRechargeWallet() {
       })
     },
     onError: (err, { input }) => {
-      if (!isAmbiguousMutationError(err)) {
-        idempotentIntentStore.clear(input.intentScopeKey)
+      if (shouldClearIdempotentIntent(err, input.isRetry)) {
+        idempotentIntentStore.clear(input.intentScopeKey, input.idempotencyKey)
       }
     },
   })

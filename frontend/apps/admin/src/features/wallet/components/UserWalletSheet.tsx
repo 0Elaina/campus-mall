@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useSyncExternalStore,
+  type FormEvent,
+} from 'react'
 import {
   WALLET_BIZ_TYPE_LABELS,
   WALLET_RULES,
@@ -9,7 +15,6 @@ import {
   isSameSession,
   parseYuanToCents,
   type Account,
-  type PendingIdempotentIntent,
 } from '@campus-mall/shared'
 import { Button } from '@campus-mall/ui/components/button'
 import { Input } from '@campus-mall/ui/components/input'
@@ -80,30 +85,26 @@ export function UserWalletSheet({
   )
   const adjustWallet = useAdjustAdminWallet(accountId)
 
-  const [pendingIntent, setPendingIntent] =
-    useState<PendingIdempotentIntent<AdjustWalletIntentPayload> | null>(null)
+  const subscribe = useCallback(
+    (listener: () => void) => idempotentIntentStore.subscribe(scopeKey, listener),
+    [scopeKey],
+  )
+  const getSnapshot = useCallback(
+    () => idempotentIntentStore.get<AdjustWalletIntentPayload>(scopeKey),
+    [scopeKey],
+  )
+  const pendingIntent = useSyncExternalStore(subscribe, getSnapshot, () => null)
 
   const form = useForm<AdjustWalletFormValues>({
     resolver: zodResolver(adjustWalletSchema),
     defaultValues: { direction: 'IN', amount_yuan: '', remark: '' },
   })
 
-  const [prevOpenKey, setPrevOpenKey] = useState(`${open}:${scopeKey}`)
-  const currentOpenKey = `${open}:${scopeKey}`
-  if (prevOpenKey !== currentOpenKey) {
-    setPrevOpenKey(currentOpenKey)
-    if (open && adminId && accountId) {
-      setPendingIntent(
-        idempotentIntentStore.get<AdjustWalletIntentPayload>(scopeKey),
-      )
-    } else {
-      setPendingIntent(null)
-    }
-  }
+  const pendingKey = pendingIntent?.key ?? null
 
   useEffect(() => {
     formSessionRef.current += 1
-    if (!open || !adminId || !accountId) {
+    if (!open || !scopeKey) {
       return
     }
     const existing =
@@ -117,28 +118,97 @@ export function UserWalletSheet({
     } else {
       form.reset({ direction: 'IN', amount_yuan: '', remark: '' })
     }
-  }, [open, adminId, accountId, scopeKey, form])
+  }, [open, scopeKey, pendingKey, form])
 
   const direction = useWatch({ control: form.control, name: 'direction' })
   const hasPending = Boolean(pendingIntent)
   const recentItems = recentTxQuery.data?.items ?? []
 
   const handleDiscardPending = () => {
-    idempotentIntentStore.clear(scopeKey)
-    setPendingIntent(null)
-    form.reset({ direction: 'IN', amount_yuan: '', remark: '' })
+    if (!pendingIntent) {
+      return
+    }
+    idempotentIntentStore.clear(scopeKey, pendingIntent.key)
+  }
+
+  const submitWithIntent = (
+    targetAccountId: string,
+    activeScopeKey: string,
+    idempotencyKey: string,
+    payload: AdjustWalletIntentPayload,
+    isRetry: boolean,
+  ) => {
+    const absCents = parseYuanToCents(payload.amount_yuan)
+    if (absCents === null || absCents <= 0) {
+      return
+    }
+    const deltaCents = payload.direction === 'IN' ? absCents : -absCents
+    const requestSession = formSessionRef.current
+    const authSnapshot = captureSessionIdentity(useAuthStore)
+
+    adjustWallet.mutate(
+      {
+        accountId: targetAccountId,
+        delta_cents: deltaCents,
+        remark: payload.remark.trim(),
+        idempotencyKey,
+        intentScopeKey: activeScopeKey,
+        isRetry,
+      },
+      {
+        onSuccess: (result) => {
+          if (
+            formSessionRef.current !== requestSession ||
+            !isSameSession(useAuthStore, authSnapshot)
+          ) {
+            return
+          }
+          form.reset({ direction: 'IN', amount_yuan: '', remark: '' })
+          toast.success(
+            `调账成功，当前余额 ${formatPrice(result.wallet.balance_cents)}`,
+          )
+        },
+      },
+    )
   }
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    if (!account || !adminId) {
+    if (!account || !adminId || !scopeKey) {
       return
     }
     const targetAccountId = account.id
     const activeScopeKey = scopeKey
-    const requestSession = formSessionRef.current
-    const authSnapshot = captureSessionIdentity(useAuthStore)
+
+    if (hasPending) {
+      event.preventDefault()
+      const liveIntent =
+        idempotentIntentStore.get<AdjustWalletIntentPayload>(activeScopeKey)
+      if (!liveIntent) {
+        return
+      }
+      submitWithIntent(
+        targetAccountId,
+        activeScopeKey,
+        liveIntent.key,
+        liveIntent.payload,
+        true,
+      )
+      return
+    }
 
     void form.handleSubmit((values) => {
+      const existing =
+        idempotentIntentStore.get<AdjustWalletIntentPayload>(activeScopeKey)
+      if (existing) {
+        submitWithIntent(
+          targetAccountId,
+          activeScopeKey,
+          existing.key,
+          existing.payload,
+          true,
+        )
+        return
+      }
       const absCents = parseYuanToCents(values.amount_yuan)
       if (absCents === null || absCents <= 0) {
         return
@@ -151,48 +221,17 @@ export function UserWalletSheet({
         amount_yuan: values.amount_yuan.trim(),
         remark,
       }
-      const idempotencyKey = idempotentIntentStore.acquire(
+      const intent = idempotentIntentStore.acquire(
         activeScopeKey,
         fingerprint,
         payloadForStore,
       )
-
-      adjustWallet.mutate(
-        {
-          accountId: targetAccountId,
-          delta_cents: deltaCents,
-          remark,
-          idempotencyKey,
-          intentScopeKey: activeScopeKey,
-        },
-        {
-          onSuccess: (result) => {
-            if (
-              formSessionRef.current !== requestSession ||
-              !isSameSession(useAuthStore, authSnapshot)
-            ) {
-              return
-            }
-            setPendingIntent(null)
-            form.reset({ direction: 'IN', amount_yuan: '', remark: '' })
-            toast.success(
-              `调账成功，当前余额 ${formatPrice(result.wallet.balance_cents)}`,
-            )
-          },
-          onError: () => {
-            if (
-              formSessionRef.current !== requestSession ||
-              !isSameSession(useAuthStore, authSnapshot)
-            ) {
-              return
-            }
-            setPendingIntent(
-              idempotentIntentStore.get<AdjustWalletIntentPayload>(
-                activeScopeKey,
-              ),
-            )
-          },
-        },
+      submitWithIntent(
+        targetAccountId,
+        activeScopeKey,
+        intent.key,
+        intent.payload,
+        false,
       )
     })(event)
   }

@@ -1,8 +1,8 @@
 import {
   captureSessionIdentity,
   idempotentIntentStore,
-  isAmbiguousMutationError,
   isSameSession,
+  shouldClearIdempotentIntent,
   type AdminWalletTransactionQuery,
   type Wallet,
   type WalletDirection,
@@ -21,7 +21,9 @@ export function getAdjustWalletIntentScope(
   adminId: string,
   targetAccountId: string,
 ): string {
-  return `admin:wallet-adjust:${adminId}:${targetAccountId}`
+  return adminId && targetAccountId
+    ? `admin:wallet-adjust:${adminId}:${targetAccountId}`
+    : ''
 }
 
 export const adminWalletKeys = {
@@ -85,6 +87,7 @@ export function useAdjustAdminWallet(targetAccountId: string | null) {
       remark: string
       idempotencyKey: string
       intentScopeKey: string
+      isRetry: boolean
     },
     WalletMutationResult
   >({
@@ -98,10 +101,12 @@ export function useAdjustAdminWallet(targetAccountId: string | null) {
         remark,
         idempotencyKey,
         intentScopeKey: _intentScopeKey,
+        isRetry: _isRetry,
       },
       started,
     ) => {
       void _intentScopeKey
+      void _isRetry
       return walletApi.adjustWallet(
         accountId,
         { delta_cents, remark },
@@ -109,7 +114,7 @@ export function useAdjustAdminWallet(targetAccountId: string | null) {
       )
     },
     onSuccess: async (result, { input, started }) => {
-      idempotentIntentStore.clear(input.intentScopeKey)
+      idempotentIntentStore.clear(input.intentScopeKey, input.idempotencyKey)
       if (!started.accountId || !isSameSession(useAuthStore, started)) {
         return
       }
@@ -127,8 +132,8 @@ export function useAdjustAdminWallet(targetAccountId: string | null) {
       })
     },
     onError: (err, { input }) => {
-      if (!isAmbiguousMutationError(err)) {
-        idempotentIntentStore.clear(input.intentScopeKey)
+      if (shouldClearIdempotentIntent(err, input.isRetry)) {
+        idempotentIntentStore.clear(input.intentScopeKey, input.idempotencyKey)
       }
     },
   })
