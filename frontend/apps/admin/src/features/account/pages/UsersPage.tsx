@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
   ACCOUNT_ADMIN_RULES,
-  captureSessionIdentity,
-  isSameSession,
   type Account,
   type AccountStatus,
 } from '@campus-mall/shared'
@@ -48,7 +46,6 @@ import {
   userTableFeatures,
 } from '@/features/account/components/UsersTableColumns'
 import { UserWalletSheet } from '@/features/wallet/components/UserWalletSheet'
-import { useAuthStore } from '@/lib/runtime'
 
 const ALL_STATUS = '__ALL__'
 
@@ -108,14 +105,10 @@ export function UsersPage() {
       toast.error(`单次最多批量操作 ${ACCOUNT_ADMIN_RULES.batchStatusMax} 个账号`)
       return
     }
-    const started = captureSessionIdentity(useAuthStore)
     statusMutation.mutate(
       { ids, status: target },
       {
         onSuccess: (result) => {
-          if (!isSameSession(useAuthStore, started)) {
-            return
-          }
           setRowSelection({})
           setDisableConfirmIds(null)
           toast.success(

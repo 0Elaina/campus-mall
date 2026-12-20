@@ -1,10 +1,5 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
-import {
-  CREDENTIAL_RULES,
-  captureSessionIdentity,
-  isSameSession,
-  type Account,
-} from '@campus-mall/shared'
+import { useEffect, useState } from 'react'
+import { CREDENTIAL_RULES, type Account } from '@campus-mall/shared'
 import { Button } from '@campus-mall/ui/components/button'
 import {
   Dialog,
@@ -22,7 +17,6 @@ import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { useResetAccountPassword } from '@/features/account/admin-queries'
-import { useAuthStore } from '@/lib/runtime'
 
 const resetPasswordSchema = z.object({
   new_password: z
@@ -54,7 +48,6 @@ export function ResetPasswordDialog({
   onOpenChange,
   account,
 }: ResetPasswordDialogProps) {
-  const formSessionRef = useRef(0)
   const [showPassword, setShowPassword] = useState(false)
   const resetPassword = useResetAccountPassword()
 
@@ -74,38 +67,25 @@ export function ResetPasswordDialog({
   }
 
   useEffect(() => {
-    formSessionRef.current += 1
     if (open) {
       form.reset({ new_password: '' })
     }
   }, [open, accountId, form])
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = form.handleSubmit((values) => {
     if (!account) {
       return
     }
-    const target = account
-    const requestSession = formSessionRef.current
-    const authSnapshot = captureSessionIdentity(useAuthStore)
-
-    void form.handleSubmit((values) => {
-      resetPassword.mutate(
-        { id: target.id, new_password: values.new_password },
-        {
-          onSuccess: () => {
-            if (
-              formSessionRef.current !== requestSession ||
-              !isSameSession(useAuthStore, authSnapshot)
-            ) {
-              return
-            }
-            toast.success(`已重置 @${target.username} 的密码并吊销其登录会话`)
-            onOpenChange(false)
-          },
+    resetPassword.mutate(
+      { id: account.id, new_password: values.new_password },
+      {
+        onSuccess: () => {
+          toast.success(`已重置 @${account.username} 的密码并吊销其登录会话`)
+          onOpenChange(false)
         },
-      )
-    })(event)
-  }
+      },
+    )
+  })
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

@@ -1,13 +1,9 @@
-import {
-  captureSessionIdentity,
-  isSameSession,
-  type AdminAccountQuery,
-  type BatchAccountStatusPayload,
-  type BatchAccountStatusResult,
-  type SessionIdentity,
+import type {
+  AdminAccountQuery,
+  BatchAccountStatusPayload,
 } from '@campus-mall/shared'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { accountApi, useAuthStore, useSessionMutation } from '@/lib/runtime'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { accountApi, useAuthStore } from '@/lib/runtime'
 
 export const adminAccountKeys = {
   all: ['private', 'admin-accounts'] as const,
@@ -15,27 +11,12 @@ export const adminAccountKeys = {
     ['private', 'admin-accounts', adminId, query] as const,
 }
 
-function invalidateIfSameSession(
-  queryClient: ReturnType<typeof useQueryClient>,
-  started: SessionIdentity,
-): void {
-  if (!started.accountId || !isSameSession(useAuthStore, started)) {
-    return
-  }
-  void queryClient.invalidateQueries({
-    queryKey: ['private', 'admin-accounts', started.accountId],
-  })
-}
-
 export function useAdminAccounts(query: AdminAccountQuery) {
   const adminId = useAuthStore((state) => state.session?.account.id)
 
   return useQuery({
     queryKey: adminAccountKeys.list(adminId ?? '', query),
-    queryFn: () => {
-      const expectedSession = captureSessionIdentity(useAuthStore)
-      return accountApi.listAdminAccounts(query, { expectedSession })
-    },
+    queryFn: () => accountApi.listAdminAccounts(query),
     enabled: Boolean(adminId),
     placeholderData: (prev) => prev,
     staleTime: 15_000,
@@ -45,27 +26,18 @@ export function useAdminAccounts(query: AdminAccountQuery) {
 export function useBatchUpdateAccountStatus() {
   const queryClient = useQueryClient()
 
-  return useSessionMutation<
-    BatchAccountStatusPayload,
-    BatchAccountStatusResult
-  >({
-    mutationFn: (payload, started) =>
-      accountApi.batchUpdateAccountStatus(payload, {
-        expectedSession: started,
-      }),
-    onSuccess: (_result, { started }) => {
-      invalidateIfSameSession(queryClient, started)
+  return useMutation({
+    mutationFn: (payload: BatchAccountStatusPayload) =>
+      accountApi.batchUpdateAccountStatus(payload),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: adminAccountKeys.all })
     },
   })
 }
 
 export function useResetAccountPassword() {
-  return useSessionMutation<{ id: string; new_password: string }, void>({
-    mutationFn: ({ id, new_password }, started) =>
-      accountApi.resetAccountPassword(
-        id,
-        { new_password },
-        { expectedSession: started },
-      ),
+  return useMutation({
+    mutationFn: ({ id, new_password }: { id: string; new_password: string }) =>
+      accountApi.resetAccountPassword(id, { new_password }),
   })
 }
