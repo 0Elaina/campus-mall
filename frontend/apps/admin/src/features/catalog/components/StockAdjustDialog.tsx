@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type FormEvent } from 'react'
 import { type Product } from '@campus-mall/shared'
 import { Button } from '@campus-mall/ui/components/button'
 import {
@@ -61,16 +61,15 @@ export function StockAdjustDialog({
     mutationFn: async ({
       targetId,
       delta,
+      requestSession,
     }: {
       targetId: string
       delta: number
-    }) => {
-      const requestSession = formSessionRef.current
-      return {
-        updated: await catalogApi.adjustProductStock(targetId, { delta }),
-        requestSession,
-      }
-    },
+      requestSession: number
+    }) => ({
+      updated: await catalogApi.adjustProductStock(targetId, { delta }),
+      requestSession,
+    }),
     onSuccess: ({ updated, requestSession }) => {
       invalidateAdminCatalog(queryClient)
       if (formSessionRef.current !== requestSession) {
@@ -80,6 +79,20 @@ export function StockAdjustDialog({
       onClose()
     },
   })
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    const requestSession = formSessionRef.current
+    void form.handleSubmit((values) => {
+      if (!product) {
+        return
+      }
+      adjustMutation.mutate({
+        targetId: product.id,
+        delta: Number(values.delta.trim()),
+        requestSession,
+      })
+    })(event)
+  }
 
   return (
     <Dialog
@@ -98,19 +111,7 @@ export function StockAdjustDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <form
-          onSubmit={form.handleSubmit((values) => {
-            if (!product) {
-              return
-            }
-            adjustMutation.mutate({
-              targetId: product.id,
-              delta: Number(values.delta.trim()),
-            })
-          })}
-          className="space-y-4 pt-1"
-          noValidate
-        >
+        <form onSubmit={handleSubmit} className="space-y-4 pt-1" noValidate>
           <div className="flex items-center justify-between rounded-xl border border-border/80 bg-white/70 px-4 py-3 text-sm">
             <span className="text-muted-foreground">当前库存（快照）</span>
             <span className="font-mono-num font-semibold text-foreground">

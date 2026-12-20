@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { formatDateTime, type Category } from '@campus-mall/shared'
 import {
   AlertDialog,
@@ -34,14 +34,27 @@ import { catalogApi } from '@/lib/runtime'
 export function CategoriesPage() {
   const queryClient = useQueryClient()
   const categoriesQuery = useAdminCategories()
+  const deleteSessionRef = useRef(0)
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editing, setEditing] = useState<Category | null>(null)
   const [deleting, setDeleting] = useState<Category | null>(null)
 
   const deleteMutation = useMutation({
-    mutationFn: (id: string) => catalogApi.deleteCategory(id),
-    onSuccess: () => {
+    mutationFn: async ({
+      id,
+      requestSession,
+    }: {
+      id: string
+      requestSession: number
+    }) => {
+      await catalogApi.deleteCategory(id)
+      return { requestSession }
+    },
+    onSuccess: ({ requestSession }) => {
       invalidateAdminCatalog(queryClient)
+      if (deleteSessionRef.current !== requestSession) {
+        return
+      }
       toast.success('分类已删除')
       setDeleting(null)
     },
@@ -173,7 +186,10 @@ export function CategoriesPage() {
                           variant="ghost"
                           size="icon-sm"
                           aria-label={`删除 ${category.name}`}
-                          onClick={() => setDeleting(category)}
+                          onClick={() => {
+                            deleteSessionRef.current += 1
+                            setDeleting(category)
+                          }}
                           className="rounded-lg text-muted-foreground hover:text-destructive"
                         >
                           <Trash2 className="size-3.5" />
@@ -198,6 +214,7 @@ export function CategoriesPage() {
         open={Boolean(deleting)}
         onOpenChange={(open) => {
           if (!open) {
+            deleteSessionRef.current += 1
             setDeleting(null)
           }
         }}
@@ -217,7 +234,10 @@ export function CategoriesPage() {
               onClick={(event) => {
                 event.preventDefault()
                 if (deleting) {
-                  deleteMutation.mutate(deleting.id)
+                  deleteMutation.mutate({
+                    id: deleting.id,
+                    requestSession: deleteSessionRef.current,
+                  })
                 }
               }}
               className="rounded-full"

@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+} from 'react'
 import {
   formatCentsToYuanInput,
   IMAGE_UPLOAD_RULES,
@@ -181,12 +187,13 @@ export function ProductFormSheet({
       values,
       targetProduct,
       coverFile,
+      requestSession,
     }: {
       values: ProductFormValues
       targetProduct: Product | null
       coverFile: File | null
+      requestSession: number
     }) => {
-      const requestSession = formSessionRef.current
       const priceCents = parseYuanToCents(values.price_yuan)
       if (priceCents === null) {
         throw new Error('价格格式无效')
@@ -278,6 +285,18 @@ export function ProductFormSheet({
     setPreviewUrl(URL.createObjectURL(file))
   }
 
+  const handleFormSubmit = (event: FormEvent<HTMLFormElement>) => {
+    const requestSession = formSessionRef.current
+    void form.handleSubmit((values) =>
+      saveMutation.mutate({
+        values,
+        targetProduct: product,
+        coverFile: pendingCover,
+        requestSession,
+      }),
+    )(event)
+  }
+
   const displayCover = previewUrl || resolveMediaUrl(currentCoverPath)
 
   return (
@@ -297,13 +316,7 @@ export function ProductFormSheet({
 
         <form
           id="product-form"
-          onSubmit={form.handleSubmit((values) =>
-            saveMutation.mutate({
-              values,
-              targetProduct: product,
-              coverFile: pendingCover,
-            }),
-          )}
+          onSubmit={handleFormSubmit}
           className="flex-1 space-y-4 overflow-y-auto px-6 py-5"
           noValidate
         >

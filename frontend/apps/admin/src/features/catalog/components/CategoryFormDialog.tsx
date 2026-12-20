@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type FormEvent } from 'react'
 import { type Category } from '@campus-mall/shared'
 import { Button } from '@campus-mall/ui/components/button'
 import {
@@ -74,11 +74,12 @@ export function CategoryFormDialog({
     mutationFn: async ({
       values,
       targetCategory,
+      requestSession,
     }: {
       values: CategoryFormValues
       targetCategory: Category | null
+      requestSession: number
     }) => {
-      const requestSession = formSessionRef.current
       const payload = {
         name: values.name,
         sort_order: values.sort_order === '' ? 0 : Number(values.sort_order),
@@ -99,9 +100,12 @@ export function CategoryFormDialog({
     },
   })
 
-  const handleSubmit = form.handleSubmit((values) => {
-    saveMutation.mutate({ values, targetCategory: category })
-  })
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    const requestSession = formSessionRef.current
+    void form.handleSubmit((values) => {
+      saveMutation.mutate({ values, targetCategory: category, requestSession })
+    })(event)
+  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
