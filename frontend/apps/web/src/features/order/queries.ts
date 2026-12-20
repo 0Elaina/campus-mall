@@ -53,7 +53,7 @@ export function useCreateOrder() {
       payload: CreateOrderPayload
       idempotencyKey: string
     }) => orderApi.createOrder(payload, idempotencyKey),
-    onSuccess: (order, { payload }) => {
+    onSuccess: (order) => {
       if (accountId) {
         queryClient.setQueryData<Order>(
           orderKeys.detail(accountId, order.order_no),
@@ -63,9 +63,16 @@ export function useCreateOrder() {
           queryKey: [...orderKeys.account(accountId), 'list'],
         })
       }
-      if (payload.source === 'CART') {
-        void queryClient.invalidateQueries({ queryKey: cartKeys.all })
+      void queryClient.invalidateQueries({ queryKey: cartKeys.all })
+      void queryClient.invalidateQueries({ queryKey: catalogKeys.all })
+    },
+    onError: () => {
+      if (accountId) {
+        void queryClient.invalidateQueries({
+          queryKey: [...orderKeys.account(accountId), 'list'],
+        })
       }
+      void queryClient.invalidateQueries({ queryKey: cartKeys.all })
       void queryClient.invalidateQueries({ queryKey: catalogKeys.all })
     },
   })
@@ -101,6 +108,19 @@ export function usePayOrder() {
       }
       void queryClient.invalidateQueries({ queryKey: catalogKeys.all })
     },
+    onError: (_err, { orderNo }) => {
+      if (accountId) {
+        void queryClient.invalidateQueries({
+          queryKey: orderKeys.detail(accountId, orderNo),
+        })
+        void queryClient.invalidateQueries({
+          queryKey: [...orderKeys.account(accountId), 'list'],
+        })
+        void queryClient.invalidateQueries({
+          queryKey: walletKeys.account(accountId),
+        })
+      }
+    },
   })
 }
 
@@ -127,6 +147,22 @@ export function useCancelMyOrder() {
           queryKey: walletKeys.account(accountId),
         })
       }
+      void queryClient.invalidateQueries({ queryKey: cartKeys.all })
+      void queryClient.invalidateQueries({ queryKey: catalogKeys.all })
+    },
+    onError: (_err, { orderNo }) => {
+      if (accountId) {
+        void queryClient.invalidateQueries({
+          queryKey: orderKeys.detail(accountId, orderNo),
+        })
+        void queryClient.invalidateQueries({
+          queryKey: [...orderKeys.account(accountId), 'list'],
+        })
+        void queryClient.invalidateQueries({
+          queryKey: walletKeys.account(accountId),
+        })
+      }
+      void queryClient.invalidateQueries({ queryKey: cartKeys.all })
       void queryClient.invalidateQueries({ queryKey: catalogKeys.all })
     },
   })
@@ -143,6 +179,16 @@ export function useConfirmMyOrder() {
         const detailKey = orderKeys.detail(accountId, order.order_no)
         await queryClient.cancelQueries({ queryKey: detailKey })
         queryClient.setQueryData<Order>(detailKey, order)
+        void queryClient.invalidateQueries({
+          queryKey: [...orderKeys.account(accountId), 'list'],
+        })
+      }
+    },
+    onError: (_err, orderNo) => {
+      if (accountId) {
+        void queryClient.invalidateQueries({
+          queryKey: orderKeys.detail(accountId, orderNo),
+        })
         void queryClient.invalidateQueries({
           queryKey: [...orderKeys.account(accountId), 'list'],
         })

@@ -106,6 +106,8 @@ export function OrderDetailPage() {
   const payOrder = usePayOrder()
   const cancelOrder = useCancelMyOrder()
   const confirmOrder = useConfirmMyOrder()
+  const isActionPending =
+    payOrder.isPending || cancelOrder.isPending || confirmOrder.isPending
 
   const cancelForm = useForm<CancelOrderFormValues>({
     resolver: zodResolver(cancelOrderSchema),
@@ -329,6 +331,7 @@ export function OrderDetailPage() {
             <Button
               type="button"
               variant="outline"
+              disabled={isActionPending}
               onClick={() => {
                 cancelForm.reset({ reason: '' })
                 setCancelOpen(true)
@@ -342,7 +345,7 @@ export function OrderDetailPage() {
           {order.status === 'PENDING_PAYMENT' && (
             <Button
               type="button"
-              disabled={payOrder.isPending || countdown?.expired}
+              disabled={isActionPending || countdown?.expired}
               onClick={handlePay}
               className="prism-primary-btn prism-glint rounded-full border-0 px-6"
             >
@@ -356,6 +359,7 @@ export function OrderDetailPage() {
           {order.status === 'PAID' && (
             <Button
               type="button"
+              disabled={isActionPending}
               onClick={() => setConfirmOpen(true)}
               className="prism-primary-btn prism-glint rounded-full border-0 px-6"
             >
@@ -529,7 +533,7 @@ export function OrderDetailPage() {
               <Button
                 type="submit"
                 variant="destructive"
-                disabled={cancelOrder.isPending}
+                disabled={isActionPending}
                 className="rounded-full px-5"
               >
                 {cancelOrder.isPending && (
@@ -558,7 +562,7 @@ export function OrderDetailPage() {
           <AlertDialogFooter>
             <AlertDialogCancel className="rounded-full">取消</AlertDialogCancel>
             <AlertDialogAction
-              disabled={confirmOrder.isPending}
+              disabled={isActionPending}
               onClick={(event) => {
                 event.preventDefault()
                 handleConfirm()

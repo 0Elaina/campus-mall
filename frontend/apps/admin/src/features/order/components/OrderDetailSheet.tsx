@@ -66,6 +66,7 @@ export function OrderDetailSheet({ orderNo, onClose }: OrderDetailSheetProps) {
   const orderQuery = useAdminOrder(orderNo)
   const completeMutation = useBatchCompleteOrders()
   const cancelMutation = useCancelAdminOrder()
+  const isActionPending = completeMutation.isPending || cancelMutation.isPending
 
   const cancelForm = useForm<CancelFormValues>({
     resolver: zodResolver(cancelSchema),
@@ -364,7 +365,7 @@ export function OrderDetailSheet({ orderNo, onClose }: OrderDetailSheetProps) {
                           type="submit"
                           variant="destructive"
                           size="sm"
-                          disabled={cancelMutation.isPending}
+                          disabled={isActionPending}
                           className="rounded-full px-4"
                         >
                           {cancelMutation.isPending && (
@@ -380,6 +381,7 @@ export function OrderDetailSheet({ orderNo, onClose }: OrderDetailSheetProps) {
                         type="button"
                         variant="outline"
                         size="sm"
+                        disabled={isActionPending}
                         onClick={() => setShowCancelForm(true)}
                         className="rounded-full border-destructive/30 bg-white text-destructive hover:bg-destructive/10"
                       >
@@ -389,7 +391,7 @@ export function OrderDetailSheet({ orderNo, onClose }: OrderDetailSheetProps) {
                         <Button
                           type="button"
                           size="sm"
-                          disabled={completeMutation.isPending}
+                          disabled={isActionPending}
                           onClick={handleComplete}
                           className="prism-primary-btn rounded-full border-0 px-4"
                         >

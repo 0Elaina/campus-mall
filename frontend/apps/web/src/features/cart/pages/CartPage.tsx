@@ -295,7 +295,7 @@ export function CartPage() {
             </span>
           </div>
 
-          {cart.selected_quantity > 0 ? (
+          {cart.selected_quantity > 0 && !isBusy ? (
             <Button
               asChild
               className="prism-primary-btn prism-glint h-10 rounded-full border-0 px-6 text-sm font-medium"
@@ -308,7 +308,9 @@ export function CartPage() {
               disabled
               className="h-10 rounded-full px-6 text-sm font-medium"
             >
-              去结算
+              {cart.selected_quantity > 0
+                ? `去结算 (${cart.selected_quantity})`
+                : '去结算'}
             </Button>
           )}
         </div>

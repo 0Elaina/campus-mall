@@ -233,14 +233,23 @@ export function CheckoutPage() {
           <p className="text-sm font-medium text-foreground">
             {isDirect ? '商品不存在或已下架' : '购物车没有已勾选的可购商品'}
           </p>
-          <Button
-            asChild
-            className="prism-primary-btn rounded-full border-0 px-6"
-          >
-            <Link to={isDirect ? '/' : '/cart'}>
-              {isDirect ? '返回货架' : '返回购物车'}
-            </Link>
-          </Button>
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <Button
+              asChild
+              variant="outline"
+              className="rounded-full bg-white px-5"
+            >
+              <Link to="/orders">查看我的订单</Link>
+            </Button>
+            <Button
+              asChild
+              className="prism-primary-btn rounded-full border-0 px-6"
+            >
+              <Link to={isDirect ? '/' : '/cart'}>
+                {isDirect ? '返回货架' : '返回购物车'}
+              </Link>
+            </Button>
+          </div>
         </section>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
