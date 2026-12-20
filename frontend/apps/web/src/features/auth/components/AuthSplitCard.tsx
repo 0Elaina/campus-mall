@@ -10,7 +10,7 @@ import { useStoreInfo } from '@/features/store/queries'
 
 interface AuthSplitCardProps {
   title: string
-  subtitle: string
+  subtitle?: string
   footer: ReactNode
   children: ReactNode
 }
@@ -50,15 +50,7 @@ export function AuthSplitCard({
             {store && <StatusPill status={store.status} />}
           </div>
 
-          <div className="relative z-10 space-y-3.5">
-            <p className="font-mono-num inline-flex items-center gap-1.5 text-[11px] font-medium tracking-[0.16em] text-primary/80">
-              <span className="size-1.5 rounded-full bg-primary" aria-hidden="true" />
-              CM-01 // ACCESS
-            </p>
-            <p className="font-display text-2xl font-bold leading-snug tracking-tight text-foreground">
-              轻松开启
-              <span className="brand-prism-text block">校园便利生活</span>
-            </p>
+          <div className="relative z-10 min-h-[20px]">
             {store && (store.business_hours || store.pickup_address) && (
               <div className="space-y-2 rounded-2xl border border-white/80 bg-white/65 p-3.5 text-xs text-muted-foreground backdrop-blur-md">
                 {store.business_hours && (
@@ -87,11 +79,13 @@ export function AuthSplitCard({
             {store && <StatusPill status={store.status} />}
           </div>
 
-          <div className="mb-7 space-y-1.5">
+          <div className="mb-7 space-y-1">
             <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-[26px]">
               {title}
             </h1>
-            <p className="text-sm text-muted-foreground">{subtitle}</p>
+            {subtitle && (
+              <p className="text-sm text-muted-foreground">{subtitle}</p>
+            )}
           </div>
 
           {children}

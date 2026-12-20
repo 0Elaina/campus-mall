@@ -53,8 +53,7 @@ export function RegisterPage() {
 
   return (
     <AuthSplitCard
-      title="创建新账号"
-      subtitle="注册后自动登录，立即体验校园便利服务"
+      title="注册账号"
       footer={
         <>
           已有账号？{' '}
@@ -163,7 +162,7 @@ export function RegisterPage() {
           {registerMutation.isPending && (
             <Loader2 className="size-4 animate-spin" />
           )}
-          注册并登录
+          注册
         </Button>
       </form>
     </AuthSplitCard>

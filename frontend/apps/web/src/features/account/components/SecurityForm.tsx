@@ -59,7 +59,7 @@ export function SecurityForm() {
     <form onSubmit={handleSubmit} className="space-y-4" noValidate>
       <div className="flex items-start gap-2.5 rounded-2xl border border-amber-500/20 bg-amber-soft/75 px-4 py-3 text-xs leading-relaxed text-amber-foreground">
         <ShieldAlert className="mt-0.5 size-4 shrink-0 text-amber" />
-        <span>修改密码后，全部已登录设备会话都会失效，需要使用新密码重新登录</span>
+        <span>修改密码后需重新登录</span>
       </div>
 
       <div className="space-y-2">

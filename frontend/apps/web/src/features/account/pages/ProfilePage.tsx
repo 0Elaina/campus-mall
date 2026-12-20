@@ -8,7 +8,6 @@ import {
   AvatarFallback,
   AvatarImage,
 } from '@campus-mall/ui/components/avatar'
-import { Badge } from '@campus-mall/ui/components/badge'
 import {
   Tabs,
   TabsContent,
@@ -66,17 +65,9 @@ export function ProfilePage() {
           </Avatar>
 
           <div className="min-w-0 flex-1 space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="font-display truncate text-2xl font-bold tracking-tight text-foreground">
-                {account.nickname || account.username}
-              </h1>
-              <Badge
-                variant="secondary"
-                className="rounded-full border border-primary/15 bg-primary/10 px-2.5 py-0.5 text-[11px] font-medium text-primary"
-              >
-                校园会员
-              </Badge>
-            </div>
+            <h1 className="font-display truncate text-2xl font-bold tracking-tight text-foreground">
+              {account.nickname || account.username}
+            </h1>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
               <span className="font-mono-num">@{account.username}</span>
               <span className="inline-flex items-center gap-1.5">

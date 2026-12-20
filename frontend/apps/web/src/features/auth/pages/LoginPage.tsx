@@ -40,8 +40,7 @@ export function LoginPage() {
 
   return (
     <AuthSplitCard
-      title="登录 Campus Mall"
-      subtitle="使用你的校园账号进入商城"
+      title="登录"
       footer={
         <>
           还没有账号？{' '}

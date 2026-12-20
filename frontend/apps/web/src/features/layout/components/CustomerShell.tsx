@@ -25,8 +25,8 @@ import { useStoreInfo } from '@/features/store/queries'
 import { useAuthStore } from '@/lib/runtime'
 
 const NAV_ITEMS = [
-  { to: '/', label: '大厅', icon: Home, requireAuth: false },
-  { to: '/profile', label: '我的', icon: UserRound, requireAuth: true },
+  { to: '/', label: '首页', icon: Home, requireAuth: false },
+  { to: '/profile', label: '个人中心', icon: UserRound, requireAuth: true },
 ] as const
 
 export function CustomerShell() {
@@ -178,11 +178,7 @@ export function CustomerShell() {
 
       <footer className="relative z-10 mt-auto px-4 pb-6 pt-2 sm:px-6">
         <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-3 rounded-2xl border border-white/60 bg-white/45 px-5 py-4 text-xs text-muted-foreground backdrop-blur-md sm:flex-row sm:items-center">
-          <div className="flex items-center gap-2.5">
-            <BrandMark size="sm" variant="web" />
-            <span className="hidden text-border sm:inline">/</span>
-            <span className="hidden sm:inline">校园轻便利生活站</span>
-          </div>
+          <BrandMark size="sm" variant="web" />
           {store && (
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
               {store.business_hours && (

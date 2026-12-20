@@ -10,15 +10,12 @@ export function NotFoundPage() {
         <div className="mx-auto mb-4 h-36 w-36">
           <PrismScene variant="compact" />
         </div>
-        <p className="font-mono-num text-xs font-medium tracking-[0.2em] text-primary">
-          ERROR 404
+        <p className="font-mono-num text-sm font-semibold tracking-[0.2em] text-primary">
+          404
         </p>
-        <h1 className="font-display mt-2 text-3xl font-bold tracking-tight text-foreground">
-          页面走丢了
+        <h1 className="font-display mt-2 text-2xl font-bold tracking-tight text-foreground">
+          页面不存在
         </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          你访问的地址不存在或已迁移，返回大厅继续逛逛
-        </p>
         <Button
           asChild
           className="prism-primary-btn prism-glint mt-7 h-11 rounded-full border-0 px-7 font-medium"

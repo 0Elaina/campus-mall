@@ -13,8 +13,6 @@ import {
   Coins,
   MapPin,
   Phone,
-  ShieldCheck,
-  Sparkles,
   Store,
   Truck,
 } from 'lucide-react'
@@ -26,20 +24,14 @@ const SERVICE_TILES = [
   {
     icon: Truck,
     title: '宿舍配送',
-    detail: '支持楼栋门牌地址簿与一键下单配送',
+    detail: '填写楼栋与宿舍号即可下单配送',
     tint: 'bg-sky-500/10 text-sky-600',
   },
   {
     icon: Store,
     title: '到店自提',
-    detail: '下单生成 6 位取货码，随到随取零等待',
+    detail: '下单生成取货码，前往自提点领取',
     tint: 'bg-indigo-500/10 text-indigo-600',
-  },
-  {
-    icon: ShieldCheck,
-    title: '安全会话',
-    detail: '双 JWT 无感续期与密码变更全端下线',
-    tint: 'bg-emerald-500/10 text-emerald-600',
   },
 ] as const
 
@@ -55,13 +47,11 @@ export function HomePage() {
       animate="visible"
       className="space-y-5"
     >
-      {/* 非对称光学 Bento 主区 */}
       <section className="grid gap-5 lg:grid-cols-12">
         <motion.article
           variants={prismRiseVariants(18)}
           className="glass-card prism-edge relative overflow-hidden rounded-[2rem] p-7 sm:p-10 lg:col-span-7"
         >
-          {/* 右侧光学棱镜折射舞台 */}
           <div className="pointer-events-none absolute -right-14 -bottom-10 hidden h-[340px] w-[340px] opacity-90 sm:block lg:-right-12 lg:top-1/2 lg:h-[360px] lg:w-[360px] lg:-translate-y-1/2">
             <PrismScene variant="compact" />
           </div>
@@ -72,40 +62,31 @@ export function HomePage() {
                 {store ? (
                   <StatusPill status={store.status} />
                 ) : isLoading ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/15 bg-primary/8 px-3 py-1 text-xs font-medium text-primary">
-                    <Sparkles className="size-3" />
-                    正在同步营业态
+                  <span className="inline-flex items-center rounded-full border border-primary/15 bg-primary/8 px-3 py-1 text-xs font-medium text-primary">
+                    加载中...
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-white/70 px-3 py-1 text-xs font-medium text-muted-foreground">
-                    门店状态暂不可用
+                  <span className="inline-flex items-center rounded-full border border-border bg-white/70 px-3 py-1 text-xs font-medium text-muted-foreground">
+                    状态暂不可用
                   </span>
                 )}
-                <span className="font-mono-num rounded-full border border-border bg-white/65 px-2.5 py-1 text-[11px] font-medium tracking-wider text-muted-foreground">
-                  1:1 TOKEN
-                </span>
               </div>
 
               <div>
                 <h1 className="font-display text-4xl font-bold tracking-[-0.035em] text-foreground sm:text-5xl sm:leading-[1.12]">
                   {account ? (
                     <>
-                      欢迎回来，
+                      你好，
                       <span className="brand-prism-text mt-1 block truncate">
                         {account.nickname || account.username}
                       </span>
                     </>
                   ) : (
-                    <>
-                      清透顺手的
-                      <span className="brand-prism-text mt-1 block">
-                        校园便利站
-                      </span>
-                    </>
+                    '校内便捷购物'
                   )}
                 </h1>
                 <p className="mt-4 text-sm leading-7 text-muted-foreground sm:text-[15px]">
-                  以与人民币 1:1 锚定的模拟代币完成日常选购，支持到店自提与宿舍配送双履约方式。
+                  支持宿舍配送与到店自提，使用模拟代币完成结算。
                 </p>
               </div>
             </div>
@@ -117,7 +98,7 @@ export function HomePage() {
                   className="prism-primary-btn prism-glint h-11 rounded-full border-0 px-6 text-sm font-medium"
                 >
                   <Link to="/profile">
-                    管理个人资料
+                    个人中心
                     <ArrowRight className="size-4" />
                   </Link>
                 </Button>
@@ -128,7 +109,7 @@ export function HomePage() {
                     className="prism-primary-btn prism-glint h-11 rounded-full border-0 px-6 text-sm font-medium"
                   >
                     <Link to="/login">
-                      登录账号
+                      登录
                       <ArrowRight className="size-4" />
                     </Link>
                   </Button>
@@ -137,7 +118,7 @@ export function HomePage() {
                     variant="outline"
                     className="h-11 rounded-full border-white/80 bg-white/75 px-6 text-sm font-medium text-foreground shadow-sm backdrop-blur-md hover:bg-white"
                   >
-                    <Link to="/register">快速注册</Link>
+                    <Link to="/register">注册</Link>
                   </Button>
                 </>
               )}
@@ -145,20 +126,12 @@ export function HomePage() {
           </div>
         </motion.article>
 
-        {/* 右侧双叠信息卡 */}
         <div className="grid gap-5 sm:grid-cols-2 lg:col-span-5 lg:grid-cols-1">
           <motion.article
             variants={prismRiseVariants(18)}
             className="glass-card rounded-[1.75rem] p-6"
           >
-            <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-foreground">
-                门店营业信息
-              </h2>
-              <span className="font-mono-num text-[11px] tracking-widest text-muted-foreground">
-                INFO
-              </span>
-            </div>
+            <h2 className="text-sm font-semibold text-foreground">门店信息</h2>
 
             {isLoading ? (
               <div className="mt-5 space-y-3">
@@ -175,7 +148,7 @@ export function HomePage() {
                   <div className="min-w-0">
                     <dt className="text-xs text-muted-foreground">营业时间</dt>
                     <dd className="mt-0.5 font-medium text-foreground">
-                      {store?.business_hours || '暂未配置'}
+                      {store?.business_hours || '暂未设置'}
                     </dd>
                   </div>
                 </div>
@@ -186,7 +159,7 @@ export function HomePage() {
                   <div className="min-w-0">
                     <dt className="text-xs text-muted-foreground">自提点</dt>
                     <dd className="mt-0.5 font-medium text-foreground">
-                      {store?.pickup_address || '暂未配置'}
+                      {store?.pickup_address || '暂未设置'}
                     </dd>
                   </div>
                 </div>
@@ -197,7 +170,7 @@ export function HomePage() {
                   <div className="min-w-0">
                     <dt className="text-xs text-muted-foreground">联系电话</dt>
                     <dd className="font-mono-num mt-0.5 font-medium text-foreground">
-                      {store?.contact_phone || '暂未配置'}
+                      {store?.contact_phone || '暂未设置'}
                     </dd>
                   </div>
                 </div>
@@ -222,16 +195,14 @@ export function HomePage() {
                 <Coins className="size-5" />
               </span>
               <div className="min-w-0">
-                <p className="text-sm font-semibold text-foreground">
-                  1:1 模拟代币结算
-                </p>
+                <p className="text-sm font-semibold text-foreground">模拟代币</p>
                 <p className="font-mono-num mt-1.5 inline-flex items-baseline gap-1.5 rounded-xl border border-amber-500/20 bg-white/75 px-3 py-1 text-xs font-medium text-amber-foreground">
-                  <span>1.00 TOKEN</span>
+                  <span>1 代币</span>
                   <span className="opacity-50">=</span>
                   <span>¥1.00</span>
                 </p>
                 <p className="mt-2.5 text-xs leading-relaxed text-muted-foreground">
-                  账务采用整数分精度与原子流水记录，充值、下单、退款全程可追溯。
+                  用于站内充值、下单与退款
                 </p>
               </div>
             </div>
@@ -239,8 +210,7 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* 底部三联服务导览 */}
-      <section className="grid gap-4 sm:grid-cols-3">
+      <section className="grid gap-4 sm:grid-cols-2">
         {SERVICE_TILES.map((item) => {
           const Icon = item.icon
           return (
