@@ -1,6 +1,6 @@
 import { spawn, spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -11,7 +11,13 @@ const backendPort = Number(process.env.E2E_BACKEND_PORT || 18080)
 const webPort = Number(process.env.E2E_WEB_PORT || 15173)
 const adminPort = Number(process.env.E2E_ADMIN_PORT || 15174)
 
-const tempDir = mkdtempSync(path.join(os.tmpdir(), 'campus-mall-e2e-'))
+const tempDir = process.env.E2E_RUNTIME_DIR
+  ? path.resolve(process.env.E2E_RUNTIME_DIR)
+  : mkdtempSync(path.join(os.tmpdir(), 'campus-mall-e2e-'))
+if (process.env.E2E_RUNTIME_DIR) {
+  rmSync(tempDir, { recursive: true, force: true })
+  mkdirSync(tempDir, { recursive: true })
+}
 const dbPath = path.join(tempDir, 'e2e.db').replaceAll('\\', '/')
 const uploadDir = path.join(tempDir, 'uploads').replaceAll('\\', '/')
 const logPath = path.join(tempDir, 'app.log').replaceAll('\\', '/')
@@ -22,10 +28,10 @@ const binaryPath = path.join(
 )
 const authSecret = randomBytes(32).toString('hex')
 
-// 剥离宿主环境中的 CAMPUS_MALL_*，防止覆盖临时配置文件并污染真实数据库/上传目录
+// 大小写不敏感剥离 CAMPUS_MALL_*，防止 Windows 下小写/混合大小写变量覆盖临时配置
 const isolatedEnv = Object.fromEntries(
   Object.entries(process.env).filter(
-    ([key]) => !key.startsWith('CAMPUS_MALL_'),
+    ([key]) => !key.toUpperCase().startsWith('CAMPUS_MALL_'),
   ),
 )
 

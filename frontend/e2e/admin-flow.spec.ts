@@ -3,8 +3,8 @@ import { E2E_ACCOUNTS, E2E_URLS } from './constants'
 
 test('B 端经营看板、低库存筛选与店铺营业时间 TimePicker 保存回读', async ({ page }) => {
   await page.goto(`${E2E_URLS.admin}/login`)
-  await page.getByLabel('用户名').fill(E2E_ACCOUNTS.admin.username)
-  await page.getByLabel('密码', { exact: true }).fill(E2E_ACCOUNTS.admin.password)
+  await page.getByLabel('管理员用户名').fill(E2E_ACCOUNTS.admin.username)
+  await page.getByLabel('登录密码', { exact: true }).fill(E2E_ACCOUNTS.admin.password)
   await page.getByRole('button', { name: '登录' }).click()
 
   await expect(page).toHaveURL(`${E2E_URLS.admin}/`)

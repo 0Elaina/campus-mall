@@ -26,10 +26,8 @@ cleanup() {
   echo ""
   echo "正在停止全部服务..."
   for pid in "${PIDS[@]:-}"; do
-    if kill -0 "${pid}" 2>/dev/null; then
-      # 结束整个进程组，确保 go run / pnpm 派生的服务进程一并退出
-      kill -TERM -- "-${pid}" 2>/dev/null || kill -TERM "${pid}" 2>/dev/null || true
-    fi
+    # 直接按进程组发送信号，防止首进程已退出但派生服务仍残留
+    kill -TERM -- "-${pid}" 2>/dev/null || kill -TERM "${pid}" 2>/dev/null || true
   done
   wait 2>/dev/null || true
 }

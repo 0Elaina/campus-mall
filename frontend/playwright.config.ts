@@ -1,8 +1,10 @@
 import { defineConfig, devices } from '@playwright/test'
 import { E2E_PORTS, E2E_URLS } from './e2e/constants'
+import { E2E_RUNTIME_DIR } from './e2e/global-teardown'
 
 export default defineConfig({
   testDir: './e2e',
+  globalTeardown: './e2e/global-teardown.ts',
   fullyParallel: false,
   workers: 1,
   retries: 0,
@@ -27,7 +29,9 @@ export default defineConfig({
       url: `${E2E_URLS.backend}/api/v1/health`,
       timeout: 120_000,
       reuseExistingServer: false,
+      gracefulShutdown: { signal: 'SIGTERM', timeout: 5_000 },
       env: {
+        E2E_RUNTIME_DIR,
         E2E_BACKEND_PORT: String(E2E_PORTS.backend),
         E2E_WEB_PORT: String(E2E_PORTS.web),
         E2E_ADMIN_PORT: String(E2E_PORTS.admin),

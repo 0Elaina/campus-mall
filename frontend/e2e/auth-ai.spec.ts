@@ -21,8 +21,8 @@ test('AI 未登录引导、AI_DISABLED 降级提示与跨端登录隔离', async
 
   // 3. 验证 C 端账号请求 B 端登录接口被明确拒绝
   await page.goto(`${E2E_URLS.admin}/login`)
-  await page.getByLabel('用户名').fill(E2E_ACCOUNTS.customer.username)
-  await page.getByLabel('密码', { exact: true }).fill(E2E_ACCOUNTS.customer.password)
+  await page.getByLabel('管理员用户名').fill(E2E_ACCOUNTS.customer.username)
+  await page.getByLabel('登录密码', { exact: true }).fill(E2E_ACCOUNTS.customer.password)
 
   const loginResponsePromise = page.waitForResponse(
     (res) =>
