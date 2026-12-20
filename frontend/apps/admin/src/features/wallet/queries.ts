@@ -74,6 +74,7 @@ export function useAdjustAdminWallet(targetAccountId: string | null) {
       void queryClient.invalidateQueries({
         queryKey: ['private', 'admin-wallet', adminId, 'transactions'],
       })
+      void queryClient.invalidateQueries({ queryKey: ['private', 'admin-stats'] })
     },
   })
 }

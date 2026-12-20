@@ -74,7 +74,10 @@ export function StoreSettingsPage() {
   }
 
   const handleSubmit = form.handleSubmit((values) => {
-    if (store?.status === 'OPEN' && values.status === 'CLOSED') {
+    if (!store) {
+      return
+    }
+    if (store.status === 'OPEN' && values.status === 'CLOSED') {
       setConfirmCloseValues(values)
       return
     }
@@ -98,29 +101,7 @@ export function StoreSettingsPage() {
         {store && <StoreStatusBadge status={store.status} />}
       </section>
 
-      {storeQuery.isLoading ? (
-        <div className="solid-panel space-y-4 rounded-2xl p-6">
-          <Skeleton className="h-10 w-full rounded-xl" />
-          <Skeleton className="h-10 w-full rounded-xl" />
-          <Skeleton className="h-24 w-full rounded-xl" />
-        </div>
-      ) : storeQuery.isError ? (
-        <section className="solid-panel flex flex-col items-center gap-3 rounded-2xl px-6 py-14 text-center">
-          <p className="text-sm font-medium text-foreground">
-            店铺信息加载失败
-          </p>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => void storeQuery.refetch()}
-            className="rounded-full bg-white px-4"
-          >
-            <RefreshCw className="size-3.5" />
-            重试
-          </Button>
-        </section>
-      ) : (
+      {store ? (
         <form
           onSubmit={handleSubmit}
           className="solid-panel space-y-5 rounded-2xl p-5 sm:p-6"
@@ -264,6 +245,44 @@ export function StoreSettingsPage() {
             </Button>
           </div>
         </form>
+      ) : storeQuery.isError ? (
+        <section className="solid-panel flex flex-col items-center gap-3 rounded-2xl px-6 py-14 text-center">
+          <p className="text-sm font-medium text-foreground">
+            店铺信息加载失败
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => void storeQuery.refetch()}
+            className="rounded-full bg-white px-4"
+          >
+            <RefreshCw className="size-3.5" />
+            重试
+          </Button>
+        </section>
+      ) : storeQuery.fetchStatus === 'paused' ? (
+        <section className="solid-panel flex flex-col items-center gap-3 rounded-2xl px-6 py-14 text-center">
+          <p className="text-sm font-medium text-foreground">
+            暂未获取店铺信息（网络已暂停）
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => void storeQuery.refetch()}
+            className="rounded-full bg-white px-4"
+          >
+            <RefreshCw className="size-3.5" />
+            重试
+          </Button>
+        </section>
+      ) : (
+        <div className="solid-panel space-y-4 rounded-2xl p-6">
+          <Skeleton className="h-10 w-full rounded-xl" />
+          <Skeleton className="h-10 w-full rounded-xl" />
+          <Skeleton className="h-24 w-full rounded-xl" />
+        </div>
       )}
 
       <AlertDialog

@@ -30,7 +30,6 @@ export function useStatsTrends(days: StatsTrendDays) {
     queryKey: statsKeys.trends(adminId ?? '', days),
     queryFn: () => statsApi.getTrends(days),
     enabled: Boolean(adminId),
-    placeholderData: (prev) => prev,
     staleTime: 30_000,
   })
 }
@@ -42,7 +41,6 @@ export function useStatsTopProducts(range: StatsTopRange, limit = 10) {
     queryKey: statsKeys.topProducts(adminId ?? '', range, limit),
     queryFn: () => statsApi.getTopProducts({ range, limit }),
     enabled: Boolean(adminId),
-    placeholderData: (prev) => prev,
     staleTime: 30_000,
   })
 }

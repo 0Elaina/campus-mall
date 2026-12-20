@@ -39,15 +39,13 @@ export function ProductsPage() {
   const queryClient = useQueryClient()
   const [searchParams, setSearchParams] = useSearchParams()
   const urlMaxStock = searchParams.get('max_stock') ?? ''
+  const maxStockInput = /^\d+$/.test(urlMaxStock) ? urlMaxStock : ''
   const [page, setPage] = useState(1)
   const [keywordInput, setKeywordInput] = useState('')
   const [keyword, setKeyword] = useState('')
   const [categoryId, setCategoryId] = useState('')
   const [status, setStatus] = useState<ProductStatus | ''>('')
   const [sort, setSort] = useState<ProductSort>('newest')
-  const [maxStockInput, setMaxStockInput] = useState(() =>
-    /^\d+$/.test(urlMaxStock) ? urlMaxStock : '',
-  )
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
 
   const [sheetOpen, setSheetOpen] = useState(false)
@@ -132,7 +130,7 @@ export function ProductsPage() {
         onToggleStatus: (product, target) =>
           statusMutation.mutate({ ids: [product.id], target }),
       }),
-    [categoryMap, statusMutation, isStaleData],
+    [categoryMap, statusMutation, isStaleData, setEditing, setSheetOpen, setAdjusting],
   )
 
   const table = useTable({
@@ -169,11 +167,17 @@ export function ProductsPage() {
     setCategoryId('')
     setStatus('')
     setSort('newest')
-    setMaxStockInput('')
     setPage(1)
     setRowSelection({})
     if (searchParams.has('max_stock')) {
-      setSearchParams({}, { replace: true })
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev)
+          next.delete('max_stock')
+          return next
+        },
+        { replace: true },
+      )
     }
   }
 
@@ -244,7 +248,19 @@ export function ProductsPage() {
         }}
         maxStockInput={maxStockInput}
         onMaxStockChange={(value) => {
-          setMaxStockInput(value)
+          const cleaned = /^\d+$/.test(value) ? value : ''
+          setSearchParams(
+            (prev) => {
+              const next = new URLSearchParams(prev)
+              if (cleaned) {
+                next.set('max_stock', cleaned)
+              } else {
+                next.delete('max_stock')
+              }
+              return next
+            },
+            { replace: true },
+          )
           setPage(1)
           setRowSelection({})
         }}

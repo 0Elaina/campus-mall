@@ -19,19 +19,24 @@ import {
   Users,
   Wallet,
 } from 'lucide-react'
+import { useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { SalesTrendChart } from '@/features/stats/components/SalesTrendChart'
 import { TopProductsCard } from '@/features/stats/components/TopProductsCard'
-import { useStatsOverview } from '@/features/stats/queries'
+import { statsKeys, useStatsOverview } from '@/features/stats/queries'
 import { useStoreInfo } from '@/features/store/queries'
 import { useAuthStore } from '@/lib/runtime'
 
 export function WorkspacePage() {
+  const queryClient = useQueryClient()
   const account = useAuthStore((state) => state.session?.account)
   const overviewQuery = useStatsOverview(STATS_RULES.defaultLowStockThreshold)
   const { data: store } = useStoreInfo()
 
   const overview = overviewQuery.data
+  const handleRefresh = () => {
+    void queryClient.invalidateQueries({ queryKey: statsKeys.all })
+  }
 
   return (
     <motion.div
@@ -59,17 +64,31 @@ export function WorkspacePage() {
           </p>
         </div>
 
-        <Button
-          asChild
-          variant="outline"
-          className="h-9.5 shrink-0 rounded-full bg-white px-4 text-sm font-medium"
-        >
-          <Link to="/store">
-            <Store className="size-4 text-primary" />
-            店铺设置
-            <ArrowRight className="size-4" />
-          </Link>
-        </Button>
+        <div className="flex shrink-0 items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleRefresh}
+            disabled={overviewQuery.isFetching}
+            className="h-9.5 rounded-full bg-white px-4 text-sm font-medium"
+          >
+            <RefreshCw
+              className={`size-4 ${overviewQuery.isFetching ? 'animate-spin' : ''}`}
+            />
+            刷新
+          </Button>
+          <Button
+            asChild
+            variant="outline"
+            className="h-9.5 rounded-full bg-white px-4 text-sm font-medium"
+          >
+            <Link to="/store">
+              <Store className="size-4 text-primary" />
+              店铺设置
+              <ArrowRight className="size-4" />
+            </Link>
+          </Button>
+        </div>
       </motion.section>
 
       {/* 核心指标 KPI 卡片 */}

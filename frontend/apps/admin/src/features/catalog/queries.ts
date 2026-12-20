@@ -29,4 +29,5 @@ export function useAdminProducts(query: AdminProductQuery) {
 
 export function invalidateAdminCatalog(queryClient: QueryClient): void {
   void queryClient.invalidateQueries({ queryKey: adminCatalogKeys.all })
+  void queryClient.invalidateQueries({ queryKey: ['private', 'admin-stats'] })
 }

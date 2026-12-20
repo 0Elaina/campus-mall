@@ -42,6 +42,7 @@ export function useBatchCompleteOrders() {
       orderApi.batchCompleteOrders({ order_nos: orderNos }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: adminOrderKeys.all })
+      void queryClient.invalidateQueries({ queryKey: ['private', 'admin-stats'] })
     },
     onError: () => {
       void queryClient.invalidateQueries({ queryKey: adminOrderKeys.all })
@@ -64,11 +65,13 @@ export function useCancelAdminOrder() {
       }
       void queryClient.invalidateQueries({ queryKey: adminOrderKeys.all })
       void queryClient.invalidateQueries({ queryKey: ['private', 'admin-wallet'] })
+      void queryClient.invalidateQueries({ queryKey: ['private', 'admin-stats'] })
       invalidateAdminCatalog(queryClient)
     },
     onError: () => {
       void queryClient.invalidateQueries({ queryKey: adminOrderKeys.all })
       void queryClient.invalidateQueries({ queryKey: ['private', 'admin-wallet'] })
+      void queryClient.invalidateQueries({ queryKey: ['private', 'admin-stats'] })
       invalidateAdminCatalog(queryClient)
     },
   })
