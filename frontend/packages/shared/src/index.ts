@@ -4,20 +4,10 @@ export { createAuthApi, type AuthApi } from './api/auth'
 export { createCartApi, type CartApi } from './api/cart'
 export { createCatalogApi, type CatalogApi } from './api/catalog'
 export { createStoreApi, type StoreApi } from './api/store'
-export {
-  createWalletApi,
-  type WalletApi,
-  type WalletIdempotentOptions,
-} from './api/wallet'
+export { createWalletApi, type WalletApi } from './api/wallet'
 export {
   applyAuthSessionIfSignedOut,
-  assertSameSession,
-  captureSessionIdentity,
-  createSessionChangedError,
-  isSameSession,
   syncAccountProfile,
-  type SessionIdentity,
-  type SessionRequestOptions,
 } from './auth/auth-session'
 export { createAuthStore, type AuthState, type AuthStore } from './auth/auth-store'
 export { ApiError, isApiError } from './http/api-error'
@@ -27,11 +17,6 @@ export {
   type HttpClientOptions,
 } from './http/client'
 export { createQueryClient, type RequestMeta } from './http/query-client'
-export {
-  createUseSessionMutation,
-  type SessionBoundVariables,
-  type SessionMutationResult,
-} from './http/session-mutation'
 export {
   ADDRESS_RULES,
   type Address,
@@ -110,12 +95,6 @@ export {
   parseYuanToCents,
   resolveMediaUrl,
 } from './utils/format'
-export {
-  idempotentIntentStore,
-  isAmbiguousMutationError,
-  shouldClearIdempotentIntent,
-  type PendingIdempotentIntent,
-} from './utils/idempotency'
 export {
   IMAGE_UPLOAD_RULES,
   validateImageFile,

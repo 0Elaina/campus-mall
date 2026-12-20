@@ -1,4 +1,3 @@
-import type { SessionRequestOptions } from '../auth/auth-session'
 import type { HttpClient } from '../http/client'
 import type { PageResult } from '../types/api'
 import type {
@@ -11,68 +10,48 @@ import type {
   WalletTransactionQuery,
 } from '../types/wallet'
 
-export interface WalletIdempotentOptions extends SessionRequestOptions {
-  idempotencyKey: string
-}
-
 export interface WalletApi {
-  getMyWallet(options?: SessionRequestOptions): Promise<Wallet>
+  getMyWallet(): Promise<Wallet>
   recharge(
     payload: WalletRechargePayload,
-    options: WalletIdempotentOptions,
+    idempotencyKey: string,
   ): Promise<WalletMutationResult>
   listMyTransactions(
     query?: WalletTransactionQuery,
-    options?: SessionRequestOptions,
   ): Promise<PageResult<WalletTransaction>>
-  getAdminWallet(
-    accountId: string,
-    options?: SessionRequestOptions,
-  ): Promise<Wallet>
+  getAdminWallet(accountId: string): Promise<Wallet>
   adjustWallet(
     accountId: string,
     payload: WalletAdjustPayload,
-    options: WalletIdempotentOptions,
+    idempotencyKey: string,
   ): Promise<WalletMutationResult>
   listAdminTransactions(
     query?: AdminWalletTransactionQuery,
-    options?: SessionRequestOptions,
   ): Promise<PageResult<WalletTransaction>>
 }
 
 export function createWalletApi(http: HttpClient): WalletApi {
   return {
-    getMyWallet: (options) =>
-      http.get<Wallet>('/wallet', {
-        expectedSession: options?.expectedSession,
-      }),
-    recharge: (payload, options) =>
+    getMyWallet: () => http.get<Wallet>('/wallet'),
+    recharge: (payload, idempotencyKey) =>
       http.post<WalletMutationResult>('/wallet/recharges', payload, {
-        headers: { 'Idempotency-Key': options.idempotencyKey },
-        expectedSession: options.expectedSession,
+        headers: { 'Idempotency-Key': idempotencyKey },
       }),
-    listMyTransactions: (query, options) =>
+    listMyTransactions: (query) =>
       http.get<PageResult<WalletTransaction>>('/wallet/transactions', {
         params: query,
-        expectedSession: options?.expectedSession,
       }),
-    getAdminWallet: (accountId, options) =>
-      http.get<Wallet>(`/admin/wallets/${encodeURIComponent(accountId)}`, {
-        expectedSession: options?.expectedSession,
-      }),
-    adjustWallet: (accountId, payload, options) =>
+    getAdminWallet: (accountId) =>
+      http.get<Wallet>(`/admin/wallets/${encodeURIComponent(accountId)}`),
+    adjustWallet: (accountId, payload, idempotencyKey) =>
       http.post<WalletMutationResult>(
         `/admin/wallets/${encodeURIComponent(accountId)}/adjust`,
         payload,
-        {
-          headers: { 'Idempotency-Key': options.idempotencyKey },
-          expectedSession: options.expectedSession,
-        },
+        { headers: { 'Idempotency-Key': idempotencyKey } },
       ),
-    listAdminTransactions: (query, options) =>
+    listAdminTransactions: (query) =>
       http.get<PageResult<WalletTransaction>>('/admin/wallet-transactions', {
         params: query,
-        expectedSession: options?.expectedSession,
       }),
   }
 }

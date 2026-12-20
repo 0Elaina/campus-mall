@@ -1,4 +1,3 @@
-import type { SessionRequestOptions } from '../auth/auth-session'
 import type { HttpClient } from '../http/client'
 import type { Account, PageResult } from '../types/api'
 import type {
@@ -14,18 +13,13 @@ export interface AccountApi {
   updateProfile(payload: UpdateProfilePayload): Promise<Account>
   uploadAvatar(file: File): Promise<Account>
   changePassword(payload: ChangePasswordPayload): Promise<void>
-  listAdminAccounts(
-    query?: AdminAccountQuery,
-    options?: SessionRequestOptions,
-  ): Promise<PageResult<Account>>
+  listAdminAccounts(query?: AdminAccountQuery): Promise<PageResult<Account>>
   batchUpdateAccountStatus(
     payload: BatchAccountStatusPayload,
-    options?: SessionRequestOptions,
   ): Promise<BatchAccountStatusResult>
   resetAccountPassword(
     id: string,
     payload: ResetAccountPasswordPayload,
-    options?: SessionRequestOptions,
   ): Promise<void>
 }
 
@@ -40,20 +34,14 @@ export function createAccountApi(http: HttpClient): AccountApi {
     },
     changePassword: (payload) =>
       http.put<void>('/account/password', payload),
-    listAdminAccounts: (query, options) =>
-      http.get<PageResult<Account>>('/admin/accounts', {
-        params: query,
-        expectedSession: options?.expectedSession,
-      }),
-    batchUpdateAccountStatus: (payload, options) =>
-      http.patch<BatchAccountStatusResult>('/admin/accounts/status', payload, {
-        expectedSession: options?.expectedSession,
-      }),
-    resetAccountPassword: (id, payload, options) =>
+    listAdminAccounts: (query) =>
+      http.get<PageResult<Account>>('/admin/accounts', { params: query }),
+    batchUpdateAccountStatus: (payload) =>
+      http.patch<BatchAccountStatusResult>('/admin/accounts/status', payload),
+    resetAccountPassword: (id, payload) =>
       http.put<void>(
         `/admin/accounts/${encodeURIComponent(id)}/password`,
         payload,
-        { expectedSession: options?.expectedSession },
       ),
   }
 }
