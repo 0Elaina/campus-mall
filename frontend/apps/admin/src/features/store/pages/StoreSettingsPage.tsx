@@ -138,7 +138,9 @@ export function StoreSettingsPage() {
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="store-name">店铺名称</Label>
+              <div className="flex h-5 items-center">
+                <Label htmlFor="store-name">店铺名称</Label>
+              </div>
               <Input
                 id="store-name"
                 maxLength={STORE_RULES.nameMax}
@@ -154,7 +156,6 @@ export function StoreSettingsPage() {
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="store-hours">营业时间</Label>
               <Controller
                 control={form.control}
                 name="business_hours"

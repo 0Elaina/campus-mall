@@ -1,9 +1,25 @@
 import { useState } from 'react'
-import { Button } from '@campus-mall/ui/components/button'
 import { Input } from '@campus-mall/ui/components/input'
-import { Clock, Type, X } from 'lucide-react'
+import { Label } from '@campus-mall/ui/components/label'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@campus-mall/ui/components/select'
 
 const TIME_RANGE_PATTERN = /^([01]\d|2[0-3]):([0-5]\d)-([01]\d|2[0-3]):([0-5]\d)$/
+
+const BASE_TIME_OPTIONS: string[] = (() => {
+  const options: string[] = []
+  for (let hour = 0; hour < 24; hour += 1) {
+    const hh = String(hour).padStart(2, '0')
+    options.push(`${hh}:00`, `${hh}:30`)
+  }
+  options.push('23:59')
+  return options
+})()
 
 function parseTimeRange(value: string): { start: string; end: string } | null {
   const match = TIME_RANGE_PATTERN.exec(value.trim())
@@ -24,7 +40,7 @@ export interface BusinessHoursFieldProps {
 }
 
 /**
- * 店铺营业时间复合输入（默认双时间选择器，兼容自定义文案）
+ * 店铺营业时间输入：标签行右侧放置操作链接，输入行使用等高 shadcn Select 或文本框
  */
 export function BusinessHoursField({
   id = 'store-hours',
@@ -37,86 +53,102 @@ export function BusinessHoursField({
   const [customMode, setCustomMode] = useState(isCustomValue)
   const showCustom = customMode || isCustomValue
 
+  const optionSet = new Set(BASE_TIME_OPTIONS)
+  if (parsed?.start) optionSet.add(parsed.start)
+  if (parsed?.end) optionSet.add(parsed.end)
+  const timeOptions = Array.from(optionSet).sort()
+
   const handleTimeChange = (part: 'start' | 'end', nextTime: string) => {
     const current = parsed ?? { start: '08:00', end: '23:00' }
     const start = part === 'start' ? nextTime : current.start
     const end = part === 'end' ? nextTime : current.end
-    if (!start && !end) {
-      onChange('')
-      return
-    }
-    onChange(`${start || '00:00'}-${end || '23:59'}`)
+    onChange(`${start}-${end}`)
   }
 
   return (
     <div className="space-y-1.5">
-      {showCustom ? (
-        <div className="flex items-center gap-2">
-          <Input
-            id={id}
-            value={value}
-            maxLength={maxLength}
-            placeholder="例如：工作日 08:00-22:00 / 周末 09:00-23:00"
-            className="rounded-xl bg-white"
-            onChange={(e) => onChange(e.target.value)}
-          />
-          <Button
+      <div className="flex h-5 items-center justify-between gap-2">
+        <Label htmlFor={id}>营业时间</Label>
+        <div className="flex items-center gap-3 text-xs">
+          {value && (
+            <button
+              type="button"
+              onClick={() => onChange('')}
+              className="text-muted-foreground transition-colors hover:text-destructive"
+            >
+              清空
+            </button>
+          )}
+          <button
             type="button"
-            variant="outline"
-            size="sm"
             onClick={() => {
-              setCustomMode(false)
-              if (value.trim() && !parseTimeRange(value)) {
-                onChange('08:00-23:00')
+              if (showCustom) {
+                setCustomMode(false)
+                if (value.trim() && !parseTimeRange(value)) {
+                  onChange('08:00-23:00')
+                }
+              } else {
+                setCustomMode(true)
               }
             }}
-            className="h-9 shrink-0 rounded-xl bg-white px-2.5 text-xs"
+            className="text-primary transition-colors hover:text-primary/80"
           >
-            <Clock className="size-3.5" />
-            时间选择
-          </Button>
+            {showCustom ? '时间选择' : '自定义文案'}
+          </button>
         </div>
+      </div>
+
+      {showCustom ? (
+        <Input
+          id={id}
+          value={value}
+          maxLength={maxLength}
+          placeholder="例如：工作日 08:00-22:00 / 周末 09:00-23:00"
+          className="rounded-xl bg-white"
+          onChange={(e) => onChange(e.target.value)}
+        />
       ) : (
-        <div className="flex flex-wrap items-center gap-2">
-          <Input
-            id={id}
-            type="time"
-            aria-label="开始营业时间"
+        <div className="flex items-center gap-2">
+          <Select
             value={parsed?.start ?? ''}
-            className="font-mono-num min-w-[116px] flex-1 rounded-xl bg-white"
-            onChange={(e) => handleTimeChange('start', e.target.value)}
-          />
-          <span className="text-xs text-muted-foreground">至</span>
-          <Input
-            type="time"
-            aria-label="结束营业时间"
-            value={parsed?.end ?? ''}
-            className="font-mono-num min-w-[116px] flex-1 rounded-xl bg-white"
-            onChange={(e) => handleTimeChange('end', e.target.value)}
-          />
-          {value && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              aria-label="清空营业时间"
-              title="清空"
-              onClick={() => onChange('')}
-              className="shrink-0 rounded-full text-muted-foreground hover:text-foreground"
-            >
-              <X className="size-3.5" />
-            </Button>
-          )}
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => setCustomMode(true)}
-            className="h-9 shrink-0 rounded-xl bg-white px-2.5 text-xs"
+            onValueChange={(next) => handleTimeChange('start', next)}
           >
-            <Type className="size-3.5" />
-            自定义文案
-          </Button>
+            <SelectTrigger
+              id={id}
+              aria-label="开始营业时间"
+              className="font-mono-num flex-1 rounded-xl bg-white"
+            >
+              <SelectValue placeholder="开始时间" />
+            </SelectTrigger>
+            <SelectContent className="max-h-64 rounded-xl bg-white">
+              {timeOptions.map((slot) => (
+                <SelectItem key={slot} value={slot} className="font-mono-num">
+                  {slot}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          <span className="shrink-0 text-xs text-muted-foreground">至</span>
+
+          <Select
+            value={parsed?.end ?? ''}
+            onValueChange={(next) => handleTimeChange('end', next)}
+          >
+            <SelectTrigger
+              aria-label="结束营业时间"
+              className="font-mono-num flex-1 rounded-xl bg-white"
+            >
+              <SelectValue placeholder="结束时间" />
+            </SelectTrigger>
+            <SelectContent className="max-h-64 rounded-xl bg-white">
+              {timeOptions.map((slot) => (
+                <SelectItem key={slot} value={slot} className="font-mono-num">
+                  {slot}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
       )}
     </div>
