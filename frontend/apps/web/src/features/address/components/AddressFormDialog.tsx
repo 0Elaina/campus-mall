@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type FormEvent } from 'react'
 import {
   ADDRESS_RULES,
   captureSessionIdentity,
@@ -92,33 +92,35 @@ export function AddressFormDialog({
     name: 'is_default',
   })
 
-  const handleSubmit = form.handleSubmit((values) => {
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     const requestSession = formSessionRef.current
     const authSnapshot = captureSessionIdentity(useAuthStore)
     const wasEditing = isEditing
 
-    saveAddress.mutate(
-      {
-        targetId: addressId,
-        payload: {
-          ...values,
-          is_default: lockDefaultOn ? true : values.is_default,
+    void form.handleSubmit((values) => {
+      saveAddress.mutate(
+        {
+          targetId: addressId,
+          payload: {
+            ...values,
+            is_default: lockDefaultOn ? true : values.is_default,
+          },
         },
-      },
-      {
-        onSuccess: () => {
-          if (
-            formSessionRef.current !== requestSession ||
-            !isSameSession(useAuthStore, authSnapshot)
-          ) {
-            return
-          }
-          toast.success(wasEditing ? '收货地址已更新' : '收货地址已添加')
-          onOpenChange(false)
+        {
+          onSuccess: () => {
+            if (
+              formSessionRef.current !== requestSession ||
+              !isSameSession(useAuthStore, authSnapshot)
+            ) {
+              return
+            }
+            toast.success(wasEditing ? '收货地址已更新' : '收货地址已添加')
+            onOpenChange(false)
+          },
         },
-      },
-    )
-  })
+      )
+    })(event)
+  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
