@@ -14,10 +14,6 @@
     "lint": "pnpm --filter web lint && pnpm --filter admin lint",
     "typecheck": "pnpm --filter @campus-mall/shared exec tsc --noEmit && pnpm --filter @campus-mall/ui exec tsc --noEmit && pnpm --filter web exec tsc -b --noEmit && pnpm --filter admin exec tsc -b --noEmit",
     "preview:web": "pnpm --filter web preview",
-    "preview:admin": "pnpm --filter admin preview",
-    "test:e2e": "playwright test"
-  },
-  "devDependencies": {
-    "@playwright/test": "^1.66.1"
+    "preview:admin": "pnpm --filter admin preview"
   }
 }

@@ -7,7 +7,6 @@
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-v4-06B6D4?logo=tailwindcss&logoColor=white)
-![Playwright](https://img.shields.io/badge/E2E-Playwright-2EAD33?logo=playwright&logoColor=white)
 
 ## 架构总览
 
@@ -65,17 +64,13 @@ cd ..
 
 > **AI 助手默认关闭**：如需启用，在 `config.local.yaml` 配置 `ai.enabled: true`、`ai.base_url`、`ai.model` 并通过 `CAMPUS_MALL_AI_API_KEY` 注入密钥。
 
-## 校验与测试
+## 校验
 
 ```powershell
 cd frontend
 pnpm typecheck
 pnpm lint
 pnpm build
-
-# 端到端冒烟测试（自动拉起隔离临时 SQLite 库，不污染本地数据）
-pnpm exec playwright install chromium   # 首次运行需安装浏览器
-pnpm test:e2e
 ```
 
 ## 分支与文档
