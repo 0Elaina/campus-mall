@@ -191,6 +191,16 @@ export function createHttpClient({
 
       const config = error.config
       const apiError = toApiError(error)
+      const currentSession = authStore.getState().session
+
+      if (
+        config &&
+        !config.skipAuth &&
+        config._accountId &&
+        currentSession?.account.id !== config._accountId
+      ) {
+        return Promise.reject(apiError)
+      }
 
       if (
         config &&
@@ -199,10 +209,6 @@ export function createHttpClient({
         apiError.status === 401 &&
         apiError.code === 'TOKEN_EXPIRED'
       ) {
-        const currentSession = authStore.getState().session
-        if (config._accountId && currentSession?.account.id !== config._accountId) {
-          return Promise.reject(apiError)
-        }
         const currentToken = currentSession?.access_token
         const nextToken =
           currentToken &&
@@ -226,7 +232,7 @@ export function createHttpClient({
         (apiError.code === 'ACCOUNT_DISABLED' ||
           (apiError.status === 401 && apiError.code === 'UNAUTHORIZED'))
       ) {
-        if (authStore.getState().session) {
+        if (currentSession) {
           authStore.getState().clearSession()
           redirectToLogin()
         }
