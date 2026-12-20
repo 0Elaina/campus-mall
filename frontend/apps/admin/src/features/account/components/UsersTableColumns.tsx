@@ -136,6 +136,7 @@ export function buildUserColumns({
               type="button"
               variant="ghost"
               size="sm"
+              disabled={selectionDisabled}
               onClick={() => onOpenWallet(acc)}
               className="h-8 rounded-full px-2.5 text-xs text-primary hover:bg-primary/10"
             >
@@ -146,6 +147,7 @@ export function buildUserColumns({
               type="button"
               variant="ghost"
               size="sm"
+              disabled={selectionDisabled}
               onClick={() => onResetPassword(acc)}
               className="h-8 rounded-full px-2.5 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
             >
@@ -156,7 +158,7 @@ export function buildUserColumns({
               type="button"
               variant="ghost"
               size="sm"
-              disabled={busyStatus}
+              disabled={busyStatus || selectionDisabled}
               onClick={() =>
                 onToggleStatus(acc, active ? 'DISABLED' : 'ACTIVE')
               }

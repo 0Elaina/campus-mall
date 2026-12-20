@@ -346,6 +346,7 @@ export function UsersPage() {
         page={page}
         pageSize={ACCOUNT_ADMIN_RULES.pageSize}
         total={total}
+        disabled={accountsQuery.isPlaceholderData}
         onPageChange={(nextPage) => {
           setPage(nextPage)
           setRowSelection({})
