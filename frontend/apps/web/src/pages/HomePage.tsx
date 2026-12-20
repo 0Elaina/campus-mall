@@ -60,11 +60,13 @@ export function HomePage() {
   const sort = parseSort(searchParams.get('sort'))
   const page = parsePage(searchParams.get('page'))
 
+  const [prevUrlKeyword, setPrevUrlKeyword] = useState(urlKeyword)
   const [keywordInput, setKeywordInput] = useState(urlKeyword)
 
-  useEffect(() => {
+  if (prevUrlKeyword !== urlKeyword) {
+    setPrevUrlKeyword(urlKeyword)
     setKeywordInput(urlKeyword)
-  }, [urlKeyword])
+  }
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -99,7 +101,10 @@ export function HomePage() {
     sort,
   })
 
-  const categories = categoriesQuery.data ?? []
+  const categories = useMemo(
+    () => categoriesQuery.data ?? [],
+    [categoriesQuery.data],
+  )
   const categoryMap = useMemo(() => {
     const map = new Map<string, string>()
     for (const item of categories) {
