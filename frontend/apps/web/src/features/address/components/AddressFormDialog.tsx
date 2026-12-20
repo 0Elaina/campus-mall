@@ -4,6 +4,7 @@ import {
   captureSessionIdentity,
   isSameSession,
   type Address,
+  type SaveAddressPayload,
 } from '@campus-mall/shared'
 import { Button } from '@campus-mall/ui/components/button'
 import {
@@ -98,13 +99,19 @@ export function AddressFormDialog({
     const wasEditing = isEditing
 
     void form.handleSubmit((values) => {
+      const payload: SaveAddressPayload = {
+        recipient_name: values.recipient_name,
+        phone: values.phone,
+        building: values.building,
+        room: values.room,
+        ...(form.getFieldState('is_default').isDirty && !lockDefaultOn
+          ? { is_default: values.is_default }
+          : {}),
+      }
       saveAddress.mutate(
         {
           targetId: addressId,
-          payload: {
-            ...values,
-            is_default: lockDefaultOn ? true : values.is_default,
-          },
+          payload,
         },
         {
           onSuccess: () => {

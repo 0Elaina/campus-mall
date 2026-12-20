@@ -48,10 +48,14 @@ export function AddressesPage() {
   const [deleting, setDeleting] = useState<Address | null>(null)
 
   const addresses = addressesQuery.data ?? []
-  const quotaReached = addresses.length >= ADDRESS_RULES.maxAddresses
+  const listReady = addressesQuery.isSuccess
+  const quotaReached = listReady && addresses.length >= ADDRESS_RULES.maxAddresses
   const isBusy = setDefault.isPending || deleteAddress.isPending
 
   const openCreate = () => {
+    if (!listReady || quotaReached) {
+      return
+    }
     setEditing(null)
     setDialogOpen(true)
   }
@@ -106,15 +110,16 @@ export function AddressesPage() {
               收货地址
             </h1>
             <p className="font-mono-num text-xs text-muted-foreground">
-              已保存 {addresses.length} / {ADDRESS_RULES.maxAddresses}{' '}
-              条校园配送地址
+              {listReady
+                ? `已保存 ${addresses.length} / ${ADDRESS_RULES.maxAddresses} 条校园配送地址`
+                : `最多可保存 ${ADDRESS_RULES.maxAddresses} 条校园配送地址`}
             </p>
           </div>
         </div>
 
         <Button
           type="button"
-          disabled={quotaReached}
+          disabled={!listReady || quotaReached}
           onClick={openCreate}
           className="prism-primary-btn prism-glint h-9.5 rounded-full border-0 px-4 text-sm font-medium disabled:opacity-55"
         >

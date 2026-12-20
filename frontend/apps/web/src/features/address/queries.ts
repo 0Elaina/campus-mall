@@ -4,8 +4,9 @@ import {
   type SaveAddressPayload,
   type SessionIdentity,
 } from '@campus-mall/shared'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { addressApi, useAuthStore } from '@/lib/runtime'
+import { useSessionMutation } from '@/lib/session-mutation'
 
 export const addressKeys = {
   all: ['private', 'addresses'] as const,
@@ -29,7 +30,10 @@ export function useAddresses() {
 
   return useQuery({
     queryKey: addressKeys.list(accountId ?? ''),
-    queryFn: () => addressApi.listAddresses(),
+    queryFn: () => {
+      const expectedSession = captureSessionIdentity(useAuthStore)
+      return addressApi.listAddresses({ expectedSession })
+    },
     enabled: Boolean(accountId),
     staleTime: 30_000,
   })
@@ -38,18 +42,17 @@ export function useAddresses() {
 export function useSaveAddress() {
   const queryClient = useQueryClient()
 
-  return useMutation({
-    mutationFn: async (args: {
-      targetId: string | null
-      payload: SaveAddressPayload
-    }) => {
-      const started = captureSessionIdentity(useAuthStore)
-      const saved = args.targetId
-        ? await addressApi.updateAddress(args.targetId, args.payload)
-        : await addressApi.createAddress(args.payload)
-      return { started, saved }
-    },
-    onSuccess: ({ started }) => {
+  return useSessionMutation<
+    { targetId: string | null; payload: SaveAddressPayload },
+    Awaited<ReturnType<typeof addressApi.createAddress>>
+  >({
+    mutationFn: (args, started) =>
+      args.targetId
+        ? addressApi.updateAddress(args.targetId, args.payload, {
+            expectedSession: started,
+          })
+        : addressApi.createAddress(args.payload, { expectedSession: started }),
+    onSuccess: (_saved, { started }) => {
       invalidateIfSameSession(queryClient, started)
     },
   })
@@ -58,13 +61,13 @@ export function useSaveAddress() {
 export function useSetDefaultAddress() {
   const queryClient = useQueryClient()
 
-  return useMutation({
-    mutationFn: async (id: string) => {
-      const started = captureSessionIdentity(useAuthStore)
-      const saved = await addressApi.setDefaultAddress(id)
-      return { started, saved }
-    },
-    onSuccess: ({ started }) => {
+  return useSessionMutation<
+    string,
+    Awaited<ReturnType<typeof addressApi.setDefaultAddress>>
+  >({
+    mutationFn: (id, started) =>
+      addressApi.setDefaultAddress(id, { expectedSession: started }),
+    onSuccess: (_saved, { started }) => {
       invalidateIfSameSession(queryClient, started)
     },
   })
@@ -73,13 +76,10 @@ export function useSetDefaultAddress() {
 export function useDeleteAddress() {
   const queryClient = useQueryClient()
 
-  return useMutation({
-    mutationFn: async (id: string) => {
-      const started = captureSessionIdentity(useAuthStore)
-      await addressApi.deleteAddress(id)
-      return { started }
-    },
-    onSuccess: ({ started }) => {
+  return useSessionMutation<string, void>({
+    mutationFn: (id, started) =>
+      addressApi.deleteAddress(id, { expectedSession: started }),
+    onSuccess: (_data, { started }) => {
       invalidateIfSameSession(queryClient, started)
     },
   })
