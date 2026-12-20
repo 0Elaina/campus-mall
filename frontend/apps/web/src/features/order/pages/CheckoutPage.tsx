@@ -1,4 +1,4 @@
-import { useEffect, useRef, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, type FormEvent } from 'react'
 import {
   CART_RULES,
   ORDER_RULES,
@@ -75,7 +75,10 @@ export function CheckoutPage() {
   )
   const createOrder = useCreateOrder()
 
-  const addresses = addressesQuery.data ?? []
+  const addresses = useMemo(
+    () => addressesQuery.data ?? [],
+    [addressesQuery.data],
+  )
   const storeClosed = storeQuery.data?.status === 'CLOSED'
 
   const form = useForm<CheckoutFormValues>({
