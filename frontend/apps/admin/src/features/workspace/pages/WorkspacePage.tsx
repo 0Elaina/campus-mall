@@ -1,29 +1,19 @@
-import {
-  cn,
-  formatDate,
-  formatDateTime,
-  getAccountInitials,
-  resolveMediaUrl,
-} from '@campus-mall/shared'
-import { Avatar, AvatarFallback, AvatarImage } from '@campus-mall/ui/components/avatar'
-import { Badge } from '@campus-mall/ui/components/badge'
+import { formatDateTime } from '@campus-mall/shared'
 import { Button } from '@campus-mall/ui/components/button'
+import { StatusPill } from '@campus-mall/ui/components/status-pill'
 import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from '@campus-mall/ui/components/card'
-import { Separator } from '@campus-mall/ui/components/separator'
-import { Skeleton } from '@campus-mall/ui/components/skeleton'
+  prismRiseVariants,
+  prismStaggerContainer,
+} from '@campus-mall/ui/lib/motion'
 import { motion } from 'framer-motion'
 import {
   ArrowRight,
-  Clock,
+  Clock3,
   MapPin,
   Megaphone,
   Phone,
   Settings,
+  ShieldCheck,
   Store,
 } from 'lucide-react'
 import { Link } from 'react-router'
@@ -32,174 +22,178 @@ import { useAuthStore } from '@/lib/runtime'
 
 export function WorkspacePage() {
   const account = useAuthStore((state) => state.session?.account)
-  const { data: store, isLoading, isError, refetch } = useStoreInfo()
-
-  const isOpen = store?.status === 'OPEN'
+  const { data: store, isLoading } = useStoreInfo()
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 14 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ type: 'spring', stiffness: 320, damping: 28 }}
-      className="flex flex-col gap-6"
+      variants={prismStaggerContainer}
+      initial="hidden"
+      animate="visible"
+      className="space-y-4"
     >
-      <h2 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-        你好，{account?.nickname || '管理员'}
-      </h2>
+      {/* 顶部问候条 */}
+      <motion.section
+        variants={prismRiseVariants(12)}
+        className="solid-panel flex flex-col justify-between gap-4 rounded-2xl p-5 sm:flex-row sm:items-center sm:p-6"
+      >
+        <div className="space-y-1">
+          <p className="font-mono-num text-[11px] font-medium tracking-[0.16em] text-primary">
+            WORKSPACE
+          </p>
+          <h2 className="font-display text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+            你好，{account?.nickname || account?.username || '管理员'}
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            管理后台底座已就绪，当前可核查门店状态并维护管理员账号。
+          </p>
+        </div>
 
-      <div className="grid gap-5 lg:grid-cols-[1.35fr_0.95fr]">
-        <Card className="surface-card rounded-3xl">
-          <CardHeader className="flex flex-row items-start justify-between gap-4 space-y-0">
-            <CardTitle className="text-lg">店铺信息</CardTitle>
-            {store && (
-              <Badge
-                variant="outline"
-                className={cn(
-                  'rounded-full border-transparent px-3 py-1 text-xs font-medium',
-                  isOpen
-                    ? 'bg-primary-soft text-primary'
-                    : 'bg-secondary text-muted-foreground',
-                )}
-              >
-                <span
-                  className={cn(
-                    'mr-1.5 inline-block size-1.5 rounded-full',
-                    isOpen ? 'bg-primary' : 'bg-muted-foreground/70',
-                  )}
+        <Button
+          asChild
+          className="prism-primary-btn prism-glint h-10 shrink-0 rounded-full border-0 px-5 text-sm font-medium"
+        >
+          <Link to="/settings">
+            <Settings className="size-4" />
+            账号设置
+            <ArrowRight className="size-4" />
+          </Link>
+        </Button>
+      </motion.section>
+
+      {/* 双栏紧凑实面信息卡 */}
+      <div className="grid gap-4 lg:grid-cols-12">
+        <motion.section
+          variants={prismRiseVariants(12)}
+          className="solid-panel rounded-2xl p-5 sm:p-6 lg:col-span-8"
+        >
+          <div className="flex items-center justify-between gap-3 border-b border-border pb-4">
+            <div className="flex items-center gap-2.5">
+              <span className="flex size-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <Store className="size-4.5" />
+              </span>
+              <div>
+                <h3 className="text-sm font-semibold text-foreground">
+                  店铺信息概览
+                </h3>
+                <p className="text-xs text-muted-foreground">
+                  实时同步门店公开配置与公告
+                </p>
+              </div>
+            </div>
+            {store && <StatusPill status={store.status} />}
+          </div>
+
+          {isLoading ? (
+            <div className="mt-5 grid gap-3 sm:grid-cols-2">
+              {Array.from({ length: 4 }).map((_, index) => (
+                <div
+                  key={index}
+                  className="h-16 animate-pulse rounded-xl bg-muted/70"
                 />
-                {isOpen ? '营业中' : '已打烊'}
-              </Badge>
-            )}
-          </CardHeader>
+              ))}
+            </div>
+          ) : (
+            <div className="mt-5 space-y-4">
+              <dl className="grid gap-3 sm:grid-cols-3">
+                <div className="rounded-xl border border-border/80 bg-muted/35 p-3.5">
+                  <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <Clock3 className="size-3.5 text-primary" />
+                    营业时间
+                  </dt>
+                  <dd className="mt-1.5 text-sm font-medium text-foreground">
+                    {store?.business_hours || '暂未配置'}
+                  </dd>
+                </div>
+                <div className="rounded-xl border border-border/80 bg-muted/35 p-3.5">
+                  <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <MapPin className="size-3.5 text-sky-600" />
+                    自提点
+                  </dt>
+                  <dd className="mt-1.5 text-sm font-medium text-foreground">
+                    {store?.pickup_address || '暂未配置'}
+                  </dd>
+                </div>
+                <div className="rounded-xl border border-border/80 bg-muted/35 p-3.5">
+                  <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <Phone className="size-3.5 text-indigo-600" />
+                    联系电话
+                  </dt>
+                  <dd className="font-mono-num mt-1.5 text-sm font-medium text-foreground">
+                    {store?.contact_phone || '暂未配置'}
+                  </dd>
+                </div>
+              </dl>
 
-          <CardContent className="space-y-4">
-            {isLoading ? (
-              <div className="space-y-3">
-                <Skeleton className="h-5 w-2/3" />
-                <Skeleton className="h-5 w-3/4" />
-                <Skeleton className="h-5 w-1/2" />
-              </div>
-            ) : isError ? (
-              <div className="space-y-3 text-sm text-muted-foreground">
-                <p>无法加载门店状态，请确认后端服务已启动。</p>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="rounded-full"
-                  onClick={() => void refetch()}
-                >
-                  重试
-                </Button>
-              </div>
-            ) : (
-              <>
-                <dl className="grid gap-4 text-sm sm:grid-cols-2">
-                  <div className="flex items-start gap-2.5 rounded-2xl bg-secondary/55 p-3.5">
-                    <Clock className="mt-0.5 size-4 shrink-0 text-primary" />
-                    <div>
-                      <dt className="text-xs text-muted-foreground">营业时间</dt>
-                      <dd className="mt-0.5 font-medium tabular-num text-foreground">
-                        {store?.business_hours || '未配置'}
-                      </dd>
-                    </div>
-                  </div>
-                  <div className="flex items-start gap-2.5 rounded-2xl bg-secondary/55 p-3.5">
-                    <Phone className="mt-0.5 size-4 shrink-0 text-primary" />
-                    <div>
-                      <dt className="text-xs text-muted-foreground">联系电话</dt>
-                      <dd className="mt-0.5 font-medium tabular-num text-foreground">
-                        {store?.contact_phone || '未配置'}
-                      </dd>
-                    </div>
-                  </div>
-                  <div className="flex items-start gap-2.5 rounded-2xl bg-secondary/55 p-3.5 sm:col-span-2">
-                    <MapPin className="mt-0.5 size-4 shrink-0 text-citrus-strong" />
-                    <div>
-                      <dt className="text-xs text-muted-foreground">自提点地址</dt>
-                      <dd className="mt-0.5 font-medium text-foreground">
-                        {store?.pickup_address || '未配置'}
-                      </dd>
-                    </div>
-                  </div>
-                </dl>
-
-                {store?.notice?.trim() && (
-                  <div className="flex items-start gap-3 rounded-2xl border border-citrus/25 bg-citrus-soft/80 p-3.5 text-sm">
-                    <Megaphone className="mt-0.5 size-4 shrink-0 text-citrus-strong" />
-                    <div className="min-w-0">
-                      <p className="text-xs font-medium text-citrus-strong">
-                        当前置顶公告
-                      </p>
-                      <p className="mt-0.5 text-foreground">{store.notice}</p>
-                    </div>
-                  </div>
-                )}
-
-                {store?.updated_at && (
-                  <p className="text-right text-[11px] tabular-num text-muted-foreground">
-                    更新于 {formatDateTime(store.updated_at)}
-                  </p>
-                )}
-              </>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card className="surface-card flex flex-col rounded-3xl">
-          <CardHeader>
-            <CardTitle className="text-lg">当前账号</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-1 flex-col justify-between gap-5">
-            {account && (
-              <div className="flex items-center gap-4">
-                <Avatar className="size-14 border border-border/70">
-                  <AvatarImage
-                    src={resolveMediaUrl(account.avatar_path)}
-                    alt={account.nickname}
-                  />
-                  <AvatarFallback className="bg-primary-soft text-base font-semibold text-primary">
-                    {getAccountInitials(account.nickname, account.username)}
-                  </AvatarFallback>
-                </Avatar>
-                <div className="min-w-0 space-y-1">
-                  <p className="truncate text-base font-semibold text-foreground">
-                    {account.nickname}
-                  </p>
-                  <p className="truncate text-xs tabular-num text-muted-foreground">
-                    @{account.username}
-                  </p>
-                  <p className="text-xs tabular-num text-muted-foreground">
-                    创建于 {formatDate(account.created_at)}
+              <div className="flex items-start gap-3 rounded-xl border border-amber-500/20 bg-amber-soft/55 p-3.5">
+                <Megaphone className="mt-0.5 size-4 shrink-0 text-amber" />
+                <div className="min-w-0 text-xs leading-relaxed">
+                  <p className="font-semibold text-amber-foreground">置顶公告</p>
+                  <p className="mt-0.5 text-amber-foreground/90">
+                    {store?.notice?.trim() || '当前暂无置顶公告'}
                   </p>
                 </div>
               </div>
-            )}
 
-            <div className="space-y-4">
-              <Separator />
-              <div className="flex items-center justify-between text-xs text-muted-foreground">
-                <span className="inline-flex items-center gap-1.5">
-                  <Store className="size-3.5 text-primary" />
-                  角色权限
-                </span>
-                <Badge variant="outline" className="rounded-full">
-                  管理员
-                </Badge>
-              </div>
-              <Button
-                asChild
-                variant="outline"
-                className="pressable w-full rounded-full"
-              >
-                <Link to="/settings">
-                  <Settings className="mr-2 size-4" />
-                  前往个人设置
-                  <ArrowRight className="ml-auto size-4" />
-                </Link>
-              </Button>
+              {store?.updated_at && (
+                <p className="font-mono-num text-right text-[11px] text-muted-foreground">
+                  最近更新：{formatDateTime(store.updated_at)}
+                </p>
+              )}
             </div>
-          </CardContent>
-        </Card>
+          )}
+        </motion.section>
+
+        <motion.section
+          variants={prismRiseVariants(12)}
+          className="solid-panel flex flex-col justify-between rounded-2xl p-5 sm:p-6 lg:col-span-4"
+        >
+          <div className="space-y-4">
+            <div className="flex items-center gap-2.5 border-b border-border pb-4">
+              <span className="flex size-9 items-center justify-center rounded-xl bg-slate-900 text-sky-400">
+                <ShieldCheck className="size-4.5" />
+              </span>
+              <div>
+                <h3 className="text-sm font-semibold text-foreground">
+                  当前会话
+                </h3>
+                <p className="text-xs text-muted-foreground">管理员鉴权详情</p>
+              </div>
+            </div>
+
+            {account && (
+              <dl className="space-y-3 text-sm">
+                <div className="flex items-center justify-between gap-2">
+                  <dt className="text-muted-foreground">账号</dt>
+                  <dd className="font-mono-num font-medium text-foreground">
+                    @{account.username}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <dt className="text-muted-foreground">角色</dt>
+                  <dd className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
+                    {account.role}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <dt className="text-muted-foreground">端类型</dt>
+                  <dd className="font-mono-num text-xs text-foreground">
+                    {account.account_type}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <dt className="text-muted-foreground">创建时间</dt>
+                  <dd className="font-mono-num text-xs text-muted-foreground">
+                    {formatDateTime(account.created_at)}
+                  </dd>
+                </div>
+              </dl>
+            )}
+          </div>
+
+          <p className="mt-5 rounded-xl bg-muted/50 px-3.5 py-2.5 text-xs leading-relaxed text-muted-foreground">
+            商品、订单、用户与经营统计模块将在后续分支逐步接入侧栏。
+          </p>
+        </motion.section>
       </div>
     </motion.div>
   )

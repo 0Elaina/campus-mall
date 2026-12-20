@@ -1,106 +1,102 @@
 import { cn } from '@campus-mall/shared'
-import { BrandIcon } from '@campus-mall/ui/components/brand-icon'
 import { BrandMark } from '@campus-mall/ui/components/brand-mark'
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from '@campus-mall/ui/components/tooltip'
-import {
-  PanelLeftClose,
-  PanelLeftOpen,
-} from 'lucide-react'
-import { NavLink } from 'react-router'
-import { adminNavItems } from '../nav-items'
+import { StatusPill } from '@campus-mall/ui/components/status-pill'
+import { PRISM_SPRING } from '@campus-mall/ui/lib/motion'
+import { motion } from 'framer-motion'
+import { Link, NavLink, useLocation } from 'react-router'
+import { adminNavItems } from '@/features/layout/nav-items'
+import { useStoreInfo } from '@/features/store/queries'
 
-interface AdminSidebarContentProps {
-  collapsed?: boolean
-  onToggleCollapse?: () => void
+interface AdminSidebarProps {
   onNavigate?: () => void
+  className?: string
+  layoutGroup?: string
 }
 
-export function AdminSidebarContent({
-  collapsed = false,
-  onToggleCollapse,
+export function AdminSidebar({
   onNavigate,
-}: AdminSidebarContentProps) {
+  className,
+  layoutGroup = 'admin-nav-desktop',
+}: AdminSidebarProps) {
+  const location = useLocation()
+  const { data: store } = useStoreInfo()
+
   return (
-    <div className="flex h-full flex-col">
-      <div
-        className={cn(
-          'flex h-16 shrink-0 items-center border-b border-border/70 px-4',
-          collapsed ? 'justify-center px-2' : 'justify-between',
-        )}
-      >
-        <div
-          className={cn(
-            'flex min-w-0 items-center gap-2.5',
-            collapsed && 'justify-center',
-          )}
-        >
-          <BrandIcon variant="admin" className="size-9" />
-          {!collapsed && <BrandMark size="sm" />}
+    <aside
+      className={cn(
+        'flex h-full flex-col justify-between gap-6 p-4',
+        className,
+      )}
+    >
+      <div className="space-y-6">
+        <div className="flex items-center justify-between px-2 pt-1">
+          <Link
+            to="/"
+            onClick={onNavigate}
+            aria-label="Campus Mall 管理控制台"
+            className="rounded-xl transition-opacity hover:opacity-85"
+          >
+            <BrandMark size="md" variant="admin" />
+          </Link>
         </div>
+
+        <nav className="space-y-1" aria-label="后台导航">
+          {adminNavItems.map((item) => {
+            const Icon = item.icon
+            const active = item.end
+              ? location.pathname === item.to
+              : location.pathname.startsWith(item.to)
+
+            return (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end}
+                onClick={onNavigate}
+                className="relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors"
+              >
+                {active && (
+                  <motion.span
+                    layoutId={layoutGroup}
+                    transition={PRISM_SPRING.indicator}
+                    className="absolute inset-0 rounded-xl bg-white shadow-sm ring-1 ring-primary/15"
+                  />
+                )}
+                <Icon
+                  className={cn(
+                    'relative z-10 size-4',
+                    active ? 'text-primary' : 'text-muted-foreground',
+                  )}
+                />
+                <span
+                  className={cn(
+                    'relative z-10',
+                    active
+                      ? 'text-foreground'
+                      : 'text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  {item.label}
+                </span>
+              </NavLink>
+            )
+          })}
+        </nav>
       </div>
 
-      <nav aria-label="后台导航" className="flex-1 space-y-1 p-3">
-        {adminNavItems.map(({ to, label, icon: Icon, end }) => {
-          const link = (
-            <NavLink
-              key={to}
-              to={to}
-              end={end}
-              onClick={onNavigate}
-              className={({ isActive }) =>
-                cn(
-                  'pressable flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors',
-                  collapsed && 'justify-center px-0',
-                  isActive
-                    ? 'bg-primary-soft text-primary'
-                    : 'text-muted-foreground hover:bg-secondary/80 hover:text-foreground',
-                )
-              }
-            >
-              <Icon className="size-4 shrink-0" />
-              {!collapsed && <span className="truncate">{label}</span>}
-            </NavLink>
-          )
-
-          if (!collapsed) {
-            return link
-          }
-
-          return (
-            <Tooltip key={to}>
-              <TooltipTrigger asChild>{link}</TooltipTrigger>
-              <TooltipContent side="right">{label}</TooltipContent>
-            </Tooltip>
-          )
-        })}
-      </nav>
-
-      {onToggleCollapse && (
-        <div className="border-t border-border/70 p-3">
-          <button
-            type="button"
-            onClick={onToggleCollapse}
-            aria-label={collapsed ? '展开侧边栏' : '折叠侧边栏'}
-            className={cn(
-              'pressable flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-secondary/80 hover:text-foreground',
-              collapsed && 'justify-center px-0',
-            )}
-          >
-            {collapsed ? (
-              <PanelLeftOpen className="size-4" />
-            ) : (
-              <>
-                <PanelLeftClose className="size-4" />
-                <span>折叠侧边栏</span>
-              </>
-            )}
-          </button>
+      <div className="rounded-2xl border border-white/80 bg-white/65 p-3.5 text-xs">
+        <div className="flex items-center justify-between gap-2">
+          <span className="font-medium text-foreground">门店状态</span>
+          {store ? (
+            <StatusPill status={store.status} />
+          ) : (
+            <span className="text-muted-foreground">同步中</span>
+          )}
         </div>
-      )}
-    </div>
+        <p className="mt-2 truncate text-muted-foreground">
+          {store?.business_hours || '暂未配置营业时间'}
+        </p>
+      </div>
+    </aside>
   )
 }
