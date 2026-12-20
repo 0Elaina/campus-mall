@@ -1,4 +1,5 @@
 import {
+  ClipboardList,
   LayoutDashboard,
   Package,
   ReceiptText,
@@ -9,6 +10,7 @@ import {
 
 export const adminNavItems = [
   { to: '/', label: '工作台', icon: LayoutDashboard, end: true },
+  { to: '/orders', label: '订单管理', icon: ClipboardList, end: false },
   { to: '/products', label: '商品管理', icon: Package, end: false },
   { to: '/categories', label: '分类管理', icon: Tags, end: false },
   { to: '/users', label: '用户管理', icon: Users, end: false },

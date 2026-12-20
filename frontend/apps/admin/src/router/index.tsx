@@ -5,6 +5,7 @@ import { UsersPage } from '@/features/account/pages/UsersPage'
 import { LoginPage } from '@/features/auth/pages/LoginPage'
 import { CategoriesPage } from '@/features/catalog/pages/CategoriesPage'
 import { ProductsPage } from '@/features/catalog/pages/ProductsPage'
+import { OrdersPage } from '@/features/order/pages/OrdersPage'
 import { WalletTransactionsPage } from '@/features/wallet/pages/WalletTransactionsPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { WorkspacePage } from '@/pages/WorkspacePage'
@@ -24,6 +25,7 @@ export const router = createBrowserRouter([
           { path: '/', element: <WorkspacePage /> },
           { path: '/products', element: <ProductsPage /> },
           { path: '/categories', element: <CategoriesPage /> },
+          { path: '/orders', element: <OrdersPage /> },
           { path: '/users', element: <UsersPage /> },
           { path: '/wallet-transactions', element: <WalletTransactionsPage /> },
           { path: '/settings', element: <SettingsPage /> },

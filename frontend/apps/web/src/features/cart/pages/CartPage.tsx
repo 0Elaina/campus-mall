@@ -287,11 +287,32 @@ export function CartPage() {
           <p>1 代币 = ¥1.00，实时按货架价格与库存汇总</p>
         </div>
 
-        <div className="flex items-baseline gap-2.5">
-          <span className="text-xs text-muted-foreground">可结算合计</span>
-          <span className="font-mono-num text-2xl font-bold text-foreground">
-            {formatPrice(cart.selected_amount_cents)}
-          </span>
+        <div className="flex flex-wrap items-center gap-4">
+          <div className="flex items-baseline gap-2.5">
+            <span className="text-xs text-muted-foreground">可结算合计</span>
+            <span className="font-mono-num text-2xl font-bold text-foreground">
+              {formatPrice(cart.selected_amount_cents)}
+            </span>
+          </div>
+
+          {cart.selected_quantity > 0 && !isBusy ? (
+            <Button
+              asChild
+              className="prism-primary-btn prism-glint h-10 rounded-full border-0 px-6 text-sm font-medium"
+            >
+              <Link to="/checkout">去结算 ({cart.selected_quantity})</Link>
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              disabled
+              className="h-10 rounded-full px-6 text-sm font-medium"
+            >
+              {cart.selected_quantity > 0
+                ? `去结算 (${cart.selected_quantity})`
+                : '去结算'}
+            </Button>
+          )}
         </div>
       </section>
 

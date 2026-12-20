@@ -146,6 +146,18 @@ export function ProductDetailPage() {
     )
   }
 
+  const handleBuyNow = () => {
+    if (soldOut) {
+      return
+    }
+    const checkoutUrl = `/checkout?mode=direct&product_id=${encodeURIComponent(product.id)}&quantity=${effectiveQty}`
+    if (!isSignedIn) {
+      void navigate('/login', { state: { from: checkoutUrl } })
+      return
+    }
+    void navigate(checkoutUrl)
+  }
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 12 }}
@@ -258,7 +270,8 @@ export function ProductDetailPage() {
                 type="button"
                 disabled={soldOut || addToCart.isPending}
                 onClick={handleAddToCart}
-                className="prism-primary-btn prism-glint h-10 flex-1 rounded-full border-0 px-6 text-sm font-medium sm:flex-initial sm:min-w-44"
+                variant="outline"
+                className="h-10 flex-1 rounded-full bg-white px-5 text-sm font-medium sm:min-w-36 sm:flex-initial"
               >
                 {addToCart.isPending ? (
                   <Loader2 className="size-4 animate-spin" />
@@ -266,6 +279,15 @@ export function ProductDetailPage() {
                   <ShoppingBag className="size-4" />
                 )}
                 {soldOut ? '已售罄' : '加入购物车'}
+              </Button>
+
+              <Button
+                type="button"
+                disabled={soldOut}
+                onClick={handleBuyNow}
+                className="prism-primary-btn prism-glint h-10 flex-1 rounded-full border-0 px-6 text-sm font-medium sm:min-w-36 sm:flex-initial"
+              >
+                立即购买
               </Button>
             </div>
 
