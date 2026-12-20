@@ -8,8 +8,7 @@ import {
   type UpdateCartSelectedPayload,
 } from '@campus-mall/shared'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { cartApi, useAuthStore } from '@/lib/runtime'
-import { useSessionMutation } from '@/lib/session-mutation'
+import { cartApi, useAuthStore, useSessionMutation } from '@/lib/runtime'
 
 export const cartKeys = {
   all: ['private', 'cart'] as const,

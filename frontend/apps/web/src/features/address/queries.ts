@@ -5,8 +5,7 @@ import {
   type SessionIdentity,
 } from '@campus-mall/shared'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { addressApi, useAuthStore } from '@/lib/runtime'
-import { useSessionMutation } from '@/lib/session-mutation'
+import { addressApi, useAuthStore, useSessionMutation } from '@/lib/runtime'
 
 export const addressKeys = {
   all: ['private', 'addresses'] as const,
