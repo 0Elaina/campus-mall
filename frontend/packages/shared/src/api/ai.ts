@@ -1,3 +1,4 @@
+import { createParser } from 'eventsource-parser'
 import type { AuthStore } from '../auth/auth-store'
 import { ApiError } from '../http/api-error'
 import type { HttpClient } from '../http/client'
@@ -47,50 +48,6 @@ async function parseErrorResponse(res: Response): Promise<ApiError> {
   return new ApiError(res.status, 'INTERNAL_ERROR', '请求失败, 请稍后重试')
 }
 
-function dispatchSseFrame(frame: string, handlers: AiStreamHandlers): boolean {
-  const lines = frame.split('\n')
-  let eventName = 'message'
-  const dataLines: string[] = []
-
-  for (const line of lines) {
-    if (line.startsWith('event:')) {
-      eventName = line.slice(6).trim()
-    } else if (line.startsWith('data:')) {
-      dataLines.push(line.slice(5).trimStart())
-    }
-  }
-
-  if (dataLines.length === 0) {
-    return false
-  }
-
-  const rawData = dataLines.join('\n')
-  let parsed: unknown
-  try {
-    parsed = JSON.parse(rawData)
-  } catch {
-    return false
-  }
-
-  if (eventName === 'status') {
-    handlers.onStatus?.(parsed as AiStatusEvent)
-    return false
-  }
-  if (eventName === 'delta') {
-    handlers.onDelta?.(parsed as AiDeltaEvent)
-    return false
-  }
-  if (eventName === 'done') {
-    handlers.onDone?.(parsed as AiDoneEvent)
-    return true
-  }
-  if (eventName === 'error') {
-    handlers.onError?.(parsed as AiErrorEvent)
-    return true
-  }
-  return false
-}
-
 async function readSseStream(
   res: Response,
   handlers: AiStreamHandlers,
@@ -100,38 +57,40 @@ async function readSseStream(
     throw new ApiError(502, 'AI_UPSTREAM_ERROR', 'AI 响应流不可用, 请稍后重试')
   }
 
-  const decoder = new TextDecoder('utf-8')
-  let buffer = ''
   let receivedTerminal = false
+  const parser = createParser({
+    onEvent: (event) => {
+      let parsed: unknown
+      try {
+        parsed = JSON.parse(event.data)
+      } catch {
+        return
+      }
 
+      if (event.event === 'status') {
+        handlers.onStatus?.(parsed as AiStatusEvent)
+      } else if (event.event === 'delta') {
+        handlers.onDelta?.(parsed as AiDeltaEvent)
+      } else if (event.event === 'done') {
+        receivedTerminal = true
+        handlers.onDone?.(parsed as AiDoneEvent)
+      } else if (event.event === 'error') {
+        receivedTerminal = true
+        handlers.onError?.(parsed as AiErrorEvent)
+      }
+    },
+  })
+
+  const decoder = new TextDecoder('utf-8')
   try {
     while (true) {
       const { value, done } = await reader.read()
       if (done) {
         break
       }
-      buffer += decoder.decode(value, { stream: true }).replaceAll('\r\n', '\n')
-
-      let separatorIndex = buffer.indexOf('\n\n')
-      while (separatorIndex !== -1) {
-        const frame = buffer.slice(0, separatorIndex)
-        buffer = buffer.slice(separatorIndex + 2)
-        if (frame.trim()) {
-          if (dispatchSseFrame(frame, handlers)) {
-            receivedTerminal = true
-          }
-        }
-        separatorIndex = buffer.indexOf('\n\n')
-      }
+      parser.feed(decoder.decode(value, { stream: true }))
     }
-
-    buffer += decoder.decode().replaceAll('\r\n', '\n')
-    if (buffer.trim()) {
-      if (dispatchSseFrame(buffer, handlers)) {
-        receivedTerminal = true
-      }
-    }
-
+    parser.feed(decoder.decode())
     if (!receivedTerminal) {
       throw new ApiError(502, 'AI_UPSTREAM_ERROR', 'AI 响应意外中断, 请稍后重试')
     }
