@@ -1,127 +1,125 @@
 @import "tailwindcss";
 @import "tw-animate-css";
-@source "../components";
-@custom-variant dark (&:where(.dark, .dark *));
 
-:root {
-  --radius: 0.875rem;
+@source "../";
+@source "../../../apps/web/src";
+@source "../../../apps/admin/src";
 
-  /* 暖白米纸底与层级表面 */
-  --background: #faf8f4;
-  --foreground: #1f2421;
-  --card: #ffffff;
-  --card-foreground: #1f2421;
-  --popover: #ffffff;
-  --popover-foreground: #1f2421;
-
-  /* 抹茶绿主色 */
-  --primary: #2f7d57;
-  --primary-hover: #266948;
-  --primary-soft: #e8f3ec;
-  --primary-foreground: #ffffff;
-
-  /* 柔和辅助面与悬停态（对齐官方 shadcn 语义） */
-  --secondary: #f3efe7;
-  --secondary-foreground: #2c332e;
-  --muted: #f3efe7;
-  --muted-foreground: #636b64;
-  --accent: #eaf2ec;
-  --accent-foreground: #1f2421;
-
-  /* 柑橘橙品牌点缀 */
-  --citrus: #e67a2e;
-  --citrus-strong: #c45d18;
-  --citrus-soft: #fdf0e6;
-  --citrus-foreground: #ffffff;
-
-  /* 状态色 */
-  --destructive: #c94a3f;
-  --destructive-soft: #fbeceb;
-  --destructive-foreground: #ffffff;
-  --warning: #d4821a;
-  --warning-soft: #fdf4e4;
-  --info: #3572a5;
-  --info-soft: #ebf3f9;
-
-  /* 描边、输入框与焦点环 */
-  --border: #e6e0d4;
-  --input: #ddd6c7;
-  --ring: #2f7d57;
-
-  /* 柔光阴影体系 */
-  --shadow-card:
-    0 1px 2px rgba(31, 36, 33, 0.04),
-    0 8px 24px -12px rgba(31, 36, 33, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9);
-  --shadow-elevated:
-    0 2px 6px rgba(31, 36, 33, 0.05),
-    0 18px 40px -16px rgba(31, 36, 33, 0.14),
-    inset 0 1px 0 rgba(255, 255, 255, 0.92);
-  --shadow-glass:
-    0 8px 32px -12px rgba(31, 36, 33, 0.12),
-    inset 0 1px 0 rgba(255, 255, 255, 0.85),
-    inset 0 0 0 0.5px rgba(255, 255, 255, 0.7);
-}
+/* 预留暗色扩展位，本阶段专注打磨「晴空棱镜」浅色主题 */
+@custom-variant dark (&:is(.dark *));
 
 @theme inline {
+  --font-sans: "Noto Sans SC", "PingFang SC", "Microsoft YaHei UI", system-ui,
+    -apple-system, sans-serif;
+  --font-display: "Sora", "Noto Sans SC", "PingFang SC", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas,
+    monospace;
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
-
   --color-primary: var(--primary);
-  --color-primary-hover: var(--primary-hover);
-  --color-primary-soft: var(--primary-soft);
   --color-primary-foreground: var(--primary-foreground);
-
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
-
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
-  --color-citrus: var(--citrus);
-  --color-citrus-strong: var(--citrus-strong);
-  --color-citrus-soft: var(--citrus-soft);
-  --color-citrus-foreground: var(--citrus-foreground);
-
   --color-destructive: var(--destructive);
-  --color-destructive-soft: var(--destructive-soft);
   --color-destructive-foreground: var(--destructive-foreground);
-  --color-warning: var(--warning);
-  --color-warning-soft: var(--warning-soft);
-  --color-info: var(--info);
-  --color-info-soft: var(--info-soft);
-
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
 
+  /* 晴空棱镜扩展语义色 */
+  --color-prism-cyan: var(--prism-cyan);
+  --color-prism-iris: var(--prism-iris);
+  --color-amber: var(--amber);
+  --color-amber-soft: var(--amber-soft);
+  --color-amber-foreground: var(--amber-foreground);
+  --color-status-open: var(--status-open);
+  --color-status-open-soft: var(--status-open-soft);
+  --color-status-closed: var(--status-closed);
+  --color-status-closed-soft: var(--status-closed-soft);
+
   --radius-sm: calc(var(--radius) - 6px);
-  --radius-md: calc(var(--radius) - 2px);
+  --radius-md: calc(var(--radius) - 3px);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 6px);
-  --radius-2xl: calc(var(--radius) + 12px);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 10px);
+  --radius-3xl: calc(var(--radius) + 16px);
+}
 
-  --shadow-card: var(--shadow-card);
-  --shadow-elevated: var(--shadow-elevated);
-  --shadow-glass: var(--shadow-glass);
+:root {
+  --radius: 0.95rem;
 
-  --font-sans:
-    "Plus Jakarta Sans", "Noto Sans SC", "PingFang SC", "Hiragino Sans GB",
-    "Microsoft YaHei", system-ui, -apple-system, sans-serif;
-  --font-display:
-    "Noto Serif SC", "Songti SC", "STSong", "Noto Serif", Georgia, serif;
-  --font-serif-accent:
-    "Instrument Serif", "Times New Roman", Georgia, serif;
+  /* 基底画布与深海岩灰字墨 */
+  --background: #f2f6fc;
+  --foreground: #111b2e;
+  --subtle-foreground: #687894;
+
+  /* 玻璃/卡片表面语义 */
+  --card: rgba(255, 255, 255, 0.82);
+  --card-foreground: #111b2e;
+  --popover: rgba(255, 255, 255, 0.94);
+  --popover-foreground: #111b2e;
+
+  /* 天青钴蓝主色 */
+  --primary: #2563eb;
+  --primary-foreground: #ffffff;
+  --prism-cyan: #0ea5e9;
+  --prism-iris: #6366f1;
+
+  /* 中性阶梯与悬停态 */
+  --secondary: rgba(226, 236, 252, 0.72);
+  --secondary-foreground: #1e3357;
+  --muted: rgba(228, 236, 249, 0.65);
+  --muted-foreground: #4e5f7c;
+  --accent: rgba(37, 99, 235, 0.09);
+  --accent-foreground: #1d4ed8;
+
+  /* 1:1 代币与暖光强调色 */
+  --amber: #d97706;
+  --amber-soft: rgba(245, 158, 11, 0.12);
+  --amber-foreground: #92400e;
+
+  /* 营业与语义状态 */
+  --status-open: #047857;
+  --status-open-soft: rgba(16, 185, 129, 0.13);
+  --status-closed: #b45309;
+  --status-closed-soft: rgba(245, 158, 11, 0.14);
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+
+  /* 边框与焦点环 */
+  --border: rgba(17, 27, 46, 0.085);
+  --input: rgba(17, 27, 46, 0.12);
+  --ring: #3b82f6;
+
+  /* 光学阴影与镜面高光 */
+  --prism-shadow-sm:
+    0 1px 2px rgba(17, 27, 46, 0.04),
+    0 6px 18px -10px rgba(37, 99, 235, 0.14);
+  --prism-shadow-md:
+    0 1px 2px rgba(17, 27, 46, 0.04),
+    0 18px 42px -18px rgba(37, 99, 235, 0.18),
+    0 6px 16px -8px rgba(17, 27, 46, 0.06);
+  --prism-shadow-lg:
+    0 2px 6px rgba(17, 27, 46, 0.05),
+    0 32px 72px -26px rgba(37, 99, 235, 0.24),
+    0 12px 28px -14px rgba(17, 27, 46, 0.08);
+  --prism-specular:
+    inset 0 1px 0 rgba(255, 255, 255, 0.94),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.56);
 }
 
 @layer base {
   * {
-    border-color: var(--border);
+    @apply border-border outline-ring/50;
   }
 
   html {
@@ -130,6 +128,7 @@
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
   }
 
   body {
@@ -139,70 +138,238 @@
     color: var(--foreground);
   }
 
-  ::selection {
-    background-color: var(--primary-soft);
-    color: var(--primary);
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  a[href] {
+    cursor: pointer;
   }
 }
 
-/* 日系暖白米纸背景 + 轻微抹茶/柑橘天光漫反射 */
-.canvas-paper {
+/* C 端晴空棱镜画布：轻量径向环境光晕 + 极淡光学点阵 */
+.prism-canvas {
+  position: relative;
   background-color: var(--background);
   background-image:
-    radial-gradient(60rem 36rem at 8% -6%, rgba(47, 125, 87, 0.08), transparent 62%),
-    radial-gradient(52rem 34rem at 96% 8%, rgba(230, 122, 46, 0.09), transparent 60%),
-    radial-gradient(48rem 28rem at 50% 108%, rgba(47, 125, 87, 0.05), transparent 65%);
+    radial-gradient(ellipse 68% 48% at 10% -6%, rgba(59, 130, 246, 0.16), transparent 62%),
+    radial-gradient(ellipse 56% 44% at 92% 4%, rgba(14, 165, 233, 0.14), transparent 58%),
+    radial-gradient(ellipse 46% 38% at 78% 82%, rgba(99, 102, 241, 0.09), transparent 60%),
+    radial-gradient(ellipse 38% 30% at 18% 88%, rgba(245, 158, 11, 0.07), transparent 62%);
+  background-attachment: fixed;
 }
 
-/* 次表面高斯磨砂光学浮层 */
-.surface-glass {
-  background-color: rgba(255, 253, 249, 0.76);
-  backdrop-filter: blur(18px) saturate(180%);
-  -webkit-backdrop-filter: blur(18px) saturate(180%);
-  border: 1px solid rgba(230, 224, 212, 0.8);
-  box-shadow: var(--shadow-glass);
+.prism-canvas::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.42;
+  background-image: radial-gradient(rgba(30, 51, 87, 0.12) 0.75px, transparent 0.75px);
+  background-size: 28px 28px;
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0.18) 60%, transparent 100%);
 }
 
-/* 卡片微距高光质感 */
-.surface-card {
-  background-color: var(--card);
-  border: 1px solid rgba(230, 224, 212, 0.9);
-  box-shadow: var(--shadow-card);
+/* B 端克制棱镜画布：保障表单、表格与图表长时阅读舒适度 */
+.prism-canvas-admin {
+  position: relative;
+  background-color: #f3f6fb;
+  background-image:
+    radial-gradient(ellipse 58% 38% at 6% -8%, rgba(59, 130, 246, 0.10), transparent 60%),
+    radial-gradient(ellipse 44% 32% at 96% -4%, rgba(14, 165, 233, 0.08), transparent 56%);
+  background-attachment: fixed;
 }
 
-/* 价格、代币、KPI 等宽数字排版 */
-.tabular-num {
+/* 分层 Liquid Glass 浮层 */
+.glass-nav {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.78) 0%,
+    rgba(246, 250, 255, 0.66) 100%
+  );
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid rgba(17, 27, 46, 0.075);
+  box-shadow: var(--prism-specular), var(--prism-shadow-md);
+}
+
+.glass-card {
+  background: linear-gradient(
+    152deg,
+    rgba(255, 255, 255, 0.88) 0%,
+    rgba(245, 249, 255, 0.74) 100%
+  );
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid rgba(17, 27, 46, 0.07);
+  box-shadow: var(--prism-specular), var(--prism-shadow-sm);
+}
+
+.glass-panel {
+  background: linear-gradient(
+    160deg,
+    rgba(255, 255, 255, 0.93) 0%,
+    rgba(247, 250, 255, 0.85) 100%
+  );
+  backdrop-filter: blur(24px) saturate(170%);
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  border: 1px solid rgba(17, 27, 46, 0.08);
+  box-shadow: var(--prism-specular), var(--prism-shadow-lg);
+}
+
+.solid-panel {
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(17, 27, 46, 0.075);
+  box-shadow: var(--prism-shadow-sm);
+}
+
+/* 顶部光学折射边缘 */
+.prism-edge {
+  position: relative;
+}
+
+.prism-edge::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    130deg,
+    rgba(59, 130, 246, 0.36) 0%,
+    rgba(14, 165, 233, 0.22) 28%,
+    rgba(255, 255, 255, 0.65) 56%,
+    rgba(99, 102, 241, 0.20) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+
+/* 仅 hover 时触发的 GPU 合成镜面轻扫光 */
+.prism-glint {
+  position: relative;
+  overflow: hidden;
+}
+
+.prism-glint::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transform: translateX(-115%) skewX(-18deg);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.48) 50%,
+    transparent 100%
+  );
+  transition: transform 0.62s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .prism-glint:hover::after {
+    transform: translateX(125%) skewX(-18deg);
+  }
+}
+
+/* 品牌与金额排版辅助 */
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-num {
+  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
 }
 
-/* 杂志刊头抹茶绿渐变字 */
-.brand-gradient {
-  background-image: linear-gradient(125deg, #215c3f 0%, #2f7d57 52%, #47996e 100%);
+.brand-prism-text {
+  background: linear-gradient(120deg, #1d4ed8 0%, #0ea5e9 54%, #6366f1 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
-/* 杂志冷标辅助文案 */
-.eyebrow {
-  font-size: 0.6875rem;
-  line-height: 1;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--muted-foreground);
+.prism-primary-btn {
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 55%, #0ea5e9 115%);
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    0 10px 24px -10px rgba(37, 99, 235, 0.55);
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.2s ease,
+    filter 0.2s ease;
 }
 
-/* 轻量阻尼按压回弹 */
-.pressable {
-  transition:
-    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
-    background-color 160ms ease,
-    border-color 160ms ease,
-    box-shadow 180ms ease;
+.prism-primary-btn:hover:not(:disabled) {
+  filter: brightness(1.04);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.38),
+    0 14px 30px -10px rgba(37, 99, 235, 0.62);
 }
 
-.pressable:active:not(:disabled) {
+.prism-primary-btn:active:not(:disabled) {
   transform: scale(0.975);
+}
+
+/* 纯 CSS 缓慢光学漂浮，尊重 reduced-motion */
+@keyframes prism-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(0, -10px, 0) rotate(1.5deg);
+  }
+}
+
+@keyframes prism-pulse-ring {
+  0% {
+    transform: scale(0.88);
+    opacity: 0.72;
+  }
+  70% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
+}
+
+.prism-float {
+  animation: prism-float 7.5s ease-in-out infinite;
+}
+
+.prism-float-delayed {
+  animation: prism-float 9s ease-in-out -3.2s infinite;
+}
+
+.prism-pulse-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: currentColor;
+  animation: prism-pulse-ring 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prism-float,
+  .prism-float-delayed,
+  .prism-pulse-dot::after {
+    animation: none;
+  }
+}
+
+/* 兼容非不支持 backdrop-filter 的降级背景 */
+@supports not (backdrop-filter: blur(1px)) {
+  .glass-nav,
+  .glass-card,
+  .glass-panel {
+    background: rgba(255, 255, 255, 0.96);
+  }
 }

@@ -1,16 +1,9 @@
-import { Button } from '@campus-mall/ui/components/button'
-import {
-  Card,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@campus-mall/ui/components/card'
-import { createBrowserRouter, Link } from 'react-router'
+import { createBrowserRouter } from 'react-router'
+import { AdminShell } from '@/app/AdminShell'
 import { SettingsPage } from '@/features/account/pages/SettingsPage'
 import { LoginPage } from '@/features/auth/pages/LoginPage'
-import { AdminShell } from '@/features/layout/components/AdminShell'
-import { WorkspacePage } from '@/features/workspace/pages/WorkspacePage'
+import { NotFoundPage } from '@/pages/NotFoundPage'
+import { WorkspacePage } from '@/pages/WorkspacePage'
 import { GuestOnly, RequireAuth } from '@/router/guards'
 
 export const router = createBrowserRouter([
@@ -30,24 +23,5 @@ export const router = createBrowserRouter([
       },
     ],
   },
-  {
-    path: '*',
-    element: (
-      <main className="canvas-paper flex min-h-screen items-center justify-center p-6">
-        <Card className="surface-card w-full max-w-sm rounded-3xl text-center">
-          <CardHeader className="space-y-2">
-            <CardTitle className="tabular-num text-4xl font-semibold">
-              404
-            </CardTitle>
-            <CardDescription>页面不存在</CardDescription>
-          </CardHeader>
-          <CardFooter className="justify-center">
-            <Button asChild size="sm" className="pressable rounded-full px-5">
-              <Link to="/">返回工作台</Link>
-            </Button>
-          </CardFooter>
-        </Card>
-      </main>
-    ),
-  },
+  { path: '*', element: <NotFoundPage /> },
 ])

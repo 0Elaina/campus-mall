@@ -1,0 +1,31 @@
+import { Button } from '@campus-mall/ui/components/button'
+import { PrismScene } from '@campus-mall/ui/components/prism-scene'
+import { ArrowLeft } from 'lucide-react'
+import { Link } from 'react-router'
+
+export function NotFoundPage() {
+  return (
+    <main className="prism-canvas flex min-h-screen items-center justify-center p-6">
+      <section className="glass-panel prism-edge relative z-10 w-full max-w-md overflow-hidden rounded-[2rem] p-8 text-center">
+        <div className="mx-auto mb-4 h-36 w-36">
+          <PrismScene variant="compact" />
+        </div>
+        <p className="font-mono-num text-sm font-semibold tracking-[0.2em] text-primary">
+          404
+        </p>
+        <h1 className="font-display mt-2 text-2xl font-bold tracking-tight text-foreground">
+          页面不存在
+        </h1>
+        <Button
+          asChild
+          className="prism-primary-btn prism-glint mt-7 h-11 rounded-full border-0 px-7 font-medium"
+        >
+          <Link to="/">
+            <ArrowLeft className="size-4" />
+            返回首页
+          </Link>
+        </Button>
+      </section>
+    </main>
+  )
+}

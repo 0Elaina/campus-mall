@@ -1,62 +1,50 @@
 import { cn } from '@campus-mall/shared'
+import { BrandIcon } from './brand-icon'
 
-type BrandMarkSize = 'sm' | 'md' | 'lg' | 'hero'
-type BrandMarkElement = 'span' | 'h1' | 'h2' | 'p'
-
-interface BrandMarkProps {
-  size?: BrandMarkSize
-  as?: BrandMarkElement
+export interface BrandMarkProps {
   className?: string
+  size?: 'sm' | 'md' | 'lg' | 'xl'
+  variant?: 'web' | 'admin'
+  showIcon?: boolean
 }
 
-const SIZE_CLASSES: Record<
-  BrandMarkSize,
-  { root: string; serif: string }
-> = {
-  sm: {
-    root: 'text-[17px] leading-none',
-    serif: 'text-[1.18em]',
-  },
-  md: {
-    root: 'text-2xl leading-none',
-    serif: 'text-[1.16em]',
-  },
-  lg: {
-    root: 'text-[2.6rem] leading-[1.02]',
-    serif: 'text-[1.16em]',
-  },
-  hero: {
-    root: 'text-[3.1rem] leading-[1.02] sm:text-[4.25rem]',
-    serif: 'text-[1.14em]',
-  },
-}
+const SIZE_STYLES = {
+  sm: { icon: 'size-6', text: 'text-[15px]', gap: 'gap-2' },
+  md: { icon: 'size-7', text: 'text-[17px]', gap: 'gap-2.5' },
+  lg: { icon: 'size-9', text: 'text-[22px]', gap: 'gap-3' },
+  xl: { icon: 'size-11', text: 'text-[28px]', gap: 'gap-3.5' },
+} as const
 
+/**
+ * 全站唯一英文品牌标识 Campus Mall
+ * 采用 Sora 几何字标搭配折射棱镜图标
+ */
 export function BrandMark({
-  size = 'md',
-  as: Tag = 'span',
   className,
+  size = 'md',
+  variant = 'web',
+  showIcon = true,
 }: BrandMarkProps) {
-  const styles = SIZE_CLASSES[size]
+  const styles = SIZE_STYLES[size]
 
   return (
-    <Tag
+    <span
       className={cn(
-        'inline-flex items-baseline whitespace-nowrap select-none',
-        styles.root,
+        'inline-flex shrink-0 items-center select-none',
+        styles.gap,
         className,
       )}
     >
-      <span className="font-extrabold tracking-[-0.045em] text-foreground">
-        Campus
-      </span>
+      {showIcon && <BrandIcon variant={variant} className={styles.icon} />}
       <span
         className={cn(
-          'brand-gradient ml-[0.14em] pr-[0.06em] font-serif-accent font-normal italic tracking-[-0.015em]',
-          styles.serif,
+          'font-display inline-flex items-baseline font-semibold tracking-[-0.035em] leading-none',
+          styles.text,
         )}
       >
-        Mall
+        <span className="text-foreground">Campus</span>
+        <span className="brand-prism-text ml-[0.2em] font-bold">Mall</span>
       </span>
-    </Tag>
+    </span>
   )
 }

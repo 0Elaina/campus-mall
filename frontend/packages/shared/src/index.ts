@@ -1,6 +1,13 @@
 export { createAccountApi, type AccountApi } from './api/account'
 export { createAuthApi, type AuthApi } from './api/auth'
 export { createStoreApi, type StoreApi } from './api/store'
+export {
+  applyAuthSessionIfSignedOut,
+  captureSessionIdentity,
+  isSameSession,
+  syncAccountProfile,
+  type SessionIdentity,
+} from './auth/auth-session'
 export { createAuthStore, type AuthState, type AuthStore } from './auth/auth-store'
 export { ApiError, isApiError } from './http/api-error'
 export {

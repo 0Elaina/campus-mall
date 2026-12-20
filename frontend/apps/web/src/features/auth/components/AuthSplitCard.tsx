@@ -1,143 +1,96 @@
 import type { ReactNode } from 'react'
-import { cn, type StoreInfo } from '@campus-mall/shared'
-import { Badge } from '@campus-mall/ui/components/badge'
-import { BrandIcon } from '@campus-mall/ui/components/brand-icon'
 import { BrandMark } from '@campus-mall/ui/components/brand-mark'
-import { Skeleton } from '@campus-mall/ui/components/skeleton'
+import { PrismScene } from '@campus-mall/ui/components/prism-scene'
+import { StoreStatusBadge } from '@campus-mall/ui/components/store-status-badge'
+import { PRISM_EASE } from '@campus-mall/ui/lib/motion'
 import { motion } from 'framer-motion'
-import { ArrowLeft, Clock, MapPin } from 'lucide-react'
+import { Clock3, MapPin } from 'lucide-react'
 import { Link } from 'react-router'
+import { useStoreInfo } from '@/features/store/queries'
 
 interface AuthSplitCardProps {
   title: string
-  description?: string
-  store?: StoreInfo
-  storeLoading?: boolean
-  storeError?: boolean
-  children: ReactNode
+  subtitle?: string
   footer: ReactNode
+  children: ReactNode
 }
 
 export function AuthSplitCard({
   title,
-  description,
-  store,
-  storeLoading = false,
-  storeError = false,
-  children,
+  subtitle,
   footer,
+  children,
 }: AuthSplitCardProps) {
-  const isOpen = store?.status === 'OPEN'
-  const renderStoreValue = (value?: string, className?: string) => {
-    if (storeLoading) {
-      return <Skeleton className="ml-auto h-3.5 w-24" />
-    }
-    if (storeError) {
-      return <span className="ml-auto text-muted-foreground">暂未获取</span>
-    }
-    return (
-      <span className={cn('ml-auto truncate text-right', className)}>
-        {value?.trim() || '暂未配置'}
-      </span>
-    )
-  }
+  const { data: store } = useStoreInfo()
 
   return (
-    <main className="canvas-paper relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-10 sm:px-6">
-      <div className="absolute left-4 top-4 sm:left-6 sm:top-6">
-        <Link
-          to="/"
-          className="surface-glass pressable inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
-        >
-          <ArrowLeft className="size-3.5" />
-          返回店铺
-        </Link>
-      </div>
-
+    <main className="prism-canvas flex min-h-screen items-center justify-center p-4 sm:p-6">
       <motion.div
         initial={{ opacity: 0, y: 18, scale: 0.985 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ type: 'spring', stiffness: 320, damping: 28 }}
-        className="surface-card grid w-full max-w-[920px] overflow-hidden rounded-[1.75rem] lg:grid-cols-[1.05fr_1fr]"
+        transition={{ duration: 0.48, ease: PRISM_EASE.enter }}
+        className="glass-panel prism-edge relative z-10 grid w-full max-w-[920px] overflow-hidden rounded-[2rem] md:grid-cols-12"
       >
-        <section className="relative hidden flex-col justify-between overflow-hidden bg-[linear-gradient(155deg,#eff6f1_0%,#faf6ee_52%,#fdefe3_100%)] p-10 lg:flex">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-16 -top-16 size-64 rounded-full bg-primary/12 blur-3xl"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -bottom-20 -left-16 size-64 rounded-full bg-citrus/14 blur-3xl"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-[radial-gradient(rgba(47,125,87,0.08)_1px,transparent_1px)] [background-size:20px_20px] [mask-image:linear-gradient(to_bottom,black,transparent_85%)]"
-          />
-
-          <div className="relative flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <BrandIcon className="size-10" />
+        {/* 左侧光学棱镜展示舞台 */}
+        <aside className="relative hidden flex-col justify-between overflow-hidden border-r border-white/60 bg-gradient-to-br from-sky-50/90 via-blue-50/65 to-indigo-50/75 p-8 md:col-span-5 md:flex">
+          <div className="pointer-events-none absolute inset-x-0 top-10 bottom-20 flex items-center justify-center opacity-90">
+            <div className="aspect-square w-[112%] max-w-[360px]">
+              <PrismScene variant="stage" />
             </div>
+          </div>
 
-            {store && (
-              <Badge
-                variant="outline"
-                className={cn(
-                  'rounded-full border-white/70 px-3 py-1 text-[11px] font-medium shadow-xs backdrop-blur-sm',
-                  isOpen
-                    ? 'bg-white/75 text-primary'
-                    : 'bg-white/75 text-muted-foreground',
+          <div className="relative z-10 flex items-center justify-between gap-2">
+            <Link
+              to="/"
+              aria-label="返回 Campus Mall 首页"
+              className="rounded-full transition-opacity hover:opacity-85"
+            >
+              <BrandMark size="md" variant="web" />
+            </Link>
+            {store && <StoreStatusBadge status={store.status} />}
+          </div>
+
+          <div className="relative z-10 min-h-[20px]">
+            {store && (store.business_hours || store.pickup_address) && (
+              <div className="space-y-2 rounded-2xl border border-white/80 bg-white/65 p-3.5 text-xs text-muted-foreground backdrop-blur-md">
+                {store.business_hours && (
+                  <p className="flex items-center gap-2">
+                    <Clock3 className="size-3.5 shrink-0 text-primary" />
+                    <span>{store.business_hours}</span>
+                  </p>
                 )}
-              >
-                <span
-                  className={cn(
-                    'mr-1.5 inline-block size-1.5 rounded-full',
-                    isOpen ? 'bg-primary' : 'bg-muted-foreground/70',
-                  )}
-                />
-                {isOpen ? '营业中' : '休息中'}
-              </Badge>
+                {store.pickup_address && (
+                  <p className="flex items-center gap-2">
+                    <MapPin className="size-3.5 shrink-0 text-sky-600" />
+                    <span className="truncate">{store.pickup_address}</span>
+                  </p>
+                )}
+              </div>
             )}
           </div>
+        </aside>
 
-          <div className="relative my-10 space-y-3">
-            <BrandMark size="lg" as="h2" />
-            <p className="text-sm text-muted-foreground">
-              到店自提 · 宿舍配送
-            </p>
+        {/* 右侧表单面板 */}
+        <section className="flex flex-col justify-center bg-white/60 p-7 sm:p-10 md:col-span-7">
+          <div className="mb-6 flex items-center justify-between md:hidden">
+            <Link to="/" aria-label="返回首页">
+              <BrandMark size="md" variant="web" />
+            </Link>
+            {store && <StoreStatusBadge status={store.status} />}
           </div>
 
-          <div className="relative space-y-2.5 rounded-2xl border border-white/80 bg-white/65 p-4 text-xs text-muted-foreground shadow-xs backdrop-blur-md">
-            <div className="flex items-center gap-2.5">
-              <Clock className="size-3.5 shrink-0 text-primary" />
-              <span className="font-medium text-foreground">营业时间</span>
-              {renderStoreValue(store?.business_hours, 'tabular-num')}
-            </div>
-            <div className="flex items-center gap-2.5">
-              <MapPin className="size-3.5 shrink-0 text-citrus-strong" />
-              <span className="font-medium text-foreground">自提地点</span>
-              {renderStoreValue(store?.pickup_address)}
-            </div>
-          </div>
-        </section>
-
-        <section className="flex flex-col justify-center bg-card/95 p-7 sm:p-10">
-          <div className="mb-7 space-y-2">
-            <div className="mb-4 flex items-center gap-2 lg:hidden">
-              <BrandIcon className="size-8" />
-              <BrandMark size="sm" />
-            </div>
-            <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">
+          <div className="mb-7 space-y-1">
+            <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-[26px]">
               {title}
             </h1>
-            {description && (
-              <p className="text-sm text-muted-foreground">{description}</p>
+            {subtitle && (
+              <p className="text-sm text-muted-foreground">{subtitle}</p>
             )}
           </div>
 
           {children}
 
-          <div className="mt-6 text-center text-sm text-muted-foreground">
+          <div className="mt-6 border-t border-border/70 pt-5 text-center text-sm text-muted-foreground">
             {footer}
           </div>
         </section>

@@ -1,17 +1,10 @@
-import { Button } from '@campus-mall/ui/components/button'
-import {
-  Card,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@campus-mall/ui/components/card'
-import { createBrowserRouter, Link } from 'react-router'
+import { createBrowserRouter } from 'react-router'
+import { CustomerShell } from '@/app/CustomerShell'
 import { ProfilePage } from '@/features/account/pages/ProfilePage'
 import { LoginPage } from '@/features/auth/pages/LoginPage'
 import { RegisterPage } from '@/features/auth/pages/RegisterPage'
-import { CustomerShell } from '@/features/layout/components/CustomerShell'
-import { HomePage } from '@/features/store/pages/HomePage'
+import { HomePage } from '@/pages/HomePage'
+import { NotFoundPage } from '@/pages/NotFoundPage'
 import { GuestOnly, RequireAuth } from '@/router/guards'
 
 export const router = createBrowserRouter([
@@ -32,24 +25,5 @@ export const router = createBrowserRouter([
       },
     ],
   },
-  {
-    path: '*',
-    element: (
-      <main className="canvas-paper flex min-h-screen items-center justify-center p-6">
-        <Card className="surface-card w-full max-w-sm rounded-3xl text-center">
-          <CardHeader className="space-y-2">
-            <CardTitle className="tabular-num text-4xl font-semibold">
-              404
-            </CardTitle>
-            <CardDescription>页面不存在</CardDescription>
-          </CardHeader>
-          <CardFooter className="justify-center">
-            <Button asChild size="sm" className="pressable rounded-full px-5">
-              <Link to="/">返回首页</Link>
-            </Button>
-          </CardFooter>
-        </Card>
-      </main>
-    ),
-  },
+  { path: '*', element: <NotFoundPage /> },
 ])

@@ -3,79 +3,78 @@ import {
   AVATAR_RULES,
   getAccountInitials,
   resolveMediaUrl,
-  type Account,
+  syncAccountProfile,
 } from '@campus-mall/shared'
-import { Avatar, AvatarFallback, AvatarImage } from '@campus-mall/ui/components/avatar'
+import {
+  Avatar,
+  AvatarFallback,
+  AvatarImage,
+} from '@campus-mall/ui/components/avatar'
 import { Button } from '@campus-mall/ui/components/button'
 import { Input } from '@campus-mall/ui/components/input'
 import { Label } from '@campus-mall/ui/components/label'
-import { Separator } from '@campus-mall/ui/components/separator'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Camera, Loader2 } from 'lucide-react'
+import { Camera, Loader2, Save } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
-import { authKeys } from '@/features/auth/hooks'
-import { accountApi, useAuthStore } from '@/lib/runtime'
 import {
   profileSchema,
   validateAvatarFile,
   type ProfileFormValues,
-} from '../schemas'
+} from '@/features/account/schemas'
+import { authKeys } from '@/features/auth/hooks'
+import { accountApi, useAuthStore } from '@/lib/runtime'
 
-interface ProfileFormProps {
-  account: Account
-}
-
-export function ProfileForm({ account }: ProfileFormProps) {
+export function ProfileForm() {
   const fileInputRef = useRef<HTMLInputElement>(null)
   const queryClient = useQueryClient()
-  const patchAccount = useAuthStore((state) => state.patchAccount)
+  const account = useAuthStore((state) => state.session?.account)
+  const prevAccountIdRef = useRef<string | undefined>(account?.id)
 
-  const {
-    register,
-    handleSubmit,
-    reset,
-    formState: { errors, isDirty },
-  } = useForm<ProfileFormValues>({
+  const form = useForm<ProfileFormValues>({
     resolver: zodResolver(profileSchema),
-    defaultValues: { nickname: account.nickname },
+    defaultValues: { nickname: account?.nickname ?? '' },
   })
 
   useEffect(() => {
-    if (!isDirty) {
-      reset({ nickname: account.nickname })
+    if (!account) {
+      return
     }
-  }, [account.nickname, isDirty, reset])
+    const switchedAccount = prevAccountIdRef.current !== account.id
+    prevAccountIdRef.current = account.id
+    if (switchedAccount || !form.formState.isDirty) {
+      form.reset({ nickname: account.nickname })
+    }
+  }, [account, account?.id, account?.nickname, form.formState.isDirty, form])
 
-  const syncAccountCache = (
-    updated: Account,
-    patch: Partial<Pick<Account, 'nickname' | 'avatar_path'>>,
-  ) => {
-    patchAccount(updated.id, patch)
-    queryClient.setQueryData<Account>(
-      [...authKeys.me, updated.id],
-      (prev) => (prev ? { ...prev, ...patch } : { ...updated, ...patch }),
-    )
-  }
+  const nicknameMutation = useMutation({
+    mutationFn: (values: ProfileFormValues) =>
+      accountApi.updateProfile({ nickname: values.nickname }),
+    onSuccess: (updated) => {
+      syncAccountProfile(useAuthStore, queryClient, authKeys.me, updated, {
+        nickname: updated.nickname,
+      })
+      form.reset({ nickname: updated.nickname })
+      toast.success('昵称已更新')
+    },
+  })
 
   const avatarMutation = useMutation({
     mutationFn: (file: File) => accountApi.uploadAvatar(file),
     onSuccess: (updated) => {
-      syncAccountCache(updated, { avatar_path: updated.avatar_path })
+      syncAccountProfile(useAuthStore, queryClient, authKeys.me, updated, {
+        avatar_path: updated.avatar_path,
+      })
       toast.success('头像已更新')
     },
   })
 
-  const profileMutation = useMutation({
-    mutationFn: (values: ProfileFormValues) =>
-      accountApi.updateProfile({ nickname: values.nickname }),
-    onSuccess: (updated) => {
-      syncAccountCache(updated, { nickname: updated.nickname })
-      reset({ nickname: updated.nickname })
-      toast.success('昵称已保存')
-    },
-  })
+  if (!account) {
+    return null
+  }
+
+  const avatarSrc = resolveMediaUrl(account.avatar_path)
 
   const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
@@ -91,50 +90,50 @@ export function ProfileForm({ account }: ProfileFormProps) {
     avatarMutation.mutate(file)
   }
 
+  const handleSubmit = form.handleSubmit((values) => {
+    nicknameMutation.mutate(values)
+  })
+
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-4">
+    <div className="space-y-5">
+      <div className="flex flex-col items-start gap-4 rounded-xl border border-border/80 bg-muted/35 p-4 sm:flex-row sm:items-center">
+        <div className="relative">
+          <Avatar className="size-16 ring-2 ring-white shadow-sm">
+            {avatarSrc && (
+              <AvatarImage src={avatarSrc} alt={account.nickname} />
+            )}
+            <AvatarFallback className="bg-slate-900 text-base font-semibold text-white">
+              {getAccountInitials(account.nickname, account.username)}
+            </AvatarFallback>
+          </Avatar>
           <button
             type="button"
             disabled={avatarMutation.isPending}
             onClick={() => fileInputRef.current?.click()}
-            aria-label="点击更换头像"
-            className="pressable group relative rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            aria-label="更换头像"
+            className="prism-primary-btn absolute -right-1 -bottom-1 flex size-7 items-center justify-center rounded-full border-2 border-white"
           >
-            <Avatar className="size-20 border-2 border-card shadow-sm">
-              <AvatarImage
-                src={resolveMediaUrl(account.avatar_path)}
-                alt={account.nickname}
-              />
-              <AvatarFallback className="bg-primary-soft text-xl font-semibold text-primary">
-                {getAccountInitials(account.nickname, account.username)}
-              </AvatarFallback>
-            </Avatar>
-            <span className="absolute inset-0 flex items-center justify-center rounded-full bg-foreground/45 text-white opacity-0 transition-opacity group-hover:opacity-100">
-              {avatarMutation.isPending ? (
-                <Loader2 className="size-5 animate-spin" />
-              ) : (
-                <Camera className="size-5" />
-              )}
-            </span>
+            {avatarMutation.isPending ? (
+              <Loader2 className="size-3.5 animate-spin" />
+            ) : (
+              <Camera className="size-3.5" />
+            )}
           </button>
-
-          <div className="space-y-1">
-            <h3 className="text-sm font-semibold text-foreground">头像</h3>
-            <p className="text-xs text-muted-foreground">
-              支持 JPG、PNG、WEBP、GIF，最大 {AVATAR_RULES.maxSizeMB}MB
-            </p>
-          </div>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept={AVATAR_RULES.acceptAttr}
+            className="hidden"
+            onChange={handleFileChange}
+          />
         </div>
 
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept={AVATAR_RULES.acceptAttr}
-          className="sr-only"
-          onChange={handleFileChange}
-        />
+        <div className="min-w-0 flex-1 space-y-0.5">
+          <p className="text-sm font-semibold text-foreground">管理员头像</p>
+          <p className="text-xs text-muted-foreground">
+            支持 JPG、PNG、WEBP 或 GIF 格式，上限 {AVATAR_RULES.maxSizeMB}MB
+          </p>
+        </div>
 
         <Button
           type="button"
@@ -142,56 +141,52 @@ export function ProfileForm({ account }: ProfileFormProps) {
           size="sm"
           disabled={avatarMutation.isPending}
           onClick={() => fileInputRef.current?.click()}
-          className="pressable w-fit rounded-full"
+          className="rounded-full bg-white px-4"
         >
-          {avatarMutation.isPending && (
-            <Loader2 className="mr-1.5 size-3.5 animate-spin" />
-          )}
-          更换头像
+          {avatarMutation.isPending ? '上传中...' : '更换头像'}
         </Button>
       </div>
 
-      <Separator />
-
-      <form
-        onSubmit={handleSubmit((values) => profileMutation.mutate(values))}
-        className="max-w-md space-y-4"
-        noValidate
-      >
-        <div className="space-y-1.5">
-          <Label htmlFor="admin-profile-username">管理员用户名</Label>
-          <Input
-            id="admin-profile-username"
-            value={account.username}
-            disabled
-            className="h-10 rounded-xl bg-secondary/70 text-muted-foreground"
-          />
+      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <Label htmlFor="admin-profile-username">用户名</Label>
+            <Input
+              id="admin-profile-username"
+              value={account.username}
+              disabled
+              className="font-mono-num h-10 rounded-xl bg-muted/60 text-muted-foreground"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="admin-profile-nickname">展示昵称</Label>
+            <Input
+              id="admin-profile-nickname"
+              placeholder="输入展示昵称"
+              className="h-10 rounded-xl bg-white"
+              aria-invalid={Boolean(form.formState.errors.nickname)}
+              {...form.register('nickname')}
+            />
+            {form.formState.errors.nickname && (
+              <p className="text-xs text-destructive">
+                {form.formState.errors.nickname.message}
+              </p>
+            )}
+          </div>
         </div>
 
-        <div className="space-y-1.5">
-          <Label htmlFor="admin-profile-nickname">显示昵称</Label>
-          <Input
-            id="admin-profile-nickname"
-            placeholder="请输入 1~32 位昵称"
-            className="h-10 rounded-xl bg-background/60"
-            aria-invalid={Boolean(errors.nickname)}
-            {...register('nickname')}
-          />
-          {errors.nickname && (
-            <p className="text-xs text-destructive">{errors.nickname.message}</p>
-          )}
-        </div>
-
-        <div className="pt-1">
+        <div className="flex justify-end">
           <Button
             type="submit"
-            disabled={!isDirty || profileMutation.isPending}
-            className="pressable rounded-full px-6"
+            disabled={nicknameMutation.isPending || !form.formState.isDirty}
+            className="prism-primary-btn prism-glint h-9.5 rounded-full border-0 px-5 text-sm font-medium"
           >
-            {profileMutation.isPending && (
-              <Loader2 className="mr-2 size-4 animate-spin" />
+            {nicknameMutation.isPending ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <Save className="size-4" />
             )}
-            保存昵称
+            保存修改
           </Button>
         </div>
       </form>
