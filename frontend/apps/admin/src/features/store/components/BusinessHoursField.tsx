@@ -1,25 +1,9 @@
 import { useState } from 'react'
 import { Input } from '@campus-mall/ui/components/input'
 import { Label } from '@campus-mall/ui/components/label'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@campus-mall/ui/components/select'
+import { TimePicker } from '@campus-mall/ui/components/time-picker'
 
 const TIME_RANGE_PATTERN = /^([01]\d|2[0-3]):([0-5]\d)-([01]\d|2[0-3]):([0-5]\d)$/
-
-const BASE_TIME_OPTIONS: string[] = (() => {
-  const options: string[] = []
-  for (let hour = 0; hour < 24; hour += 1) {
-    const hh = String(hour).padStart(2, '0')
-    options.push(`${hh}:00`, `${hh}:30`)
-  }
-  options.push('23:59')
-  return options
-})()
 
 function parseTimeRange(value: string): { start: string; end: string } | null {
   const match = TIME_RANGE_PATTERN.exec(value.trim())
@@ -40,7 +24,7 @@ export interface BusinessHoursFieldProps {
 }
 
 /**
- * 店铺营业时间输入：标签行右侧放置操作链接，输入行使用等高 shadcn Select 或文本框
+ * 店铺营业时间输入：标签行右侧放置操作链接，输入行使用双列时间选择器或自定义文本框
  */
 export function BusinessHoursField({
   id = 'store-hours',
@@ -52,11 +36,6 @@ export function BusinessHoursField({
   const isCustomValue = value.trim().length > 0 && parsed === null
   const [customMode, setCustomMode] = useState(isCustomValue)
   const showCustom = customMode || isCustomValue
-
-  const optionSet = new Set(BASE_TIME_OPTIONS)
-  if (parsed?.start) optionSet.add(parsed.start)
-  if (parsed?.end) optionSet.add(parsed.end)
-  const timeOptions = Array.from(optionSet).sort()
 
   const handleTimeChange = (part: 'start' | 'end', nextTime: string) => {
     const current = parsed ?? { start: '08:00', end: '23:00' }
@@ -109,46 +88,24 @@ export function BusinessHoursField({
         />
       ) : (
         <div className="flex items-center gap-2">
-          <Select
+          <TimePicker
+            id={id}
             value={parsed?.start ?? ''}
-            onValueChange={(next) => handleTimeChange('start', next)}
-          >
-            <SelectTrigger
-              id={id}
-              aria-label="开始营业时间"
-              className="font-mono-num flex-1 rounded-xl bg-white"
-            >
-              <SelectValue placeholder="开始时间" />
-            </SelectTrigger>
-            <SelectContent className="max-h-64 rounded-xl bg-white">
-              {timeOptions.map((slot) => (
-                <SelectItem key={slot} value={slot} className="font-mono-num">
-                  {slot}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-
+            placeholder="开始时间"
+            ariaLabel="开始营业时间"
+            fallbackHour="08"
+            className="flex-1"
+            onChange={(next) => handleTimeChange('start', next)}
+          />
           <span className="shrink-0 text-xs text-muted-foreground">至</span>
-
-          <Select
+          <TimePicker
             value={parsed?.end ?? ''}
-            onValueChange={(next) => handleTimeChange('end', next)}
-          >
-            <SelectTrigger
-              aria-label="结束营业时间"
-              className="font-mono-num flex-1 rounded-xl bg-white"
-            >
-              <SelectValue placeholder="结束时间" />
-            </SelectTrigger>
-            <SelectContent className="max-h-64 rounded-xl bg-white">
-              {timeOptions.map((slot) => (
-                <SelectItem key={slot} value={slot} className="font-mono-num">
-                  {slot}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            placeholder="结束时间"
+            ariaLabel="结束营业时间"
+            fallbackHour="23"
+            className="flex-1"
+            onChange={(next) => handleTimeChange('end', next)}
+          />
         </div>
       )}
     </div>
