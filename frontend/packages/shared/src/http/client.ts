@@ -12,6 +12,7 @@ declare module 'axios' {
   interface AxiosRequestConfig {
     skipAuth?: boolean
     _retried?: boolean
+    _accountId?: string
   }
 }
 
@@ -112,6 +113,11 @@ export function createHttpClient({
         if (body.code !== SUCCESS_CODE || !body.data) {
           throw new ApiError(res.status, body.code, body.message, body.errors)
         }
+        if (authStore.getState().session?.refresh_token !== refreshToken) {
+          return Promise.reject(
+            new ApiError(401, 'TOKEN_EXPIRED', '登录状态已变更', [], true),
+          )
+        }
         authStore.getState().setSession(body.data, { preserveKey: true })
         return body.data.access_token
       })
@@ -152,9 +158,10 @@ export function createHttpClient({
     if (config.skipAuth) {
       return config
     }
-    const token = authStore.getState().session?.access_token
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`
+    const session = authStore.getState().session
+    if (session?.access_token) {
+      config.headers.Authorization = `Bearer ${session.access_token}`
+      config._accountId = session.account.id
     }
     return config
   })
@@ -192,12 +199,22 @@ export function createHttpClient({
         apiError.status === 401 &&
         apiError.code === 'TOKEN_EXPIRED'
       ) {
-        const currentToken = authStore.getState().session?.access_token
+        const currentSession = authStore.getState().session
+        if (config._accountId && currentSession?.account.id !== config._accountId) {
+          return Promise.reject(apiError)
+        }
+        const currentToken = currentSession?.access_token
         const nextToken =
           currentToken &&
           config.headers.Authorization !== `Bearer ${currentToken}`
             ? currentToken
             : await refreshAccessToken()
+        if (
+          config._accountId &&
+          authStore.getState().session?.account.id !== config._accountId
+        ) {
+          return Promise.reject(apiError)
+        }
         config._retried = true
         config.headers.Authorization = `Bearer ${nextToken}`
         return rawClient.request(config)

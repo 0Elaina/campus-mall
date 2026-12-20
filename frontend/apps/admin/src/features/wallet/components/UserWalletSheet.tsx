@@ -60,6 +60,7 @@ export function UserWalletSheet({
   const idempotencyRef = useRef<{ fingerprint: string; key: string } | null>(
     null,
   )
+  const activeAccountIdRef = useRef<string | null>(null)
   const accountId = open && account ? account.id : null
 
   const walletQuery = useAdminWallet(accountId)
@@ -79,6 +80,7 @@ export function UserWalletSheet({
   })
 
   useEffect(() => {
+    activeAccountIdRef.current = accountId
     if (open) {
       idempotencyRef.current = null
       form.reset({ direction: 'IN', amount_yuan: '', remark: '' })
@@ -113,6 +115,9 @@ export function UserWalletSheet({
         },
         {
           onSuccess: (result) => {
+            if (activeAccountIdRef.current !== account.id) {
+              return
+            }
             idempotencyRef.current = null
             form.reset({ direction: 'IN', amount_yuan: '', remark: '' })
             toast.success(

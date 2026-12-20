@@ -64,16 +64,16 @@ export function useAdjustAdminWallet(targetAccountId: string | null) {
       remark: string
       idempotencyKey: string
     }) => walletApi.adjustWallet(accountId, { delta_cents, remark }, idempotencyKey),
-    onSuccess: (result, { accountId }) => {
-      if (adminId) {
-        queryClient.setQueryData<Wallet>(
-          adminWalletKeys.balance(adminId, accountId),
-          result.wallet,
-        )
-        void queryClient.invalidateQueries({
-          queryKey: ['private', 'admin-wallet', adminId, 'transactions'],
-        })
+    onSuccess: async (result, { accountId }) => {
+      if (!adminId) {
+        return
       }
+      const balanceKey = adminWalletKeys.balance(adminId, accountId)
+      await queryClient.cancelQueries({ queryKey: balanceKey })
+      queryClient.setQueryData<Wallet>(balanceKey, result.wallet)
+      void queryClient.invalidateQueries({
+        queryKey: ['private', 'admin-wallet', adminId, 'transactions'],
+      })
     },
   })
 }

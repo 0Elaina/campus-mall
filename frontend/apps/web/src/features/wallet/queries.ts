@@ -48,14 +48,13 @@ export function useRechargeWallet() {
       remark?: string
       idempotencyKey: string
     }) => walletApi.recharge(payload, idempotencyKey),
-    onSuccess: (result) => {
+    onSuccess: async (result) => {
       if (!accountId) {
         return
       }
-      queryClient.setQueryData<Wallet>(
-        walletKeys.balance(accountId),
-        result.wallet,
-      )
+      const balanceKey = walletKeys.balance(accountId)
+      await queryClient.cancelQueries({ queryKey: balanceKey })
+      queryClient.setQueryData<Wallet>(balanceKey, result.wallet)
       void queryClient.invalidateQueries({
         queryKey: [...walletKeys.account(accountId), 'transactions'],
       })

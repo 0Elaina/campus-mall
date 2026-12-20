@@ -60,6 +60,7 @@ export function ProductFormSheet({
   const queryClient = useQueryClient()
   const fileInputRef = useRef<HTMLInputElement>(null)
   const lastInitKeyRef = useRef('')
+  const activeProductIdRef = useRef<string | null>(null)
   const categoriesRef = useRef(categories)
 
   const [pendingCover, setPendingCover] = useState<File | null>(null)
@@ -98,6 +99,7 @@ export function ProductFormSheet({
   const productId = product?.id ?? null
 
   useEffect(() => {
+    activeProductIdRef.current = open ? productId : null
     if (!open) {
       lastInitKeyRef.current = ''
       return
@@ -158,8 +160,11 @@ export function ProductFormSheet({
   const uploadCoverMutation = useMutation({
     mutationFn: ({ id, file }: { id: string; file: File }) =>
       catalogApi.uploadProductCover(id, file),
-    onSuccess: (updated) => {
+    onSuccess: (updated, { id }) => {
       invalidateAdminCatalog(queryClient)
+      if (activeProductIdRef.current !== id) {
+        return
+      }
       setCurrentCoverPath(updated.cover_path)
       toast.success('封面已更新')
     },
