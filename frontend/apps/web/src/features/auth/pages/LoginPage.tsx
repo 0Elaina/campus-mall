@@ -13,12 +13,15 @@ import { useForm } from 'react-hook-form'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { AuthSplitCard } from '@/features/auth/components/AuthSplitCard'
+import { OAuthButtons } from '@/features/auth/components/OAuthButtons'
 import { loginSchema, type LoginFormValues } from '@/features/auth/schemas'
 import { authApi, useAuthStore } from '@/lib/runtime'
 
 export function LoginPage() {
   const navigate = useNavigate()
   const location = useLocation()
+  const state = location.state as { from?: unknown } | null
+  const returnTo = resolveSafeRedirect(state?.from, '/')
   const [showPassword, setShowPassword] = useState(false)
 
   const form = useForm<LoginFormValues>({
@@ -39,8 +42,7 @@ export function LoginPage() {
         toast.success(
           `欢迎回来，${session.account.nickname || session.account.username}`,
         )
-        const state = location.state as { from?: unknown } | null
-        void navigate(resolveSafeRedirect(state?.from, '/'), { replace: true })
+        void navigate(returnTo, { replace: true })
       },
     })
   })
@@ -61,7 +63,9 @@ export function LoginPage() {
         </>
       }
     >
-      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+      <div className="space-y-4">
+        <OAuthButtons purpose="login" returnTo={returnTo} />
+        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         <div className="space-y-2">
           <Label htmlFor="login-username">用户名</Label>
           <Input
@@ -121,7 +125,8 @@ export function LoginPage() {
           )}
           登录
         </Button>
-      </form>
+        </form>
+      </div>
     </AuthSplitCard>
   )
 }

@@ -13,6 +13,7 @@ import { useForm } from 'react-hook-form'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { AuthSplitCard } from '@/features/auth/components/AuthSplitCard'
+import { OAuthButtons } from '@/features/auth/components/OAuthButtons'
 import {
   registerSchema,
   type RegisterFormValues,
@@ -22,6 +23,8 @@ import { authApi, useAuthStore } from '@/lib/runtime'
 export function RegisterPage() {
   const navigate = useNavigate()
   const location = useLocation()
+  const state = location.state as { from?: unknown } | null
+  const returnTo = resolveSafeRedirect(state?.from, '/')
   const [showPassword, setShowPassword] = useState(false)
 
   const form = useForm<RegisterFormValues>({
@@ -50,8 +53,7 @@ export function RegisterPage() {
           return
         }
         toast.success('注册成功，已自动登录')
-        const state = location.state as { from?: unknown } | null
-        void navigate(resolveSafeRedirect(state?.from, '/'), { replace: true })
+        void navigate(returnTo, { replace: true })
       },
     })
   })
@@ -72,7 +74,9 @@ export function RegisterPage() {
         </>
       }
     >
-      <form onSubmit={handleSubmit} className="space-y-3.5" noValidate>
+      <div className="space-y-4">
+        <OAuthButtons purpose="register" returnTo={returnTo} />
+        <form onSubmit={handleSubmit} className="space-y-3.5" noValidate>
         <div className="grid gap-3.5 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label htmlFor="reg-username">用户名</Label>
@@ -169,7 +173,8 @@ export function RegisterPage() {
           )}
           注册
         </Button>
-      </form>
+        </form>
+      </div>
     </AuthSplitCard>
   )
 }

@@ -1,0 +1,187 @@
+import { useEffect, useRef, useState } from 'react'
+import {
+  AUTH_METHOD_LABELS,
+  applyAuthSessionIfSignedOut,
+  isApiError,
+  resolveSafeRedirect,
+} from '@campus-mall/shared'
+import { Button } from '@campus-mall/ui/components/button'
+import { useMutation } from '@tanstack/react-query'
+import { Loader2 } from 'lucide-react'
+import { Link, useNavigate, useSearchParams } from 'react-router'
+import { toast } from 'sonner'
+import { AuthSplitCard } from '@/features/auth/components/AuthSplitCard'
+import {
+  getOAuthErrorMessage,
+  isOAuthProvider,
+} from '@/features/auth/oauth'
+import { authApi, useAuthStore } from '@/lib/runtime'
+
+type CallbackPhase =
+  | { kind: 'working'; message: string }
+  | { kind: 'error'; message: string; backTo: string; backLabel: string }
+
+const DEFAULT_ERROR_MESSAGE = '第三方登录未完成，请重试'
+
+export function OAuthCallbackPage() {
+  const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const startedRef = useRef(false)
+  const [phase, setPhase] = useState<CallbackPhase>({
+    kind: 'working',
+    message: '正在确认第三方授权结果',
+  })
+
+  const status = searchParams.get('status')
+  const errorCode = searchParams.get('error')
+  const intent = searchParams.get('intent')
+  const providerParam = searchParams.get('provider')
+  const provider = isOAuthProvider(providerParam) ? providerParam : null
+  const returnPath = resolveSafeRedirect(
+    searchParams.get('return_to'),
+    '/',
+  )
+
+  const exchangeMutation = useMutation({
+    mutationFn: (code: string) => authApi.exchangeOAuthCode(code),
+    meta: { silentError: true },
+  })
+
+  useEffect(() => {
+    if (startedRef.current) {
+      return
+    }
+    startedRef.current = true
+
+    if (status === 'success') {
+      const code = new URLSearchParams(window.location.hash.slice(1)).get(
+        'code',
+      )
+      window.history.replaceState(
+        null,
+        '',
+        `${window.location.pathname}${window.location.search}`,
+      )
+      if (!code) {
+        setPhase({
+          kind: 'error',
+          message: '缺少登录交换码，请重新登录',
+          backTo: '/login',
+          backLabel: '返回登录',
+        })
+        return
+      }
+      setPhase({ kind: 'working', message: '正在建立登录会话' })
+      exchangeMutation.mutate(code, {
+        onSuccess: (session) => {
+          if (!applyAuthSessionIfSignedOut(useAuthStore, session)) {
+            toast.info('当前已有登录账号，未切换登录状态')
+            void navigate('/', { replace: true })
+            return
+          }
+          toast.success(
+            `欢迎，${session.account.nickname || session.account.username}`,
+          )
+          void navigate(returnPath, { replace: true })
+        },
+        onError: (error) => {
+          setPhase({
+            kind: 'error',
+            message: isApiError(error)
+              ? error.message
+              : '登录凭证兑换失败，请重试',
+            backTo: '/login',
+            backLabel: '返回登录',
+          })
+        },
+      })
+      return
+    }
+
+    if (status === 'bound') {
+      if (!useAuthStore.getState().session) {
+        setPhase({
+          kind: 'error',
+          message: '请先登录后再管理第三方绑定',
+          backTo: '/login',
+          backLabel: '前往登录',
+        })
+        return
+      }
+      const label = provider ? AUTH_METHOD_LABELS[provider] : '第三方账号'
+      setPhase({ kind: 'working', message: '正在同步账号登录方式' })
+      void authApi
+        .getMe()
+        .then((account) => {
+          useAuthStore.getState().updateAccount(account)
+          toast.success(`${label} 已绑定`)
+          void navigate('/profile?tab=security', { replace: true })
+        })
+        .catch((error: unknown) => {
+          const detail = isApiError(error) ? `：${error.message}` : ''
+          setPhase({
+            kind: 'error',
+            message: `绑定结果已返回，但刷新账号信息失败${detail}`,
+            backTo: '/profile?tab=security',
+            backLabel: '返回账号安全',
+          })
+        })
+      return
+    }
+
+    const bindingFlow = intent === 'bind' && Boolean(useAuthStore.getState().session)
+    setPhase({
+      kind: 'error',
+      message:
+        status === 'error'
+          ? getOAuthErrorMessage(errorCode, provider)
+          : DEFAULT_ERROR_MESSAGE,
+      backTo: bindingFlow ? '/profile?tab=security' : '/login',
+      backLabel: bindingFlow ? '返回账号安全' : '返回登录',
+    })
+  }, [
+    errorCode,
+    exchangeMutation,
+    intent,
+    navigate,
+    provider,
+    returnPath,
+    status,
+  ])
+
+  return (
+    <AuthSplitCard
+      title={phase.kind === 'working' ? '正在完成第三方授权' : '第三方授权未完成'}
+      footer={
+        phase.kind === 'error' ? (
+          <Link
+            to={phase.backTo}
+            className="font-semibold text-primary underline-offset-4 hover:underline"
+          >
+            {phase.backLabel}
+          </Link>
+        ) : (
+          <span>请保持当前页面打开</span>
+        )
+      }
+    >
+      <div className="flex flex-col items-center gap-4 py-4 text-center">
+        {phase.kind === 'working' ? (
+          <>
+            <Loader2 className="size-7 animate-spin text-primary" />
+            <p className="text-sm text-muted-foreground">{phase.message}</p>
+          </>
+        ) : (
+          <>
+            <p className="text-sm leading-relaxed text-destructive">
+              {phase.message}
+            </p>
+            <Button asChild variant="outline" className="rounded-full bg-white">
+              <Link to={phase.backTo}>{phase.backLabel}</Link>
+            </Button>
+          </>
+        )}
+      </div>
+    </AuthSplitCard>
+  )
+}
