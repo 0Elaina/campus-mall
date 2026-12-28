@@ -16,5 +16,4 @@ var (
 	OAUTH_PROVIDER_DENIED       = apicode.New(http.StatusBadRequest, "OAUTH_PROVIDER_DENIED", "已取消第三方授权")
 	OAUTH_PROVIDER_ERROR        = apicode.New(http.StatusBadGateway, "OAUTH_PROVIDER_ERROR", "第三方登录服务异常, 请稍后重试")
 	OAUTH_EXCHANGE_CODE_INVALID = apicode.New(http.StatusUnauthorized, "OAUTH_EXCHANGE_CODE_INVALID", "登录交换码无效或已失效")
-	OAUTH_FLOW_BUSY             = apicode.New(http.StatusServiceUnavailable, "OAUTH_FLOW_BUSY", "第三方登录请求过多, 请稍后重试")
 )

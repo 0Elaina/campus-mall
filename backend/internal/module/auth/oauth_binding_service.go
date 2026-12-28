@@ -2,7 +2,6 @@ package auth
 
 import (
 	"context"
-	"errors"
 
 	"github.com/0Elaina/campus-mall/backend/internal/pkg/apicode"
 	pkgauth "github.com/0Elaina/campus-mall/backend/internal/pkg/auth"
@@ -31,8 +30,5 @@ func (s *Service) UnbindOAuth(ctx context.Context, accountID int64, providerRaw 
 	if !ok {
 		return bizerr.NewWithErrors(apicode.VALIDATION_ERROR, bizerr.FieldError{Field: "provider", Message: "不支持的第三方登录方式"})
 	}
-	if s.oauth == nil || s.oauth.Identities == nil {
-		return errors.New("第三方身份管理未初始化")
-	}
-	return s.oauth.Identities.UnbindOAuthIdentity(ctx, accountID, method)
+	return s.accountSvc.UnbindOAuthIdentity(ctx, accountID, method)
 }

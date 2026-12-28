@@ -11,11 +11,7 @@ import (
 	"github.com/0Elaina/campus-mall/backend/internal/pkg/timex"
 )
 
-const (
-	maxPendingOAuthStates   = 4096
-	maxPendingExchangeCodes = 4096
-	flowTokenBytes          = 32
-)
+const flowTokenBytes = 32
 
 // OAuthIntent 表示一次第三方授权是用于登录注册还是绑定已有账号。
 type OAuthIntent string
@@ -24,9 +20,6 @@ const (
 	OAuthIntentLogin OAuthIntent = "login"
 	OAuthIntentBind  OAuthIntent = "bind"
 )
-
-// ErrOAuthFlowBusy 表示进程内待处理授权或交换码达到容量上限。
-var ErrOAuthFlowBusy = errors.New("第三方登录待处理请求已达容量上限")
 
 type oauthState struct {
 	Provider  pkgauth.AuthMethod
@@ -71,9 +64,6 @@ func (s *OAuthFlowStore) CreateState(provider pkgauth.AuthMethod, verifier strin
 	defer s.mu.Unlock()
 	now := s.now()
 	s.pruneStates(now)
-	if len(s.states) >= maxPendingOAuthStates {
-		return "", ErrOAuthFlowBusy
-	}
 	s.states[raw] = oauthState{
 		Provider:  provider,
 		Verifier:  verifier,
@@ -111,9 +101,6 @@ func (s *OAuthFlowStore) CreateExchangeCode(accountID int64) (string, error) {
 	defer s.mu.Unlock()
 	now := s.now()
 	s.pruneCodes(now)
-	if len(s.codes) >= maxPendingExchangeCodes {
-		return "", ErrOAuthFlowBusy
-	}
 	s.codes[raw] = oauthExchange{AccountID: accountID, ExpiresAt: now.Add(s.exchangeTTL)}
 	return raw, nil
 }

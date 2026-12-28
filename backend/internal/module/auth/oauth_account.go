@@ -23,10 +23,7 @@ const (
 	oauthDefaultNickname     = "用户"
 )
 
-var (
-	errOAuthUsernameCollision = errors.New("第三方账号用户名冲突")
-	errOAuthIdentityRace      = errors.New("第三方身份并发绑定")
-)
+var errOAuthUsernameCollision = errors.New("第三方账号用户名冲突")
 
 // findOrCreateOAuthAccount 按第三方身份查找账号，未绑定时原子创建纯 OAuth C 端账号与身份绑定。
 func (s *Service) findOrCreateOAuthAccount(ctx context.Context, provider pkgauth.AuthMethod, external *oauthpkg.ExternalIdentity) (*account.UserAccount, error) {
@@ -81,9 +78,6 @@ func (s *Service) findOrCreateOAuthAccount(ctx context.Context, provider pkgauth
 				ProviderUserID: external.Subject,
 			}
 			if err := txIdentities.Create(ctx, identity); err != nil {
-				if errors.Is(err, gorm.ErrDuplicatedKey) {
-					return errOAuthIdentityRace
-				}
 				return fmt.Errorf("绑定第三方身份失败: %w", err)
 			}
 			result = candidate
@@ -91,13 +85,6 @@ func (s *Service) findOrCreateOAuthAccount(ctx context.Context, provider pkgauth
 		})
 		if err == nil {
 			return result, nil
-		}
-		if errors.Is(err, errOAuthIdentityRace) {
-			acc, lookupErr := s.findOAuthAccount(ctx, provider, external.Subject)
-			if lookupErr != nil {
-				return nil, fmt.Errorf("查询并发绑定的第三方身份失败: %w", lookupErr)
-			}
-			return acc, nil
 		}
 		if !errors.Is(err, errOAuthUsernameCollision) {
 			return nil, err

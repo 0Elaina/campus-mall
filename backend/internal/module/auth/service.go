@@ -55,16 +55,18 @@ type Service struct {
 	db         *gorm.DB
 	accounts   *account.Repo
 	identities *account.IdentityRepo
+	accountSvc *account.Service
 	sessions   *SessionRepo
 	tokens     *pkgauth.TokenManager
 	oauth      *OAuthDependencies
 }
 
-func NewService(db *gorm.DB, accounts *account.Repo, identities *account.IdentityRepo, sessions *SessionRepo, tokens *pkgauth.TokenManager, oauth *OAuthDependencies) *Service {
+func NewService(db *gorm.DB, accounts *account.Repo, identities *account.IdentityRepo, accountSvc *account.Service, sessions *SessionRepo, tokens *pkgauth.TokenManager, oauth *OAuthDependencies) *Service {
 	return &Service{
 		db:         db,
 		accounts:   accounts,
 		identities: identities,
+		accountSvc: accountSvc,
 		sessions:   sessions,
 		tokens:     tokens,
 		oauth:      oauth,
@@ -238,11 +240,7 @@ func (s *Service) Refresh(ctx context.Context, refreshToken string) (*Result, er
 
 // AuthMethods 读取账号最新的可用登录方式，供认证响应统一携带。
 func (s *Service) AuthMethods(ctx context.Context, acc *account.UserAccount) ([]pkgauth.AuthMethod, error) {
-	identities, err := s.identities.ListByAccountID(ctx, acc.ID)
-	if err != nil {
-		return nil, fmt.Errorf("查询账号登录方式失败: %w", err)
-	}
-	return account.ResolveAuthMethods(acc, identities), nil
+	return s.accountSvc.AuthMethods(ctx, acc)
 }
 
 // Logout 吊销给定刷新令牌对应的会话。

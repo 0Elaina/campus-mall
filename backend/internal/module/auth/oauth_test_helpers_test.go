@@ -142,11 +142,10 @@ func newAuthTestEnv(t *testing.T) *authTestEnv {
 		Google:          oauthpkg.ProviderConfig{Enabled: true, ClientID: "google-client", ClientSecret: "google-secret"},
 	}
 	flows := NewOAuthFlowStore(oauthCfg.StateTTL, oauthCfg.ExchangeTTL)
-	svc := NewService(db, accounts, identities, sessions, tokens, &OAuthDependencies{
-		Config:     oauthCfg,
-		Providers:  registry,
-		Flows:      flows,
-		Identities: accountSvc,
+	svc := NewService(db, accounts, identities, accountSvc, sessions, tokens, &OAuthDependencies{
+		Config:    oauthCfg,
+		Providers: registry,
+		Flows:     flows,
 	})
 	return &authTestEnv{
 		t:          t,

@@ -1,7 +1,6 @@
 package auth
 
 import (
-	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -85,24 +84,5 @@ func TestOAuthFlowStoreTTLAndSingleUse(t *testing.T) {
 	now = now.Add(time.Minute)
 	if _, ok := store.ConsumeExchangeCode(expiredCode); ok {
 		t.Fatal("过期交换码不应消费成功")
-	}
-}
-
-func TestOAuthFlowStoreCapacity(t *testing.T) {
-	now := time.Date(2026, 12, 28, 10, 0, 0, 0, time.UTC)
-	store := NewOAuthFlowStore(time.Minute, time.Minute)
-	store.now = func() time.Time { return now }
-
-	for i := 0; i < maxPendingOAuthStates; i++ {
-		if _, err := store.CreateState(pkgauth.AuthMethodGitHub, "verifier", OAuthIntentLogin, 0, "/"); err != nil {
-			t.Fatalf("容量内创建授权状态失败: %v", err)
-		}
-	}
-	if _, err := store.CreateState(pkgauth.AuthMethodGitHub, "verifier", OAuthIntentLogin, 0, "/"); !errors.Is(err, ErrOAuthFlowBusy) {
-		t.Fatalf("超出容量应返回忙错误, 实际: %v", err)
-	}
-	now = now.Add(2 * time.Minute)
-	if _, err := store.CreateState(pkgauth.AuthMethodGitHub, "verifier", OAuthIntentLogin, 0, "/"); err != nil {
-		t.Fatalf("过期状态清理后应可重新创建: %v", err)
 	}
 }

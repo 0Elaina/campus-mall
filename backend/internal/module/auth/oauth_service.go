@@ -22,18 +22,11 @@ type OAuthProviderRegistry interface {
 	Provider(method pkgauth.AuthMethod) (oauthpkg.Provider, bool)
 }
 
-// OAuthIdentityManager 负责账号模块的第三方身份绑定与解绑规则。
-type OAuthIdentityManager interface {
-	BindOAuthIdentity(ctx context.Context, accountID int64, provider pkgauth.AuthMethod, subject string) error
-	UnbindOAuthIdentity(ctx context.Context, accountID int64, provider pkgauth.AuthMethod) error
-}
-
 // OAuthDependencies 聚合认证模块执行 OAuth 流程所需的配置与协作者。
 type OAuthDependencies struct {
-	Config     oauthpkg.Config
-	Providers  OAuthProviderRegistry
-	Flows      *OAuthFlowStore
-	Identities OAuthIdentityManager
+	Config    oauthpkg.Config
+	Providers OAuthProviderRegistry
+	Flows     *OAuthFlowStore
 }
 
 // OAuthCallbackResult 描述回调处理结果，供 HTTP 层拼装浏览器回跳地址。
@@ -84,9 +77,6 @@ func (s *Service) createAuthorizationURL(method pkgauth.AuthMethod, provider oau
 	verifier := oauth2.GenerateVerifier()
 	state, err := s.oauth.Flows.CreateState(method, verifier, intent, accountID, returnTo)
 	if err != nil {
-		if errors.Is(err, ErrOAuthFlowBusy) {
-			return OAuthAuthorization{}, bizerr.New(OAUTH_FLOW_BUSY)
-		}
 		return OAuthAuthorization{}, err
 	}
 	return OAuthAuthorization{URL: provider.AuthorizationURL(state, verifier), State: state}, nil
@@ -136,15 +126,12 @@ func (s *Service) CompleteOAuthCallback(ctx context.Context, providerRaw, stateR
 		}
 		exchangeCode, err := s.oauth.Flows.CreateExchangeCode(acc.ID)
 		if err != nil {
-			if errors.Is(err, ErrOAuthFlowBusy) {
-				return result, bizerr.New(OAUTH_FLOW_BUSY)
-			}
 			return result, err
 		}
 		result.ExchangeCode = exchangeCode
 		return result, nil
 	case OAuthIntentBind:
-		if err := s.oauth.Identities.BindOAuthIdentity(ctx, state.AccountID, method, external.Subject); err != nil {
+		if err := s.accountSvc.BindOAuthIdentity(ctx, state.AccountID, method, external.Subject); err != nil {
 			return result, err
 		}
 		return result, nil

@@ -312,7 +312,6 @@ B 端管理账号登录（仅允许 `account_type = ADMIN`），与 C 端登录�
 | 400 | `VALIDATION_ERROR` |
 | 404 | `OAUTH_PROVIDER_DISABLED` |
 | 500 | `INTERNAL_ERROR` |
-| 503 | `OAUTH_FLOW_BUSY` |
 
 ## GET /api/v1/auth/oauth/{provider}/callback
 
@@ -347,7 +346,6 @@ B 端管理账号登录（仅允许 `account_type = ADMIN`），与 C 端登录�
 | 302 | `OAUTH_STATE_INVALID` |
 | 302 | `OAUTH_PROVIDER_DENIED` |
 | 302 | `OAUTH_PROVIDER_ERROR` |
-| 302 | `OAUTH_FLOW_BUSY` |
 | 302 | `ACCOUNT_DISABLED` |
 | 302 | `OAUTH_IDENTITY_ALREADY_BOUND` |
 | 302 | `OAUTH_PROVIDER_ALREADY_BOUND` |
@@ -433,7 +431,6 @@ B 端管理账号登录（仅允许 `account_type = ADMIN`），与 C 端登录�
 | 403 | `FORBIDDEN` |
 | 404 | `OAUTH_PROVIDER_DISABLED` |
 | 500 | `INTERNAL_ERROR` |
-| 503 | `OAUTH_FLOW_BUSY` |
 
 ## DELETE /api/v1/auth/oauth/{provider}/binding
 

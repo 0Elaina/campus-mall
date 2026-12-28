@@ -109,11 +109,10 @@ func run(configPath string) error {
 		return fmt.Errorf("初始化第三方登录失败: %w", err)
 	}
 	oauthFlows := authmod.NewOAuthFlowStore(cfg.OAuth.StateTTL, cfg.OAuth.ExchangeTTL)
-	authSvc := authmod.NewService(db, accountRepo, identityRepo, sessionRepo, tokens, &authmod.OAuthDependencies{
-		Config:     cfg.OAuth,
-		Providers:  oauthRegistry,
-		Flows:      oauthFlows,
-		Identities: accountSvc,
+	authSvc := authmod.NewService(db, accountRepo, identityRepo, accountSvc, sessionRepo, tokens, &authmod.OAuthDependencies{
+		Config:    cfg.OAuth,
+		Providers: oauthRegistry,
+		Flows:     oauthFlows,
 	})
 	if err := authSvc.EnsureSeedAccount(context.Background(), cfg.Seed, pkgauth.AccountTypeAdmin, pkgauth.RoleAdmin); err != nil {
 		return fmt.Errorf("引导初始账号失败: %w", err)
