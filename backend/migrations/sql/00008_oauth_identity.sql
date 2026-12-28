@@ -1,32 +1,8 @@
--- +goose NO TRANSACTION
 -- +goose Up
-PRAGMA foreign_keys = OFF;
-
-CREATE TABLE user_accounts_new (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    username TEXT NOT NULL UNIQUE,
-    password_hash TEXT,
-    nickname TEXT NOT NULL,
-    avatar_path TEXT NOT NULL DEFAULT '',
-    account_type TEXT NOT NULL,
-    role TEXT NOT NULL,
-    status TEXT NOT NULL DEFAULT 'ACTIVE',
-    created_at DATETIME NOT NULL,
-    updated_at DATETIME NOT NULL
-);
-
-INSERT INTO user_accounts_new (
-    id, username, password_hash, nickname, avatar_path,
-    account_type, role, status, created_at, updated_at
-)
-SELECT
-    id, username, password_hash, nickname, avatar_path,
-    account_type, role, status, created_at, updated_at
-FROM user_accounts;
-
-DROP TABLE user_accounts;
-ALTER TABLE user_accounts_new RENAME TO user_accounts;
-CREATE INDEX idx_user_accounts_account_type ON user_accounts (account_type);
+ALTER TABLE user_accounts ADD COLUMN password_hash_new TEXT;
+UPDATE user_accounts SET password_hash_new = password_hash;
+ALTER TABLE user_accounts DROP COLUMN password_hash;
+ALTER TABLE user_accounts RENAME COLUMN password_hash_new TO password_hash;
 
 CREATE TABLE account_identities (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -43,9 +19,10 @@ CREATE UNIQUE INDEX uk_account_identities_provider_subject
 CREATE UNIQUE INDEX uk_account_identities_account_provider
     ON account_identities (account_id, provider);
 
-PRAGMA foreign_key_check;
-PRAGMA foreign_keys = ON;
-
 -- +goose Down
--- 本迁移将 password_hash 放宽为可空并新增第三方身份绑定，自动回滚会丢失纯 OAuth 账号及其关联数据，因此不提供自动回滚
-SELECT 1;
+-- 本迁移放宽 password_hash 为可空并新增第三方身份表，自动回滚可能丢失纯 OAuth 账号，必须明确失败而不是让 Goose 记录回退成功
+CREATE TEMP TABLE oauth_migration_rollback_guard (
+    reason TEXT NOT NULL CONSTRAINT irreversible_migration_00008 CHECK (reason = '')
+);
+INSERT INTO oauth_migration_rollback_guard (reason)
+VALUES ('00008 包含不可逆的密码可空变更, 无法自动回滚');
