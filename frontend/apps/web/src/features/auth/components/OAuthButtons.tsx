@@ -3,11 +3,11 @@ import {
   type OAuthProvider,
 } from '@campus-mall/shared'
 import { Button } from '@campus-mall/ui/components/button'
+import { OAuthProviderIcon } from '@campus-mall/ui/components/oauth-provider-icon'
 import { useMutation } from '@tanstack/react-query'
 import { Loader2 } from 'lucide-react'
 import { authApi } from '@/lib/runtime'
 import { useOAuthProviders } from '@/features/auth/oauth'
-import { OAuthProviderIcon } from '@/features/auth/components/OAuthProviderIcon'
 
 interface OAuthButtonsProps {
   purpose: 'login' | 'register'
