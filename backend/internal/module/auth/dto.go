@@ -2,6 +2,7 @@ package auth
 
 import (
 	"github.com/0Elaina/campus-mall/backend/internal/module/account"
+	pkgauth "github.com/0Elaina/campus-mall/backend/internal/pkg/auth"
 	"github.com/0Elaina/campus-mall/backend/internal/pkg/timex"
 )
 
@@ -22,6 +23,22 @@ type RefreshRequest struct {
 
 type LogoutRequest struct {
 	RefreshToken string `json:"refresh_token" binding:"required"`
+}
+
+type OAuthAuthorizeRequest struct {
+	ReturnTo string `json:"return_to"`
+}
+
+type OAuthAuthorizeVO struct {
+	AuthorizeURL string `json:"authorize_url"`
+}
+
+type OAuthProvidersVO struct {
+	Providers []pkgauth.AuthMethod `json:"providers"`
+}
+
+type OAuthExchangeRequest struct {
+	Code string `json:"code" binding:"required"`
 }
 
 // ResultVO 认证成功响应视图，包含双令牌与当前账号信息。
