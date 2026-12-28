@@ -18,6 +18,31 @@ export interface AuthState {
 
 export type AuthStore = UseBoundStore<StoreApi<AuthState>>
 
+interface PersistedAuthState {
+  session: AuthSession | null
+  sessionKey: string | null
+}
+
+function migratePersistedAuthState(persistedState: unknown): PersistedAuthState {
+  const state = (persistedState ?? {}) as Partial<PersistedAuthState>
+  const session = state.session
+  if (!session) {
+    return { session: null, sessionKey: state.sessionKey ?? null }
+  }
+  const account = session.account as Account & { auth_methods?: unknown }
+  if (Array.isArray(account.auth_methods)) {
+    return { ...state, session, sessionKey: state.sessionKey ?? null }
+  }
+  return {
+    ...state,
+    sessionKey: state.sessionKey ?? null,
+    session: {
+      ...session,
+      account: { ...account, auth_methods: ['password'] },
+    },
+  }
+}
+
 export function createAuthStore(accountType: AccountType): AuthStore {
   return create<AuthState>()(
     persist(
@@ -69,6 +94,8 @@ export function createAuthStore(accountType: AccountType): AuthStore {
       }),
       {
         name: `campus-mall:session:${accountType}`,
+        version: 1,
+        migrate: (persistedState) => migratePersistedAuthState(persistedState),
         partialize: (state) => ({
           session: state.session,
           sessionKey: state.sessionKey,
