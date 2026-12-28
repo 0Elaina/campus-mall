@@ -28,18 +28,20 @@ type SessionRevoker interface {
 
 // Service 封装账号个人自助操作与账号管控逻辑。
 type Service struct {
-	db       *gorm.DB
-	repo     *Repo
-	sessions SessionRevoker
-	store    *filestore.LocalStore
+	db         *gorm.DB
+	repo       *Repo
+	identities *IdentityRepo
+	sessions   SessionRevoker
+	store      *filestore.LocalStore
 }
 
-func NewService(db *gorm.DB, repo *Repo, sessions SessionRevoker, store *filestore.LocalStore) *Service {
+func NewService(db *gorm.DB, repo *Repo, identities *IdentityRepo, sessions SessionRevoker, store *filestore.LocalStore) *Service {
 	return &Service{
-		db:       db,
-		repo:     repo,
-		sessions: sessions,
-		store:    store,
+		db:         db,
+		repo:       repo,
+		identities: identities,
+		sessions:   sessions,
+		store:      store,
 	}
 }
 

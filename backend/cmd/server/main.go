@@ -100,12 +100,13 @@ func run(configPath string) error {
 	}
 
 	accountRepo := account.NewRepo(db)
+	identityRepo := account.NewIdentityRepo(db)
 	sessionRepo := authmod.NewSessionRepo(db)
-	authSvc := authmod.NewService(db, accountRepo, sessionRepo, tokens)
+	authSvc := authmod.NewService(db, accountRepo, identityRepo, sessionRepo, tokens)
 	if err := authSvc.EnsureSeedAccount(context.Background(), cfg.Seed, pkgauth.AccountTypeAdmin, pkgauth.RoleAdmin); err != nil {
 		return fmt.Errorf("引导初始账号失败: %w", err)
 	}
-	accountSvc := account.NewService(db, accountRepo, sessionRepo, store)
+	accountSvc := account.NewService(db, accountRepo, identityRepo, sessionRepo, store)
 
 	orderRepo := order.NewRepo(db)
 

@@ -45,24 +45,27 @@ type TokenPair struct {
 
 // Result 认证成功后的账号与令牌聚合结果。
 type Result struct {
-	Account *account.UserAccount
-	Tokens  TokenPair
+	Account     *account.UserAccount
+	AuthMethods []pkgauth.AuthMethod
+	Tokens      TokenPair
 }
 
 // Service 封装账号注册、登录、会话刷新、登出与清理逻辑。
 type Service struct {
-	db       *gorm.DB
-	accounts *account.Repo
-	sessions *SessionRepo
-	tokens   *pkgauth.TokenManager
+	db         *gorm.DB
+	accounts   *account.Repo
+	identities *account.IdentityRepo
+	sessions   *SessionRepo
+	tokens     *pkgauth.TokenManager
 }
 
-func NewService(db *gorm.DB, accounts *account.Repo, sessions *SessionRepo, tokens *pkgauth.TokenManager) *Service {
+func NewService(db *gorm.DB, accounts *account.Repo, identities *account.IdentityRepo, sessions *SessionRepo, tokens *pkgauth.TokenManager) *Service {
 	return &Service{
-		db:       db,
-		accounts: accounts,
-		sessions: sessions,
-		tokens:   tokens,
+		db:         db,
+		accounts:   accounts,
+		identities: identities,
+		sessions:   sessions,
+		tokens:     tokens,
 	}
 }
 
@@ -118,6 +121,7 @@ func (s *Service) Register(ctx context.Context, in RegisterInput) (*Result, erro
 	if err != nil {
 		return nil, err
 	}
+	result.AuthMethods = []pkgauth.AuthMethod{pkgauth.AuthMethodPassword}
 	return result, nil
 }
 
@@ -166,6 +170,11 @@ func (s *Service) Login(ctx context.Context, in LoginInput) (*Result, error) {
 	if err != nil {
 		return nil, err
 	}
+	methods, err := s.AuthMethods(ctx, result.Account)
+	if err != nil {
+		return nil, err
+	}
+	result.AuthMethods = methods
 	return result, nil
 }
 
@@ -209,8 +218,13 @@ func (s *Service) Refresh(ctx context.Context, refreshToken string) (*Result, er
 		return nil, err
 	}
 
+	methods, err := s.AuthMethods(ctx, acc)
+	if err != nil {
+		return nil, err
+	}
 	return &Result{
-		Account: acc,
+		Account:     acc,
+		AuthMethods: methods,
 		Tokens: TokenPair{
 			AccessToken:      accessToken,
 			AccessExpiresAt:  accessExpiresAt,
@@ -218,6 +232,15 @@ func (s *Service) Refresh(ctx context.Context, refreshToken string) (*Result, er
 			RefreshExpiresAt: newRefreshExpiresAt,
 		},
 	}, nil
+}
+
+// AuthMethods 读取账号最新的可用登录方式，供认证响应统一携带。
+func (s *Service) AuthMethods(ctx context.Context, acc *account.UserAccount) ([]pkgauth.AuthMethod, error) {
+	identities, err := s.identities.ListByAccountID(ctx, acc.ID)
+	if err != nil {
+		return nil, fmt.Errorf("查询账号登录方式失败: %w", err)
+	}
+	return account.ResolveAuthMethods(acc, identities), nil
 }
 
 // Logout 吊销给定刷新令牌对应的会话。

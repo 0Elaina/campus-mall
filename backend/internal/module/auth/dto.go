@@ -40,6 +40,6 @@ func ResultVOOf(r *Result) ResultVO {
 		AccessExpiresAt:  timex.FormatRFC3339(r.Tokens.AccessExpiresAt),
 		RefreshToken:     r.Tokens.RefreshToken,
 		RefreshExpiresAt: timex.FormatRFC3339(r.Tokens.RefreshExpiresAt),
-		Account:          account.VOOf(r.Account),
+		Account:          account.VOOf(r.Account, r.AuthMethods),
 	}
 }

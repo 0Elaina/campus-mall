@@ -136,5 +136,10 @@ func (h *Handler) Me(c *gin.Context) {
 		return
 	}
 
-	apiresponse.Success(c, account.VOOf(acc))
+	methods, err := h.svc.AuthMethods(c.Request.Context(), acc)
+	if err != nil {
+		apiresponse.Error(c, err)
+		return
+	}
+	apiresponse.Success(c, account.VOOf(acc, methods))
 }
