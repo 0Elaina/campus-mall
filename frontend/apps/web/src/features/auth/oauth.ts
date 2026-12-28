@@ -74,7 +74,7 @@ export function getOAuthErrorMessage(
     case 'OAUTH_PROVIDER_ERROR':
       return '第三方登录服务异常，请稍后重试'
     case 'OAUTH_EXCHANGE_CODE_INVALID':
-      return '登录凭证已失效，请重新登录'
+      return '授权凭证已失效，请重新发起'
     case 'OAUTH_IDENTITY_ALREADY_BOUND':
       return `该 ${label} 账号已绑定其他 Campus Mall 账号`
     case 'OAUTH_PROVIDER_ALREADY_BOUND':
