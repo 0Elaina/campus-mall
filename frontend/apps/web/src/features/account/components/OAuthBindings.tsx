@@ -67,6 +67,11 @@ export function OAuthBindings() {
 
   const boundProviders = account.auth_methods.filter(isOAuthProvider)
   const enabledProviders = providersQuery.data ?? []
+  const usableMethods = account.auth_methods.filter(
+    (method) =>
+      method === 'password' ||
+      (isOAuthProvider(method) && enabledProviders.includes(method)),
+  )
   const visibleProviders = OAUTH_PROVIDER_ORDER.filter(
     (provider) =>
       boundProviders.includes(provider) || enabledProviders.includes(provider),
@@ -76,7 +81,6 @@ export function OAuthBindings() {
   }
 
   const busy = bindMutation.isPending || unbindMutation.isPending
-  const onlyOneMethod = account.auth_methods.length <= 1
   const targetLabel = unbindTarget
     ? AUTH_METHOD_LABELS[unbindTarget]
     : ''
@@ -96,9 +100,11 @@ export function OAuthBindings() {
       <div className="space-y-2">
         {visibleProviders.map((provider) => {
           const bound = boundProviders.includes(provider)
+          const providerEnabled = enabledProviders.includes(provider)
           const bindingThis =
             bindMutation.isPending && bindMutation.variables === provider
-          const cannotUnbind = bound && onlyOneMethod
+          const cannotUnbind =
+            bound && providerEnabled && usableMethods.length <= 1
           return (
             <div
               key={provider}
@@ -114,9 +120,11 @@ export function OAuthBindings() {
                   </p>
                   <p className="text-xs text-muted-foreground">
                     {bound
-                      ? cannotUnbind
-                        ? '当前唯一登录方式，无法解绑'
-                        : '已绑定，可用于登录'
+                      ? !providerEnabled
+                        ? '提供方已停用，仅可解绑'
+                        : cannotUnbind
+                          ? '当前唯一可用登录方式，无法解绑'
+                          : '已绑定，可用于登录'
                       : '尚未绑定'}
                   </p>
                 </div>

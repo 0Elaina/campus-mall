@@ -33,7 +33,7 @@ export function AccountSecurity({ account }: AccountSecurityProps) {
               此账号通过第三方登录
             </p>
             <p className="text-xs leading-relaxed text-muted-foreground">
-              当前未设置本地密码，使用已绑定的第三方账号登录即可；请至少保留一种登录方式
+              当前未设置本地密码，请使用已启用的第三方登录方式；请至少保留一种可用登录方式
             </p>
           </div>
         </div>
