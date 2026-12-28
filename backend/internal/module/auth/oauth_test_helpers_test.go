@@ -165,16 +165,19 @@ func newAuthTestEnv(t *testing.T) *authTestEnv {
 func (e *authTestEnv) loginVia(t *testing.T, provider *fakeProvider, subject, displayName, returnTo string) (*Result, OAuthCallbackResult) {
 	t.Helper()
 	provider.identity = oauthpkg.ExternalIdentity{Subject: subject, DisplayName: displayName, FallbackName: "fallback"}
-	authorizeURL, err := e.svc.StartOAuthLogin(context.Background(), string(provider.method), returnTo)
+	authorization, err := e.svc.StartOAuthLogin(context.Background(), string(provider.method), returnTo)
 	if err != nil {
 		t.Fatalf("发起 OAuth 登录失败: %v", err)
 	}
-	if !strings.Contains(authorizeURL, provider.lastState) {
-		t.Fatalf("授权地址未携带 state: %s", authorizeURL)
+	if !strings.Contains(authorization.URL, provider.lastState) || authorization.State != provider.lastState {
+		t.Fatalf("授权地址或返回 state 不符: %+v", authorization)
 	}
 	callback, err := e.svc.CompleteOAuthCallback(context.Background(), string(provider.method), provider.lastState, "auth-code", "")
 	if err != nil {
 		t.Fatalf("处理 OAuth 回调失败: %v", err)
+	}
+	if callback.State != authorization.State {
+		t.Fatalf("回调结果未保留用于浏览器来源校验的 state: %q != %q", callback.State, authorization.State)
 	}
 	if callback.ExchangeCode == "" {
 		t.Fatal("OAuth 回调未返回一次性交换码")

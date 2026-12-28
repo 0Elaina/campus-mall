@@ -10,17 +10,17 @@ import (
 )
 
 // StartOAuthBind 为已登录的 C 端账号创建绑定用授权状态并返回第三方授权地址。
-func (s *Service) StartOAuthBind(ctx context.Context, accountID int64, providerRaw string) (string, error) {
+func (s *Service) StartOAuthBind(ctx context.Context, accountID int64, providerRaw string) (OAuthAuthorization, error) {
 	method, provider, err := s.enabledOAuthProvider(providerRaw)
 	if err != nil {
-		return "", err
+		return OAuthAuthorization{}, err
 	}
 	acc, err := s.CurrentAccount(ctx, accountID)
 	if err != nil {
-		return "", err
+		return OAuthAuthorization{}, err
 	}
 	if acc.AccountType != pkgauth.AccountTypeUser {
-		return "", bizerr.New(apicode.FORBIDDEN)
+		return OAuthAuthorization{}, bizerr.New(apicode.FORBIDDEN)
 	}
 	return s.createAuthorizationURL(method, provider, OAuthIntentBind, accountID, "")
 }

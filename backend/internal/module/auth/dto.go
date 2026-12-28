@@ -31,6 +31,7 @@ type OAuthAuthorizeRequest struct {
 
 type OAuthAuthorizeVO struct {
 	AuthorizeURL string `json:"authorize_url"`
+	State        string `json:"state"`
 }
 
 type OAuthProvidersVO struct {

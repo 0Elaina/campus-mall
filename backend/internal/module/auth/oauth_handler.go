@@ -37,12 +37,12 @@ func (h *Handler) OAuthAuthorize(c *gin.Context) {
 		apiresponse.Error(c, err)
 		return
 	}
-	authorizeURL, err := h.svc.StartOAuthLogin(c.Request.Context(), c.Param("provider"), req.ReturnTo)
+	authorization, err := h.svc.StartOAuthLogin(c.Request.Context(), c.Param("provider"), req.ReturnTo)
 	if err != nil {
 		apiresponse.Error(c, err)
 		return
 	}
-	apiresponse.Success(c, OAuthAuthorizeVO{AuthorizeURL: authorizeURL})
+	apiresponse.Success(c, OAuthAuthorizeVO{AuthorizeURL: authorization.URL, State: authorization.State})
 }
 
 // OAuthCallback 接收第三方授权回调并跳转回 Web 结果页
@@ -93,11 +93,14 @@ func buildOAuthRedirectURL(webBaseURL string, result OAuthCallbackResult, callba
 		case OAuthIntentLogin:
 			query.Set("status", "success")
 			query.Set("return_to", result.ReturnTo)
+			query.Set("provider", string(result.Provider))
+			query.Set("state", result.State)
 			fragment := url.Values{"code": {result.ExchangeCode}}.Encode()
 			return webBaseURL + oauthCallbackPath + "?" + query.Encode() + "#" + fragment
 		case OAuthIntentBind:
 			query.Set("status", "bound")
 			query.Set("provider", string(result.Provider))
+			query.Set("state", result.State)
 			return webBaseURL + oauthCallbackPath + "?" + query.Encode()
 		}
 	}
@@ -108,6 +111,9 @@ func buildOAuthRedirectURL(webBaseURL string, result OAuthCallbackResult, callba
 	}
 	if result.Provider != "" {
 		query.Set("provider", string(result.Provider))
+	}
+	if result.State != "" {
+		query.Set("state", result.State)
 	}
 	return webBaseURL + oauthCallbackPath + "?" + query.Encode()
 }

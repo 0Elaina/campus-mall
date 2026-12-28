@@ -21,12 +21,12 @@ func (h *Handler) OAuthBind(c *gin.Context) {
 		apiresponse.ErrorWithCode(c, apicode.UNAUTHORIZED)
 		return
 	}
-	authorizeURL, err := h.svc.StartOAuthBind(c.Request.Context(), principal.UserID, c.Param("provider"))
+	authorization, err := h.svc.StartOAuthBind(c.Request.Context(), principal.UserID, c.Param("provider"))
 	if err != nil {
 		apiresponse.Error(c, err)
 		return
 	}
-	apiresponse.Success(c, OAuthAuthorizeVO{AuthorizeURL: authorizeURL})
+	apiresponse.Success(c, OAuthAuthorizeVO{AuthorizeURL: authorization.URL, State: authorization.State})
 }
 
 // OAuthUnbind 解除当前 C 端账号的第三方绑定

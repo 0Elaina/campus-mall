@@ -40,8 +40,15 @@ type OAuthDependencies struct {
 type OAuthCallbackResult struct {
 	Intent       OAuthIntent
 	Provider     pkgauth.AuthMethod
+	State        string
 	ReturnTo     string
 	ExchangeCode string
+}
+
+// OAuthAuthorization 是发起第三方授权后返回给前端的地址与浏览器来源校验状态。
+type OAuthAuthorization struct {
+	URL   string
+	State string
 }
 
 // EnabledOAuthProviders 返回当前启用的第三方登录提供方。
@@ -61,28 +68,28 @@ func (s *Service) OAuthWebBaseURL() string {
 }
 
 // StartOAuthLogin 创建一次性授权状态并返回第三方授权地址。
-func (s *Service) StartOAuthLogin(ctx context.Context, providerRaw, returnTo string) (string, error) {
+func (s *Service) StartOAuthLogin(ctx context.Context, providerRaw, returnTo string) (OAuthAuthorization, error) {
 	method, provider, err := s.enabledOAuthProvider(providerRaw)
 	if err != nil {
-		return "", err
+		return OAuthAuthorization{}, err
 	}
 	target, err := sanitizeOAuthReturnTo(returnTo)
 	if err != nil {
-		return "", err
+		return OAuthAuthorization{}, err
 	}
 	return s.createAuthorizationURL(method, provider, OAuthIntentLogin, 0, target)
 }
 
-func (s *Service) createAuthorizationURL(method pkgauth.AuthMethod, provider oauthpkg.Provider, intent OAuthIntent, accountID int64, returnTo string) (string, error) {
+func (s *Service) createAuthorizationURL(method pkgauth.AuthMethod, provider oauthpkg.Provider, intent OAuthIntent, accountID int64, returnTo string) (OAuthAuthorization, error) {
 	verifier := oauth2.GenerateVerifier()
 	state, err := s.oauth.Flows.CreateState(method, verifier, intent, accountID, returnTo)
 	if err != nil {
 		if errors.Is(err, ErrOAuthFlowBusy) {
-			return "", bizerr.New(OAUTH_FLOW_BUSY)
+			return OAuthAuthorization{}, bizerr.New(OAUTH_FLOW_BUSY)
 		}
-		return "", err
+		return OAuthAuthorization{}, err
 	}
-	return provider.AuthorizationURL(state, verifier), nil
+	return OAuthAuthorization{URL: provider.AuthorizationURL(state, verifier), State: state}, nil
 }
 
 // CompleteOAuthCallback 校验并消费授权状态，完成登录建档或账号绑定。
@@ -100,6 +107,7 @@ func (s *Service) CompleteOAuthCallback(ctx context.Context, providerRaw, stateR
 		return result, bizerr.New(OAUTH_STATE_INVALID)
 	}
 	result.Intent = state.Intent
+	result.State = stateRaw
 	result.ReturnTo = state.ReturnTo
 
 	if providerErr != "" {
