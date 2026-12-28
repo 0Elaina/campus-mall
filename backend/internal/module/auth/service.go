@@ -57,15 +57,17 @@ type Service struct {
 	identities *account.IdentityRepo
 	sessions   *SessionRepo
 	tokens     *pkgauth.TokenManager
+	oauth      *OAuthDependencies
 }
 
-func NewService(db *gorm.DB, accounts *account.Repo, identities *account.IdentityRepo, sessions *SessionRepo, tokens *pkgauth.TokenManager) *Service {
+func NewService(db *gorm.DB, accounts *account.Repo, identities *account.IdentityRepo, sessions *SessionRepo, tokens *pkgauth.TokenManager, oauth *OAuthDependencies) *Service {
 	return &Service{
 		db:         db,
 		accounts:   accounts,
 		identities: identities,
 		sessions:   sessions,
 		tokens:     tokens,
+		oauth:      oauth,
 	}
 }
 
