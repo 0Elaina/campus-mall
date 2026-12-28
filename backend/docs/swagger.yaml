@@ -297,6 +297,13 @@ definitions:
       state:
         type: string
     type: object
+  module_auth.OAuthBindConfirmRequest:
+    properties:
+      code:
+        type: string
+    required:
+    - code
+    type: object
   module_auth.OAuthExchangeRequest:
     properties:
       code:
@@ -2007,6 +2014,35 @@ paths:
       security:
       - BearerAuth: []
       summary: 发起第三方账号绑定
+      tags:
+      - Auth
+  /auth/oauth/{provider}/binding/confirm:
+    post:
+      parameters:
+      - description: 第三方提供方(github/google)
+        in: path
+        name: provider
+        required: true
+        type: string
+      - description: 一次性待确认凭证
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/module_auth.OAuthBindConfirmRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_0Elaina_campus-mall_backend_internal_pkg_apiresponse.ApiResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_0Elaina_campus-mall_backend_internal_module_account.VO'
+              type: object
+      security:
+      - BearerAuth: []
+      summary: 确认第三方账号绑定
       tags:
       - Auth
   /auth/oauth/{provider}/callback:

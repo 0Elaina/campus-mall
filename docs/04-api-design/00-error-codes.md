@@ -41,7 +41,7 @@
 | 401 | `INVALID_REFRESH_TOKEN` | 刷新令牌无效或已失效 | Refresh Token 无效、过期、已吊销或已轮换 |
 | 400 | `OAUTH_PROVIDER_DENIED` | 已取消第三方授权 | 提供方回调携带 `access_denied` |
 | 400 | `OAUTH_STATE_INVALID` | 第三方授权已失效, 请重新发起登录 | 回调 state 不存在、已过期、已消费或与提供方不匹配 |
-| 401 | `OAUTH_EXCHANGE_CODE_INVALID` | 登录交换码无效或已失效 | 一次性交换码不存在、已过期或已兑换 |
+| 401 | `OAUTH_EXCHANGE_CODE_INVALID` | 授权交换码无效或已失效 | 登录或绑定待确认凭证不存在、已过期、已消费、用途或发起账号不匹配，或回调后绑定关系已变化 |
 | 403 | `ACCOUNT_DISABLED` | 账号已被禁用 | 账号状态为 `DISABLED` |
 | 404 | `OAUTH_PROVIDER_DISABLED` | 该第三方登录方式未启用 | 发起授权或绑定时提供方未启用或名称不受支持 |
 | 409 | `USERNAME_ALREADY_EXISTS` | 用户名已存在 | 注册时用户名重复 |

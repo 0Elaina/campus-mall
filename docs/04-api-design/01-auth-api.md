@@ -315,7 +315,7 @@ B 端管理账号登录（仅允许 `account_type = ADMIN`），与 C 端登录�
 
 ## GET /api/v1/auth/oauth/{provider}/callback
 
-接收 GitHub / Google 浏览器回调，消费一次性授权状态并完成登录建档或账号绑定，随后以 `302 Found` 跳转至 Web 结果页。
+接收 GitHub / Google 浏览器回调，消费一次性授权状态并交换外部身份，仅签发短期一次性待确认凭证，不在回调阶段建号、绑定或签发会话；随后以 `302 Found` 跳转至 Web 结果页。
 
 **请求参数**
 
@@ -331,8 +331,8 @@ B 端管理账号登录（仅允许 `account_type = ADMIN`），与 C 端登录�
 回调不返回 JSON 信封，而是重定向到 `{oauth.web_base_url}/auth/oauth/callback`：
 
 ```text
-登录成功：?status=success&return_to=%2Fcheckout&provider=github&state=<一次性授权状态>#code=<60 秒有效的一次性交换码>
-绑定成功：?status=bound&provider=github&state=<一次性授权状态>
+登录待确认：?status=success&intent=login&provider=github&state=<一次性授权状态>&return_to=%2Fcheckout#code=<60 秒有效的待确认凭证>
+绑定待确认：?status=success&intent=bind&provider=github&state=<一次性授权状态>#code=<60 秒有效的待确认凭证>
 失败：?status=error&error=OAUTH_STATE_INVALID&intent=login&provider=github
 ```
 
@@ -346,20 +346,17 @@ B 端管理账号登录（仅允许 `account_type = ADMIN`），与 C 端登录�
 | 302 | `OAUTH_STATE_INVALID` |
 | 302 | `OAUTH_PROVIDER_DENIED` |
 | 302 | `OAUTH_PROVIDER_ERROR` |
-| 302 | `ACCOUNT_DISABLED` |
-| 302 | `OAUTH_IDENTITY_ALREADY_BOUND` |
-| 302 | `OAUTH_PROVIDER_ALREADY_BOUND` |
 | 302 | `INTERNAL_ERROR` |
 
 ## POST /api/v1/auth/oauth/exchange
 
-使用回调下发的一次性交换码换取双 JWT 会话；交换码约 60 秒有效、仅可消费一次，首次兑换时创建独立会话。
+Web 校验发起标签页保存的 state 后，使用回调下发的登录待确认凭证换取双 JWT 会话；凭证约 60 秒有效、仅可消费一次。兑换在同一事务内复查第三方身份仍绑定回调时账号、账号为启用的 C 端类型后签发会话；未绑定身份此时才自动创建纯 OAuth C 端账号与身份绑定。
 
 **请求参数**
 
 | 字段 | 类型 | 位置(body/query/path/header) | 必填 | 说明（枚举须写全映射） |
 | --- | --- | --- | --- | --- |
-| code | string | body | ✅ | 回调地址片段中的一次性交换码 |
+| code | string | body | ✅ | 回调地址片段中的登录待确认凭证 |
 
 **响应示例**
 
@@ -399,7 +396,7 @@ B 端管理账号登录（仅允许 `account_type = ADMIN`），与 C 端登录�
 
 ## POST /api/v1/auth/oauth/{provider}/binding
 
-已登录的 C 端账号发起第三方绑定授权，返回第三方授权地址；绑定结果由同一回调接口跳转回 Web 账号安全页。
+已登录的 C 端账号发起第三方绑定授权，返回第三方授权地址；回调仅返回绑定待确认凭证，需由同一账号调用确认接口后才写库。
 
 **请求参数**
 
@@ -432,9 +429,57 @@ B 端管理账号登录（仅允许 `account_type = ADMIN`），与 C 端登录�
 | 404 | `OAUTH_PROVIDER_DISABLED` |
 | 500 | `INTERNAL_ERROR` |
 
+## POST /api/v1/auth/oauth/{provider}/binding/confirm
+
+Web 校验发起标签页保存的 state 后确认第三方绑定；仅允许发起绑定的同一 C 端账号携带当前会话确认，后端核对待确认凭证用途、提供方与发起账号后写入绑定。
+
+**请求参数**
+
+| 字段 | 类型 | 位置(body/query/path/header) | 必填 | 说明（枚举须写全映射） |
+| --- | --- | --- | --- | --- |
+| Authorization | string | header | ✅ | C 端 `Bearer <access_token>`（需 `account_type = USER`） |
+| provider | string | path | ✅ | 第三方提供方：`github`、`google`，必须已启用 |
+| code | string | body | ✅ | 回调地址片段中的绑定待确认凭证 |
+
+**响应示例**
+
+```json
+{
+  "code": "SUCCESS",
+  "message": "响应成功",
+  "data": {
+    "id": "1",
+    "username": "alice",
+    "nickname": "小爱",
+    "avatar_path": "",
+    "account_type": "USER",
+    "role": "USER",
+    "status": "ACTIVE",
+    "auth_methods": ["password", "github"],
+    "created_at": "2026-12-18T12:00:00Z"
+  }
+}
+```
+
+**错误码**
+
+| 状态码 | 错误码 |
+| --- | --- |
+| 400 | `BAD_REQUEST` |
+| 400 | `VALIDATION_ERROR` |
+| 401 | `UNAUTHORIZED` |
+| 401 | `TOKEN_EXPIRED` |
+| 401 | `OAUTH_EXCHANGE_CODE_INVALID` |
+| 403 | `ACCOUNT_DISABLED` |
+| 403 | `FORBIDDEN` |
+| 404 | `OAUTH_PROVIDER_DISABLED` |
+| 409 | `OAUTH_IDENTITY_ALREADY_BOUND` |
+| 409 | `OAUTH_PROVIDER_ALREADY_BOUND` |
+| 500 | `INTERNAL_ERROR` |
+
 ## DELETE /api/v1/auth/oauth/{provider}/binding
 
-解除当前 C 端账号指定提供方的第三方绑定；必须至少保留一种可用登录方式，未绑定时幂等成功，提供方停用后仍可解绑既有绑定。
+解除当前 C 端账号指定提供方的第三方绑定；启用中的提供方绑定时必须至少保留一种当前可用登录方式（本地密码或已启用的第三方绑定），停用提供方的绑定仅用于清理且不计入可用方式；未绑定时幂等成功。
 
 **请求参数**
 

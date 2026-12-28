@@ -54,7 +54,7 @@
 - **双 Token 机制**：短效 JWT Access Token（HS256，`token_type=access`，过期返回 `401 TOKEN_EXPIRED` 供多端触发无感刷新）用于常规鉴权；Refresh Token 同样签发带 UUIDv7 `jti` 的 HS256 JWT（`token_type=refresh`），`auth_sessions` 仅持久化 `jti`（`refresh_token_id`），支持原地原子轮换与主动吊销。
 - **传递方式**：全端统一通过 `Authorization: Bearer <token>` 请求头携带。
 - **密码哈希**：使用 `bcrypt` 存储用户密码摘要。
-- **C 端第三方登录**：仅 C 端（`USER`）支持 GitHub / Google OAuth，B 端保持密码登录。后端采用 Authorization Code + PKCE，回调通过短期一次性交换码把会话交给 Web，仍签发现有一致的双 JWT；第三方访问令牌不落库、不返回浏览器。第三方身份按 `(provider, provider_user_id)` 显式绑定，不按邮箱自动合并；首次未绑定身份自动创建无本地密码的纯 OAuth C 端账号，账号 VO 以 `auth_methods` 统一表达 `password` / `github` / `google` 登录方式。
+- **C 端第三方登录**：仅 C 端（`USER`）支持 GitHub / Google OAuth，B 端保持密码登录。后端采用 Authorization Code + PKCE，回调只解析外部身份并签发短期一次性待确认凭证，Web 校验发起标签页 state 后才兑换登录或携带当前会话确认绑定，本地建档、绑定与会话签发均延后到确认阶段；仍签发现有一致的双 JWT，第三方访问令牌不落库、不返回浏览器。第三方身份按 `(provider, provider_user_id)` 显式绑定，不按邮箱自动合并；首次未绑定身份在兑换登录时自动创建无本地密码的纯 OAuth C 端账号。账号 VO 以 `auth_methods` 表达已绑定登录方式（`password` / `github` / `google`），当前可用性按本地密码与已启用提供方的绑定计算。
 
 ## 5. 模拟代币（1:1 RMB）底层技术约定
 
