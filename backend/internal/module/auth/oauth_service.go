@@ -117,11 +117,11 @@ func (s *Service) CompleteOAuthCallback(ctx context.Context, providerRaw, stateR
 	}
 
 	var initiatedByAccountID int64
-	var boundAccountID int64
+	var boundIdentityID int64
 	if state.Intent == OAuthIntentBind {
 		initiatedByAccountID = state.AccountID
 	} else {
-		boundAccountID, err = s.findBoundOAuthAccountID(ctx, method, external.Subject)
+		boundIdentityID, err = s.findBoundOAuthIdentityID(ctx, method, external.Subject)
 		if err != nil {
 			return result, fmt.Errorf("查询第三方身份绑定失败: %w", err)
 		}
@@ -131,7 +131,7 @@ func (s *Service) CompleteOAuthCallback(ctx context.Context, providerRaw, stateR
 		*external,
 		state.Intent,
 		initiatedByAccountID,
-		boundAccountID,
+		boundIdentityID,
 		state.ReturnTo,
 	)
 	if err != nil {

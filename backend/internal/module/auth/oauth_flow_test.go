@@ -78,7 +78,7 @@ func TestOAuthFlowStoreTTLAndSingleUse(t *testing.T) {
 		t.Fatalf("创建交换码失败: %v", err)
 	}
 	pending, ok := store.ConsumePendingCode(code)
-	if !ok || pending.BoundAccountID != 42 || pending.Identity.Subject != "subject-1" || pending.ReturnTo != "/checkout" {
+	if !ok || pending.BoundIdentityID != 42 || pending.Identity.Subject != "subject-1" || pending.ReturnTo != "/checkout" {
 		t.Fatalf("消费交换码结果不符: ok=%v pending=%+v", ok, pending)
 	}
 	if _, ok := store.ConsumePendingCode(code); ok {

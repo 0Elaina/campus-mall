@@ -126,3 +126,48 @@ func TestOAuthConfirmBindRejectsLoginIntent(t *testing.T) {
 	assertRowCount(t, env, &account.UserAccount{}, 1)
 	assertRowCount(t, env, &account.Identity{}, 0)
 }
+
+func TestOAuthExchangeRejectsIdentityReboundToSameAccount(t *testing.T) {
+	env := newAuthTestEnv(t)
+	ctx := context.Background()
+	alice := env.registerPasswordUser(t, "alice_rebind_same")
+	if err := env.bindVia(t, env.github, alice.Account.ID, "gh-rebind-same"); err != nil {
+		t.Fatalf("绑定 GitHub 失败: %v", err)
+	}
+	if _, err := env.svc.StartOAuthLogin(ctx, "github", "/"); err != nil {
+		t.Fatalf("发起登录失败: %v", err)
+	}
+	callback, err := env.svc.CompleteOAuthCallback(ctx, "github", env.github.lastState, "auth-code", "")
+	if err != nil {
+		t.Fatalf("处理回调失败: %v", err)
+	}
+	if err := env.svc.UnbindOAuth(ctx, alice.Account.ID, "github"); err != nil {
+		t.Fatalf("解绑 GitHub 失败: %v", err)
+	}
+	if err := env.bindVia(t, env.github, alice.Account.ID, "gh-rebind-same"); err != nil {
+		t.Fatalf("重新绑定同一 GitHub 身份失败: %v", err)
+	}
+	_, err = env.svc.ExchangeOAuthCode(ctx, callback.Code)
+	assertAPIErrorCode(t, err, "OAUTH_EXCHANGE_CODE_INVALID")
+	assertRowCount(t, env, &Session{}, 1)
+}
+
+func TestOAuthExchangeRejectsIdentityBoundAfterUnboundCallback(t *testing.T) {
+	env := newAuthTestEnv(t)
+	ctx := context.Background()
+	alice := env.registerPasswordUser(t, "alice_bound_later")
+	env.github.identity = oauthpkg.ExternalIdentity{Subject: "gh-bound-later", DisplayName: "Later"}
+	if _, err := env.svc.StartOAuthLogin(ctx, "github", "/"); err != nil {
+		t.Fatalf("发起登录失败: %v", err)
+	}
+	callback, err := env.svc.CompleteOAuthCallback(ctx, "github", env.github.lastState, "auth-code", "")
+	if err != nil {
+		t.Fatalf("处理回调失败: %v", err)
+	}
+	if err := env.bindVia(t, env.github, alice.Account.ID, "gh-bound-later"); err != nil {
+		t.Fatalf("回调后绑定同一 GitHub 身份失败: %v", err)
+	}
+	_, err = env.svc.ExchangeOAuthCode(ctx, callback.Code)
+	assertAPIErrorCode(t, err, "OAUTH_EXCHANGE_CODE_INVALID")
+	assertRowCount(t, env, &Session{}, 1)
+}

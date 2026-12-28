@@ -24,11 +24,11 @@ const (
 
 var errOAuthUsernameCollision = errors.New("第三方账号用户名冲突")
 
-// findBoundOAuthAccountID 只读查询第三方身份已绑定的本地账号 ID，未绑定时返回 0。
-func (s *Service) findBoundOAuthAccountID(ctx context.Context, provider pkgauth.AuthMethod, subject string) (int64, error) {
+// findBoundOAuthIdentityID 只读查询第三方身份绑定记录 ID，未绑定时返回 0。
+func (s *Service) findBoundOAuthIdentityID(ctx context.Context, provider pkgauth.AuthMethod, subject string) (int64, error) {
 	identity, err := s.identities.FindByProviderSubject(ctx, provider, subject)
 	if err == nil {
-		return identity.AccountID, nil
+		return identity.ID, nil
 	}
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return 0, nil

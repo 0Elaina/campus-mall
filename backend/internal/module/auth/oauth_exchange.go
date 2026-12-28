@@ -56,7 +56,7 @@ func (s *Service) issueOAuthLoginTx(ctx context.Context, tx *gorm.DB, pending oa
 	var acc *account.UserAccount
 	switch {
 	case err == nil:
-		if pending.BoundAccountID > 0 && identity.AccountID != pending.BoundAccountID {
+		if pending.BoundIdentityID == 0 || identity.ID != pending.BoundIdentityID {
 			return nil, bizerr.New(OAUTH_EXCHANGE_CODE_INVALID)
 		}
 		acc, err = txAccounts.FindByID(ctx, identity.AccountID)
@@ -67,7 +67,7 @@ func (s *Service) issueOAuthLoginTx(ctx context.Context, tx *gorm.DB, pending oa
 			return nil, fmt.Errorf("查询第三方登录账号失败: %w", err)
 		}
 	case errors.Is(err, gorm.ErrRecordNotFound):
-		if pending.BoundAccountID > 0 {
+		if pending.BoundIdentityID > 0 {
 			return nil, bizerr.New(OAUTH_EXCHANGE_CODE_INVALID)
 		}
 		candidate := &account.UserAccount{

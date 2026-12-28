@@ -36,7 +36,7 @@ type oauthPending struct {
 	Identity             oauthpkg.ExternalIdentity
 	Intent               OAuthIntent
 	InitiatedByAccountID int64
-	BoundAccountID       int64
+	BoundIdentityID      int64
 	ReturnTo             string
 	ExpiresAt            time.Time
 }
@@ -98,7 +98,7 @@ func (s *OAuthFlowStore) ConsumeState(raw string) (oauthState, bool) {
 	return state, true
 }
 
-func (s *OAuthFlowStore) CreatePendingCode(provider pkgauth.AuthMethod, identity oauthpkg.ExternalIdentity, intent OAuthIntent, initiatedByAccountID, boundAccountID int64, returnTo string) (string, error) {
+func (s *OAuthFlowStore) CreatePendingCode(provider pkgauth.AuthMethod, identity oauthpkg.ExternalIdentity, intent OAuthIntent, initiatedByAccountID, boundIdentityID int64, returnTo string) (string, error) {
 	raw, err := randomFlowToken()
 	if err != nil {
 		return "", err
@@ -112,7 +112,7 @@ func (s *OAuthFlowStore) CreatePendingCode(provider pkgauth.AuthMethod, identity
 		Identity:             identity,
 		Intent:               intent,
 		InitiatedByAccountID: initiatedByAccountID,
-		BoundAccountID:       boundAccountID,
+		BoundIdentityID:      boundIdentityID,
 		ReturnTo:             returnTo,
 		ExpiresAt:            now.Add(s.exchangeTTL),
 	}
