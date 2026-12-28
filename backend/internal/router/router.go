@@ -102,6 +102,13 @@ func New(deps Deps) *gin.Engine {
 		authGroup.POST("/oauth/exchange", deps.AuthHandler.OAuthExchange)
 		authGroup.POST("/oauth/:provider/authorize", deps.AuthHandler.OAuthAuthorize)
 		authGroup.GET("/oauth/:provider/callback", deps.AuthHandler.OAuthCallback)
+		oauthBinding := authGroup.Group(
+			"/oauth/:provider/binding",
+			middleware.Auth(deps.Tokens),
+			middleware.RequireAccountType(pkgauth.AccountTypeUser),
+		)
+		oauthBinding.POST("", deps.AuthHandler.OAuthBind)
+		oauthBinding.DELETE("", deps.AuthHandler.OAuthUnbind)
 		authGroup.POST("/refresh", deps.AuthHandler.Refresh)
 		authGroup.POST("/logout", deps.AuthHandler.Logout)
 		authGroup.GET("/me", middleware.Auth(deps.Tokens), deps.AuthHandler.Me)
