@@ -31,6 +31,7 @@
       "account_type": "USER",
       "role": "USER",
       "status": "ACTIVE",
+      "auth_methods": ["password"],
       "created_at": "2026-12-18T12:00:00Z"
     }
   }
@@ -76,6 +77,7 @@ C 端账号登录（仅允许 `account_type = USER`），成功后创建独立�
       "account_type": "USER",
       "role": "USER",
       "status": "ACTIVE",
+      "auth_methods": ["password"],
       "created_at": "2026-12-18T12:00:00Z"
     }
   }
@@ -122,6 +124,7 @@ B 端管理账号登录（仅允许 `account_type = ADMIN`），与 C 端登录�
       "account_type": "ADMIN",
       "role": "ADMIN",
       "status": "ACTIVE",
+      "auth_methods": ["password"],
       "created_at": "2026-12-18T12:00:00Z"
     }
   }
@@ -167,6 +170,7 @@ B 端管理账号登录（仅允许 `account_type = ADMIN`），与 C 端登录�
       "account_type": "USER",
       "role": "USER",
       "status": "ACTIVE",
+      "auth_methods": ["password"],
       "created_at": "2026-12-18T12:00:00Z"
     }
   }
@@ -235,6 +239,7 @@ B 端管理账号登录（仅允许 `account_type = ADMIN`），与 C 端登录�
     "account_type": "USER",
     "role": "USER",
     "status": "ACTIVE",
+    "auth_methods": ["password"],
     "created_at": "2026-12-18T12:00:00Z"
   }
 }
@@ -247,4 +252,214 @@ B 端管理账号登录（仅允许 `account_type = ADMIN`），与 C 端登录�
 | 401 | `UNAUTHORIZED` |
 | 401 | `TOKEN_EXPIRED` |
 | 403 | `ACCOUNT_DISABLED` |
+| 500 | `INTERNAL_ERROR` |
+
+## GET /api/v1/auth/oauth/providers
+
+查询当前已启用的 C 端第三方登录提供方，按固定顺序返回，未配置凭据的提供方不出现。
+
+**请求参数**
+
+无请求参数
+
+**响应示例**
+
+```json
+{
+  "code": "SUCCESS",
+  "message": "响应成功",
+  "data": {
+    "providers": ["github", "google"]
+  }
+}
+```
+
+**错误码**
+
+| 状态码 | 错误码 |
+| --- | --- |
+| 500 | `INTERNAL_ERROR` |
+
+## POST /api/v1/auth/oauth/{provider}/authorize
+
+发起 C 端第三方登录或首次注册授权，返回第三方授权地址供浏览器跳转。
+
+**请求参数**
+
+| 字段 | 类型 | 位置(body/query/path/header) | 必填 | 说明（枚举须写全映射） |
+| --- | --- | --- | --- | --- |
+| provider | string | path | ✅ | 第三方提供方：`github`、`google` |
+| return_to | string | body | ❌ | 授权完成后回跳的站内相对路径，最长 512 字符，默认 `/`；禁止外部地址与协议相对地址 |
+
+**响应示例**
+
+```json
+{
+  "code": "SUCCESS",
+  "message": "响应成功",
+  "data": {
+    "authorize_url": "https://github.com/login/oauth/authorize?client_id=...&state=...&code_challenge=...&code_challenge_method=S256"
+  }
+}
+```
+
+**错误码**
+
+| 状态码 | 错误码 |
+| --- | --- |
+| 400 | `BAD_REQUEST` |
+| 400 | `VALIDATION_ERROR` |
+| 404 | `OAUTH_PROVIDER_DISABLED` |
+| 500 | `INTERNAL_ERROR` |
+| 503 | `OAUTH_FLOW_BUSY` |
+
+## GET /api/v1/auth/oauth/{provider}/callback
+
+接收 GitHub / Google 浏览器回调，消费一次性授权状态并完成登录建档或账号绑定，随后以 `302 Found` 跳转至 Web 结果页。
+
+**请求参数**
+
+| 字段 | 类型 | 位置(body/query/path/header) | 必填 | 说明（枚举须写全映射） |
+| --- | --- | --- | --- | --- |
+| provider | string | path | ✅ | 第三方提供方：`github`、`google` |
+| state | string | query | ✅ | 发起授权时生成的一次性状态，与提供方、PKCE verifier、用途及回跳路径绑定 |
+| code | string | query | ❌ | 提供方授权成功时返回的授权码，由后端交换外部身份 |
+| error | string | query | ❌ | 提供方拒绝授权时返回的错误，`access_denied` 映射为 `OAUTH_PROVIDER_DENIED` |
+
+**响应示例**
+
+回调不返回 JSON 信封，而是重定向到 `{oauth.web_base_url}/auth/oauth/callback`：
+
+```text
+登录成功：?status=success&return_to=%2Fcheckout#code=<60 秒有效的一次性交换码>
+绑定成功：?status=bound&provider=github
+失败：?status=error&error=OAUTH_STATE_INVALID&intent=login&provider=github
+```
+
+**错误码**
+
+以下业务码通过重定向地址的 `error` 查询参数返回，HTTP 跳转状态均为 `302`。
+
+| 状态码 | 错误码 |
+| --- | --- |
+| 302 | `OAUTH_PROVIDER_DISABLED` |
+| 302 | `OAUTH_STATE_INVALID` |
+| 302 | `OAUTH_PROVIDER_DENIED` |
+| 302 | `OAUTH_PROVIDER_ERROR` |
+| 302 | `OAUTH_FLOW_BUSY` |
+| 302 | `ACCOUNT_DISABLED` |
+| 302 | `OAUTH_IDENTITY_ALREADY_BOUND` |
+| 302 | `OAUTH_PROVIDER_ALREADY_BOUND` |
+| 302 | `INTERNAL_ERROR` |
+
+## POST /api/v1/auth/oauth/exchange
+
+使用回调下发的一次性交换码换取双 JWT 会话；交换码约 60 秒有效、仅可消费一次，首次兑换时创建独立会话。
+
+**请求参数**
+
+| 字段 | 类型 | 位置(body/query/path/header) | 必填 | 说明（枚举须写全映射） |
+| --- | --- | --- | --- | --- |
+| code | string | body | ✅ | 回调地址片段中的一次性交换码 |
+
+**响应示例**
+
+```json
+{
+  "code": "SUCCESS",
+  "message": "响应成功",
+  "data": {
+    "access_token": "<jwt-access-token>",
+    "access_expires_at": "2026-12-18T12:30:00Z",
+    "refresh_token": "<jwt-refresh-token>",
+    "refresh_expires_at": "2026-12-25T12:00:00Z",
+    "account": {
+      "id": "3",
+      "username": "user_7k2m9q4x1c",
+      "nickname": "张三",
+      "avatar_path": "",
+      "account_type": "USER",
+      "role": "USER",
+      "status": "ACTIVE",
+      "auth_methods": ["github"],
+      "created_at": "2026-12-18T12:00:00Z"
+    }
+  }
+}
+```
+
+**错误码**
+
+| 状态码 | 错误码 |
+| --- | --- |
+| 400 | `BAD_REQUEST` |
+| 400 | `VALIDATION_ERROR` |
+| 401 | `OAUTH_EXCHANGE_CODE_INVALID` |
+| 403 | `ACCOUNT_DISABLED` |
+| 500 | `INTERNAL_ERROR` |
+
+## POST /api/v1/auth/oauth/{provider}/binding
+
+已登录的 C 端账号发起第三方绑定授权，返回第三方授权地址；绑定结果由同一回调接口跳转回 Web 账号安全页。
+
+**请求参数**
+
+| 字段 | 类型 | 位置(body/query/path/header) | 必填 | 说明（枚举须写全映射） |
+| --- | --- | --- | --- | --- |
+| Authorization | string | header | ✅ | C 端 `Bearer <access_token>`（需 `account_type = USER`） |
+| provider | string | path | ✅ | 第三方提供方：`github`、`google`，必须已启用 |
+
+**响应示例**
+
+```json
+{
+  "code": "SUCCESS",
+  "message": "响应成功",
+  "data": {
+    "authorize_url": "https://github.com/login/oauth/authorize?client_id=...&state=...&code_challenge=...&code_challenge_method=S256"
+  }
+}
+```
+
+**错误码**
+
+| 状态码 | 错误码 |
+| --- | --- |
+| 401 | `UNAUTHORIZED` |
+| 401 | `TOKEN_EXPIRED` |
+| 403 | `ACCOUNT_DISABLED` |
+| 403 | `FORBIDDEN` |
+| 404 | `OAUTH_PROVIDER_DISABLED` |
+| 500 | `INTERNAL_ERROR` |
+| 503 | `OAUTH_FLOW_BUSY` |
+
+## DELETE /api/v1/auth/oauth/{provider}/binding
+
+解除当前 C 端账号指定提供方的第三方绑定；必须至少保留一种可用登录方式，未绑定时幂等成功，提供方停用后仍可解绑既有绑定。
+
+**请求参数**
+
+| 字段 | 类型 | 位置(body/query/path/header) | 必填 | 说明（枚举须写全映射） |
+| --- | --- | --- | --- | --- |
+| Authorization | string | header | ✅ | C 端 `Bearer <access_token>`（需 `account_type = USER`） |
+| provider | string | path | ✅ | 已绑定的第三方提供方：`github`、`google` |
+
+**响应示例**
+
+```json
+{
+  "code": "SUCCESS",
+  "message": "响应成功"
+}
+```
+
+**错误码**
+
+| 状态码 | 错误码 |
+| --- | --- |
+| 400 | `VALIDATION_ERROR` |
+| 401 | `UNAUTHORIZED` |
+| 401 | `TOKEN_EXPIRED` |
+| 403 | `ACCOUNT_DISABLED` |
+| 409 | `LAST_AUTH_METHOD` |
 | 500 | `INTERNAL_ERROR` |
