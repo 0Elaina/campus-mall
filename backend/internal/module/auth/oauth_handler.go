@@ -49,6 +49,9 @@ func (h *Handler) OAuthAuthorize(c *gin.Context) {
 // @Summary 第三方授权回调
 // @Tags Auth
 // @Param provider path string true "第三方提供方(github/google)"
+// @Param state query string true "一次性授权状态"
+// @Param code query string false "提供方授权码"
+// @Param error query string false "提供方返回的错误"
 // @Success 302 "跳转至 Web 结果页"
 // @Router /auth/oauth/{provider}/callback [get]
 func (h *Handler) OAuthCallback(c *gin.Context) {
