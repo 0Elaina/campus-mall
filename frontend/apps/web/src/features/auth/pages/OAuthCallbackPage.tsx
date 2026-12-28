@@ -4,6 +4,7 @@ import {
   applyAuthSessionIfSignedOut,
   isApiError,
   resolveSafeRedirect,
+  type OAuthProvider,
 } from '@campus-mall/shared'
 import { Button } from '@campus-mall/ui/components/button'
 import { useMutation } from '@tanstack/react-query'
@@ -21,16 +22,16 @@ type CallbackPhase =
   | { kind: 'working'; message: string }
   | { kind: 'error'; message: string; backTo: string; backLabel: string }
 
+type CallbackError = Extract<CallbackPhase, { kind: 'error' }>
+
 const DEFAULT_ERROR_MESSAGE = '第三方登录未完成，请重试'
 
 export function OAuthCallbackPage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const startedRef = useRef(false)
-  const [phase, setPhase] = useState<CallbackPhase>({
-    kind: 'working',
-    message: '正在确认第三方授权结果',
-  })
+  const session = useAuthStore((state) => state.session)
+  const [asyncError, setAsyncError] = useState<CallbackError | null>(null)
 
   const status = searchParams.get('status')
   const errorCode = searchParams.get('error')
@@ -41,11 +42,31 @@ export function OAuthCallbackPage() {
     searchParams.get('return_to'),
     '/',
   )
+  const [exchangeCode] = useState(() =>
+    status === 'success'
+      ? new URLSearchParams(window.location.hash.slice(1)).get('code')
+      : null,
+  )
 
   const exchangeMutation = useMutation({
     mutationFn: (code: string) => authApi.exchangeOAuthCode(code),
     meta: { silentError: true },
   })
+
+  const staticError = deriveStaticCallbackError({
+    status,
+    hasExchangeCode: Boolean(exchangeCode),
+    hasSession: Boolean(session),
+    errorCode,
+    intent,
+    provider,
+  })
+  const phase: CallbackPhase = asyncError ??
+    staticError ?? {
+      kind: 'working',
+      message:
+        status === 'bound' ? '正在同步账号登录方式' : '正在建立登录会话',
+    }
 
   useEffect(() => {
     if (startedRef.current) {
@@ -53,26 +74,13 @@ export function OAuthCallbackPage() {
     }
     startedRef.current = true
 
-    if (status === 'success') {
-      const code = new URLSearchParams(window.location.hash.slice(1)).get(
-        'code',
-      )
+    if (status === 'success' && exchangeCode) {
       window.history.replaceState(
         null,
         '',
         `${window.location.pathname}${window.location.search}`,
       )
-      if (!code) {
-        setPhase({
-          kind: 'error',
-          message: '缺少登录交换码，请重新登录',
-          backTo: '/login',
-          backLabel: '返回登录',
-        })
-        return
-      }
-      setPhase({ kind: 'working', message: '正在建立登录会话' })
-      exchangeMutation.mutate(code, {
+      exchangeMutation.mutate(exchangeCode, {
         onSuccess: (session) => {
           if (!applyAuthSessionIfSignedOut(useAuthStore, session)) {
             toast.info('当前已有登录账号，未切换登录状态')
@@ -85,7 +93,7 @@ export function OAuthCallbackPage() {
           void navigate(returnPath, { replace: true })
         },
         onError: (error) => {
-          setPhase({
+          setAsyncError({
             kind: 'error',
             message: isApiError(error)
               ? error.message
@@ -98,18 +106,8 @@ export function OAuthCallbackPage() {
       return
     }
 
-    if (status === 'bound') {
-      if (!useAuthStore.getState().session) {
-        setPhase({
-          kind: 'error',
-          message: '请先登录后再管理第三方绑定',
-          backTo: '/login',
-          backLabel: '前往登录',
-        })
-        return
-      }
+    if (status === 'bound' && session) {
       const label = provider ? AUTH_METHOD_LABELS[provider] : '第三方账号'
-      setPhase({ kind: 'working', message: '正在同步账号登录方式' })
       void authApi
         .getMe()
         .then((account) => {
@@ -119,7 +117,7 @@ export function OAuthCallbackPage() {
         })
         .catch((error: unknown) => {
           const detail = isApiError(error) ? `：${error.message}` : ''
-          setPhase({
+          setAsyncError({
             kind: 'error',
             message: `绑定结果已返回，但刷新账号信息失败${detail}`,
             backTo: '/profile?tab=security',
@@ -128,24 +126,14 @@ export function OAuthCallbackPage() {
         })
       return
     }
-
-    const bindingFlow = intent === 'bind' && Boolean(useAuthStore.getState().session)
-    setPhase({
-      kind: 'error',
-      message:
-        status === 'error'
-          ? getOAuthErrorMessage(errorCode, provider)
-          : DEFAULT_ERROR_MESSAGE,
-      backTo: bindingFlow ? '/profile?tab=security' : '/login',
-      backLabel: bindingFlow ? '返回账号安全' : '返回登录',
-    })
   }, [
     errorCode,
+    exchangeCode,
     exchangeMutation,
-    intent,
     navigate,
     provider,
     returnPath,
+    session,
     status,
   ])
 
@@ -184,4 +172,53 @@ export function OAuthCallbackPage() {
       </div>
     </AuthSplitCard>
   )
+}
+
+interface StaticCallbackErrorInput {
+  status: string | null
+  hasExchangeCode: boolean
+  hasSession: boolean
+  errorCode: string | null
+  intent: string | null
+  provider: OAuthProvider | null
+}
+
+function deriveStaticCallbackError({
+  status,
+  hasExchangeCode,
+  hasSession,
+  errorCode,
+  intent,
+  provider,
+}: StaticCallbackErrorInput): CallbackError | null {
+  if (status === 'success') {
+    return hasExchangeCode
+      ? null
+      : {
+          kind: 'error',
+          message: '缺少登录交换码，请重新登录',
+          backTo: '/login',
+          backLabel: '返回登录',
+        }
+  }
+  if (status === 'bound') {
+    return hasSession
+      ? null
+      : {
+          kind: 'error',
+          message: '请先登录后再管理第三方绑定',
+          backTo: '/login',
+          backLabel: '前往登录',
+        }
+  }
+  const bindingFlow = intent === 'bind' && hasSession
+  return {
+    kind: 'error',
+    message:
+      status === 'error'
+        ? getOAuthErrorMessage(errorCode, provider)
+        : DEFAULT_ERROR_MESSAGE,
+    backTo: bindingFlow ? '/profile?tab=security' : '/login',
+    backLabel: bindingFlow ? '返回账号安全' : '返回登录',
+  }
 }
