@@ -28,18 +28,22 @@ type SessionRevoker interface {
 
 // Service 封装账号个人自助操作与账号管控逻辑。
 type Service struct {
-	db       *gorm.DB
-	repo     *Repo
-	sessions SessionRevoker
-	store    *filestore.LocalStore
+	db         *gorm.DB
+	repo       *Repo
+	identities *IdentityRepo
+	sessions   SessionRevoker
+	store      *filestore.LocalStore
+	oauth      OAuthProviderAvailability
 }
 
-func NewService(db *gorm.DB, repo *Repo, sessions SessionRevoker, store *filestore.LocalStore) *Service {
+func NewService(db *gorm.DB, repo *Repo, identities *IdentityRepo, sessions SessionRevoker, store *filestore.LocalStore, oauth OAuthProviderAvailability) *Service {
 	return &Service{
-		db:       db,
-		repo:     repo,
-		sessions: sessions,
-		store:    store,
+		db:         db,
+		repo:       repo,
+		identities: identities,
+		sessions:   sessions,
+		store:      store,
+		oauth:      oauth,
 	}
 }
 
@@ -134,7 +138,10 @@ func (s *Service) ChangePassword(ctx context.Context, accountID int64, oldPasswo
 		return err
 	}
 
-	if !pkgauth.VerifyPassword(account.PasswordHash, oldPassword) {
+	if !account.HasPassword() {
+		return bizerr.New(PASSWORD_NOT_CONFIGURED)
+	}
+	if !pkgauth.VerifyPassword(*account.PasswordHash, oldPassword) {
 		return bizerr.New(INVALID_OLD_PASSWORD)
 	}
 	if oldPassword == newPassword {
@@ -146,7 +153,7 @@ func (s *Service) ChangePassword(ctx context.Context, accountID int64, oldPasswo
 		return err
 	}
 
-	oldPasswordHash := account.PasswordHash
+	oldPasswordHash := *account.PasswordHash
 	now := timex.NowUTC()
 	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		txRepo := s.repo.WithTx(tx)

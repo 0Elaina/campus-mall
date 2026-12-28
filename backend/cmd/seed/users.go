@@ -72,7 +72,7 @@ func seedUsers(ctx context.Context, tx *gorm.DB, now time.Time) (map[string]seed
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			acc = account.UserAccount{
 				Username:     spec.Username,
-				PasswordHash: passwordHash,
+				PasswordHash: &passwordHash,
 				Nickname:     spec.Nickname,
 				AccountType:  pkgauth.AccountTypeUser,
 				Role:         pkgauth.RoleUser,

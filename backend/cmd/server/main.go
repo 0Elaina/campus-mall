@@ -27,6 +27,7 @@ import (
 	pkgauth "github.com/0Elaina/campus-mall/backend/internal/pkg/auth"
 	"github.com/0Elaina/campus-mall/backend/internal/pkg/filestore"
 	"github.com/0Elaina/campus-mall/backend/internal/pkg/logger"
+	oauthpkg "github.com/0Elaina/campus-mall/backend/internal/pkg/oauth"
 	"github.com/0Elaina/campus-mall/backend/internal/pkg/scheduler"
 	"github.com/0Elaina/campus-mall/backend/internal/router"
 	"github.com/0Elaina/campus-mall/backend/migrations"
@@ -100,12 +101,22 @@ func run(configPath string) error {
 	}
 
 	accountRepo := account.NewRepo(db)
+	identityRepo := account.NewIdentityRepo(db)
 	sessionRepo := authmod.NewSessionRepo(db)
-	authSvc := authmod.NewService(db, accountRepo, sessionRepo, tokens)
+	oauthRegistry, err := oauthpkg.NewRegistry(cfg.OAuth)
+	if err != nil {
+		return fmt.Errorf("初始化第三方登录失败: %w", err)
+	}
+	accountSvc := account.NewService(db, accountRepo, identityRepo, sessionRepo, store, oauthRegistry)
+	oauthFlows := authmod.NewOAuthFlowStore(cfg.OAuth.StateTTL, cfg.OAuth.ExchangeTTL)
+	authSvc := authmod.NewService(db, accountRepo, identityRepo, accountSvc, sessionRepo, tokens, &authmod.OAuthDependencies{
+		Config:    cfg.OAuth,
+		Providers: oauthRegistry,
+		Flows:     oauthFlows,
+	})
 	if err := authSvc.EnsureSeedAccount(context.Background(), cfg.Seed, pkgauth.AccountTypeAdmin, pkgauth.RoleAdmin); err != nil {
 		return fmt.Errorf("引导初始账号失败: %w", err)
 	}
-	accountSvc := account.NewService(db, accountRepo, sessionRepo, store)
 
 	orderRepo := order.NewRepo(db)
 

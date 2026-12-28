@@ -13,6 +13,7 @@ import (
 	"github.com/0Elaina/campus-mall/backend/internal/pkg/auth"
 	"github.com/0Elaina/campus-mall/backend/internal/pkg/filestore"
 	"github.com/0Elaina/campus-mall/backend/internal/pkg/logger"
+	oauthpkg "github.com/0Elaina/campus-mall/backend/internal/pkg/oauth"
 	"github.com/0Elaina/campus-mall/backend/internal/pkg/strx"
 )
 
@@ -31,6 +32,7 @@ type Config struct {
 	Upload   filestore.Config `mapstructure:"upload"`
 	Order    OrderConfig      `mapstructure:"order"`
 	AI       AIConfig         `mapstructure:"ai"`
+	OAuth    oauthpkg.Config  `mapstructure:"oauth"`
 	Log      logger.Options   `mapstructure:"log"`
 }
 
@@ -136,6 +138,17 @@ func setDefaults(v *viper.Viper) {
 	v.SetDefault("ai.timeout", 30*time.Second)
 	v.SetDefault("ai.max_tool_steps", 4)
 
+	v.SetDefault("oauth.web_base_url", oauthpkg.DefaultWebBaseURL)
+	v.SetDefault("oauth.callback_base_url", oauthpkg.DefaultCallbackBaseURL)
+	v.SetDefault("oauth.state_ttl", oauthpkg.DefaultStateTTL)
+	v.SetDefault("oauth.exchange_ttl", oauthpkg.DefaultExchangeTTL)
+	v.SetDefault("oauth.github.enabled", false)
+	v.SetDefault("oauth.github.client_id", "")
+	v.SetDefault("oauth.github.client_secret", "")
+	v.SetDefault("oauth.google.enabled", false)
+	v.SetDefault("oauth.google.client_id", "")
+	v.SetDefault("oauth.google.client_secret", "")
+
 	v.SetDefault("log.level", "info")
 	v.SetDefault("log.format", "text")
 	v.SetDefault("log.console", true)
@@ -185,6 +198,9 @@ func (c *Config) validate() error {
 		if c.AI.MaxToolSteps < 1 || c.AI.MaxToolSteps > 10 {
 			return errors.New("ai.max_tool_steps 必须在 1 到 10 之间")
 		}
+	}
+	if err := c.OAuth.Validate(); err != nil {
+		return err
 	}
 	return nil
 }

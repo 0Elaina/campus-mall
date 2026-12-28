@@ -27,7 +27,7 @@ func RequestLogger() gin.HandlerFunc {
 			"client_ip", c.ClientIP(),
 		}
 		if rawQuery != "" {
-			attrs = append(attrs, "query", rawQuery)
+			attrs = append(attrs, "query", redactSensitiveQuery(rawQuery))
 		}
 
 		ctx := c.Request.Context()

@@ -26,6 +26,10 @@ export type AccountType = 'USER' | 'ADMIN'
 
 export type AccountStatus = 'ACTIVE' | 'DISABLED'
 
+export type AuthMethod = 'password' | 'github' | 'google'
+
+export type OAuthProvider = Exclude<AuthMethod, 'password'>
+
 export interface Account {
   id: string
   username: string
@@ -34,6 +38,7 @@ export interface Account {
   account_type: AccountType
   role: string
   status: AccountStatus
+  auth_methods: AuthMethod[]
   created_at: string
 }
 

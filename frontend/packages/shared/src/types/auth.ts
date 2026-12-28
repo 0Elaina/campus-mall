@@ -1,4 +1,4 @@
-import type { AccountStatus, PageQuery } from './api'
+import type { AccountStatus, AuthMethod, OAuthProvider, PageQuery } from './api'
 import { IMAGE_UPLOAD_RULES } from '../utils/media'
 
 export const CREDENTIAL_RULES = {
@@ -14,6 +14,17 @@ export const ACCOUNT_ADMIN_RULES = {
   batchStatusMax: 50,
   pageSize: 20,
 } as const
+
+export const AUTH_METHOD_LABELS: Record<AuthMethod, string> = {
+  password: '密码',
+  github: 'GitHub',
+  google: 'Google',
+}
+
+export const OAUTH_PROVIDER_ORDER: readonly OAuthProvider[] = [
+  'github',
+  'google',
+]
 
 /** @deprecated 请直接使用 IMAGE_UPLOAD_RULES */
 export const AVATAR_RULES = {
@@ -32,6 +43,23 @@ export interface RegisterPayload {
   username: string
   password: string
   nickname?: string
+}
+
+export interface OAuthProvidersResult {
+  providers: OAuthProvider[]
+}
+
+export interface OAuthAuthorizePayload {
+  return_to?: string
+}
+
+export interface OAuthAuthorizeResult {
+  authorize_url: string
+  state: string
+}
+
+export interface OAuthExchangePayload {
+  code: string
 }
 
 export interface UpdateProfilePayload {

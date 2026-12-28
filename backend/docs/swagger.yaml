@@ -14,6 +14,10 @@ definitions:
     properties:
       account_type:
         $ref: '#/definitions/github_com_0Elaina_campus-mall_backend_internal_pkg_auth.AccountType'
+      auth_methods:
+        items:
+          $ref: '#/definitions/github_com_0Elaina_campus-mall_backend_internal_pkg_auth.AuthMethod'
+        type: array
       avatar_path:
         type: string
       created_at:
@@ -64,6 +68,16 @@ definitions:
     x-enum-varnames:
     - AccountTypeUser
     - AccountTypeAdmin
+  github_com_0Elaina_campus-mall_backend_internal_pkg_auth.AuthMethod:
+    enum:
+    - password
+    - github
+    - google
+    type: string
+    x-enum-varnames:
+    - AuthMethodPassword
+    - AuthMethodGitHub
+    - AuthMethodGoogle
   github_com_0Elaina_campus-mall_backend_internal_pkg_auth.Role:
     enum:
     - USER
@@ -177,6 +191,10 @@ definitions:
     properties:
       account_type:
         $ref: '#/definitions/github_com_0Elaina_campus-mall_backend_internal_pkg_auth.AccountType'
+      auth_methods:
+        items:
+          $ref: '#/definitions/github_com_0Elaina_campus-mall_backend_internal_pkg_auth.AuthMethod'
+        type: array
       avatar_path:
         type: string
       created_at:
@@ -266,6 +284,39 @@ definitions:
         type: string
     required:
     - refresh_token
+    type: object
+  module_auth.OAuthAuthorizeRequest:
+    properties:
+      return_to:
+        type: string
+    type: object
+  module_auth.OAuthAuthorizeVO:
+    properties:
+      authorize_url:
+        type: string
+      state:
+        type: string
+    type: object
+  module_auth.OAuthBindConfirmRequest:
+    properties:
+      code:
+        type: string
+    required:
+    - code
+    type: object
+  module_auth.OAuthExchangeRequest:
+    properties:
+      code:
+        type: string
+    required:
+    - code
+    type: object
+  module_auth.OAuthProvidersVO:
+    properties:
+      providers:
+        items:
+          $ref: '#/definitions/github_com_0Elaina_campus-mall_backend_internal_pkg_auth.AuthMethod'
+        type: array
     type: object
   module_auth.RefreshRequest:
     properties:
@@ -1897,6 +1948,165 @@ paths:
       security:
       - BearerAuth: []
       summary: 获取当前账号信息
+      tags:
+      - Auth
+  /auth/oauth/{provider}/authorize:
+    post:
+      parameters:
+      - description: 第三方提供方(github/google)
+        in: path
+        name: provider
+        required: true
+        type: string
+      - description: 登录后站内回跳路径
+        in: body
+        name: body
+        schema:
+          $ref: '#/definitions/module_auth.OAuthAuthorizeRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_0Elaina_campus-mall_backend_internal_pkg_apiresponse.ApiResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/module_auth.OAuthAuthorizeVO'
+              type: object
+      summary: 发起第三方登录授权
+      tags:
+      - Auth
+  /auth/oauth/{provider}/binding:
+    delete:
+      parameters:
+      - description: 第三方提供方(github/google)
+        in: path
+        name: provider
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_0Elaina_campus-mall_backend_internal_pkg_apiresponse.ApiResponse'
+      security:
+      - BearerAuth: []
+      summary: 解除第三方账号绑定
+      tags:
+      - Auth
+    post:
+      parameters:
+      - description: 第三方提供方(github/google)
+        in: path
+        name: provider
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_0Elaina_campus-mall_backend_internal_pkg_apiresponse.ApiResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/module_auth.OAuthAuthorizeVO'
+              type: object
+      security:
+      - BearerAuth: []
+      summary: 发起第三方账号绑定
+      tags:
+      - Auth
+  /auth/oauth/{provider}/binding/confirm:
+    post:
+      parameters:
+      - description: 第三方提供方(github/google)
+        in: path
+        name: provider
+        required: true
+        type: string
+      - description: 一次性待确认凭证
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/module_auth.OAuthBindConfirmRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_0Elaina_campus-mall_backend_internal_pkg_apiresponse.ApiResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_0Elaina_campus-mall_backend_internal_module_account.VO'
+              type: object
+      security:
+      - BearerAuth: []
+      summary: 确认第三方账号绑定
+      tags:
+      - Auth
+  /auth/oauth/{provider}/callback:
+    get:
+      parameters:
+      - description: 第三方提供方(github/google)
+        in: path
+        name: provider
+        required: true
+        type: string
+      - description: 一次性授权状态
+        in: query
+        name: state
+        required: true
+        type: string
+      - description: 提供方授权码
+        in: query
+        name: code
+        type: string
+      - description: 提供方返回的错误
+        in: query
+        name: error
+        type: string
+      responses:
+        "302":
+          description: 跳转至 Web 结果页
+      summary: 第三方授权回调
+      tags:
+      - Auth
+  /auth/oauth/exchange:
+    post:
+      parameters:
+      - description: 一次性登录交换码
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/module_auth.OAuthExchangeRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_0Elaina_campus-mall_backend_internal_pkg_apiresponse.ApiResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/module_auth.ResultVO'
+              type: object
+      summary: 兑换第三方登录会话
+      tags:
+      - Auth
+  /auth/oauth/providers:
+    get:
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_0Elaina_campus-mall_backend_internal_pkg_apiresponse.ApiResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/module_auth.OAuthProvidersVO'
+              type: object
+      summary: 查询已启用的第三方登录方式
       tags:
       - Auth
   /auth/refresh:

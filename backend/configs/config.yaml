@@ -42,6 +42,21 @@ ai:
   timeout: "30s"
   max_tool_steps: 4
 
+oauth:
+  # C 端第三方登录; 默认关闭, 启用后请在 configs/config.local.yaml 或环境变量中配置对应提供方的 client_id 与 client_secret
+  web_base_url: "http://localhost:5173"
+  callback_base_url: "http://localhost:8080"
+  state_ttl: "10m"
+  exchange_ttl: "60s"
+  github:
+    enabled: false
+    client_id: ""
+    client_secret: ""
+  google:
+    enabled: false
+    client_id: ""
+    client_secret: ""
+
 log:
   level: "info"
   format: "text"

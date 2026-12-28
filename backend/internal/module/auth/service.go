@@ -45,24 +45,31 @@ type TokenPair struct {
 
 // Result 认证成功后的账号与令牌聚合结果。
 type Result struct {
-	Account *account.UserAccount
-	Tokens  TokenPair
+	Account     *account.UserAccount
+	AuthMethods []pkgauth.AuthMethod
+	Tokens      TokenPair
 }
 
 // Service 封装账号注册、登录、会话刷新、登出与清理逻辑。
 type Service struct {
-	db       *gorm.DB
-	accounts *account.Repo
-	sessions *SessionRepo
-	tokens   *pkgauth.TokenManager
+	db         *gorm.DB
+	accounts   *account.Repo
+	identities *account.IdentityRepo
+	accountSvc *account.Service
+	sessions   *SessionRepo
+	tokens     *pkgauth.TokenManager
+	oauth      *OAuthDependencies
 }
 
-func NewService(db *gorm.DB, accounts *account.Repo, sessions *SessionRepo, tokens *pkgauth.TokenManager) *Service {
+func NewService(db *gorm.DB, accounts *account.Repo, identities *account.IdentityRepo, accountSvc *account.Service, sessions *SessionRepo, tokens *pkgauth.TokenManager, oauth *OAuthDependencies) *Service {
 	return &Service{
-		db:       db,
-		accounts: accounts,
-		sessions: sessions,
-		tokens:   tokens,
+		db:         db,
+		accounts:   accounts,
+		identities: identities,
+		accountSvc: accountSvc,
+		sessions:   sessions,
+		tokens:     tokens,
+		oauth:      oauth,
 	}
 }
 
@@ -91,7 +98,7 @@ func (s *Service) Register(ctx context.Context, in RegisterInput) (*Result, erro
 
 	acc := &account.UserAccount{
 		Username:     username,
-		PasswordHash: passwordHash,
+		PasswordHash: &passwordHash,
 		Nickname:     nickname,
 		AvatarPath:   "",
 		AccountType:  pkgauth.AccountTypeUser,
@@ -118,6 +125,7 @@ func (s *Service) Register(ctx context.Context, in RegisterInput) (*Result, erro
 	if err != nil {
 		return nil, err
 	}
+	result.AuthMethods = []pkgauth.AuthMethod{pkgauth.AuthMethodPassword}
 	return result, nil
 }
 
@@ -132,14 +140,14 @@ func (s *Service) Login(ctx context.Context, in LoginInput) (*Result, error) {
 		return nil, fmt.Errorf("查询账号失败: %w", err)
 	}
 
-	if acc.AccountType != in.ExpectedAccountType || !pkgauth.VerifyPassword(acc.PasswordHash, in.Password) {
+	if acc.AccountType != in.ExpectedAccountType || !acc.HasPassword() || !pkgauth.VerifyPassword(*acc.PasswordHash, in.Password) {
 		return nil, bizerr.New(INVALID_CREDENTIALS)
 	}
 	if !acc.IsActive() {
 		return nil, bizerr.New(account.ACCOUNT_DISABLED)
 	}
 
-	verifiedHash := acc.PasswordHash
+	verifiedHash := *acc.PasswordHash
 	var result *Result
 	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		latest, err := s.accounts.WithTx(tx).FindByID(ctx, acc.ID)
@@ -149,14 +157,14 @@ func (s *Service) Login(ctx context.Context, in LoginInput) (*Result, error) {
 			}
 			return fmt.Errorf("复查账号状态失败: %w", err)
 		}
-		if latest.AccountType != in.ExpectedAccountType || latest.PasswordHash != verifiedHash {
+		if latest.AccountType != in.ExpectedAccountType || !latest.HasPassword() || *latest.PasswordHash != verifiedHash {
 			return bizerr.New(INVALID_CREDENTIALS)
 		}
 		if !latest.IsActive() {
 			return bizerr.New(account.ACCOUNT_DISABLED)
 		}
 
-		issued, err := s.issueSession(ctx, s.sessions.WithTx(tx), latest)
+		issued, err := s.issueSessionWithAuthMethods(ctx, tx, latest)
 		if err != nil {
 			return err
 		}
@@ -187,7 +195,19 @@ func (s *Service) Refresh(ctx context.Context, refreshToken string) (*Result, er
 		return nil, bizerr.New(account.ACCOUNT_DISABLED)
 	}
 
+	methods, err := s.AuthMethods(ctx, acc)
+	if err != nil {
+		return nil, err
+	}
 	newRefreshToken, newTokenID, newRefreshExpiresAt, err := s.tokens.GenerateRefreshToken(acc.ID)
+	if err != nil {
+		return nil, err
+	}
+	accessToken, accessExpiresAt, err := s.tokens.GenerateAccessToken(pkgauth.Principal{
+		UserID:      acc.ID,
+		AccountType: acc.AccountType,
+		Role:        acc.Role,
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -199,18 +219,9 @@ func (s *Service) Refresh(ctx context.Context, refreshToken string) (*Result, er
 	if !rotated {
 		return nil, bizerr.New(INVALID_REFRESH_TOKEN)
 	}
-
-	accessToken, accessExpiresAt, err := s.tokens.GenerateAccessToken(pkgauth.Principal{
-		UserID:      acc.ID,
-		AccountType: acc.AccountType,
-		Role:        acc.Role,
-	})
-	if err != nil {
-		return nil, err
-	}
-
 	return &Result{
-		Account: acc,
+		Account:     acc,
+		AuthMethods: methods,
 		Tokens: TokenPair{
 			AccessToken:      accessToken,
 			AccessExpiresAt:  accessExpiresAt,
@@ -218,6 +229,11 @@ func (s *Service) Refresh(ctx context.Context, refreshToken string) (*Result, er
 			RefreshExpiresAt: newRefreshExpiresAt,
 		},
 	}, nil
+}
+
+// AuthMethods 读取账号最新的可用登录方式，供认证响应统一携带。
+func (s *Service) AuthMethods(ctx context.Context, acc *account.UserAccount) ([]pkgauth.AuthMethod, error) {
+	return s.accountSvc.AuthMethods(ctx, acc)
 }
 
 // Logout 吊销给定刷新令牌对应的会话。
@@ -293,4 +309,18 @@ func (s *Service) issueSession(ctx context.Context, sessions *SessionRepo, acc *
 			RefreshExpiresAt: refreshExpiresAt,
 		},
 	}, nil
+}
+
+// issueSessionWithAuthMethods 在调用方事务内查询账号登录方式并创建会话，避免会话提交后装配失败。
+func (s *Service) issueSessionWithAuthMethods(ctx context.Context, tx *gorm.DB, acc *account.UserAccount) (*Result, error) {
+	identities, err := s.identities.WithTx(tx).ListByAccountID(ctx, acc.ID)
+	if err != nil {
+		return nil, fmt.Errorf("查询账号登录方式失败: %w", err)
+	}
+	issued, err := s.issueSession(ctx, s.sessions.WithTx(tx), acc)
+	if err != nil {
+		return nil, err
+	}
+	issued.AuthMethods = account.ResolveAuthMethods(acc, identities)
+	return issued, nil
 }

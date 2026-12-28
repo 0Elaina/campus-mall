@@ -51,7 +51,7 @@ func (s *Service) EnsureSeedAccount(ctx context.Context, cfg config.SeedConfig, 
 
 	acc := &account.UserAccount{
 		Username:     username,
-		PasswordHash: passwordHash,
+		PasswordHash: &passwordHash,
 		Nickname:     nickname,
 		AvatarPath:   "",
 		AccountType:  accountType,

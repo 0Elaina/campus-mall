@@ -28,19 +28,22 @@ import {
   UserRound,
   Wallet,
 } from 'lucide-react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
+import { AccountSecurity } from '@/features/account/components/AccountSecurity'
 import { ProfileForm } from '@/features/account/components/ProfileForm'
-import { SecurityForm } from '@/features/account/components/SecurityForm'
 import { useAuthStore } from '@/lib/runtime'
 
 export function ProfilePage() {
   const account = useAuthStore((state) => state.session?.account)
+  const [searchParams] = useSearchParams()
 
   if (!account) {
     return null
   }
 
   const avatarSrc = resolveMediaUrl(account.avatar_path)
+  const defaultTab =
+    searchParams.get('tab') === 'security' ? 'security' : 'profile'
 
   return (
     <motion.div
@@ -129,7 +132,7 @@ export function ProfilePage() {
         variants={prismRiseVariants(14)}
         className="glass-card rounded-[2rem] p-5 sm:p-7"
       >
-        <Tabs defaultValue="profile" className="space-y-6">
+        <Tabs defaultValue={defaultTab} className="space-y-6">
           <TabsList className="h-11 rounded-full border border-white/80 bg-white/65 p-1">
             <TabsTrigger
               value="profile"
@@ -151,7 +154,7 @@ export function ProfilePage() {
             <ProfileForm />
           </TabsContent>
           <TabsContent value="security" className="mt-0">
-            <SecurityForm />
+            <AccountSecurity account={account} />
           </TabsContent>
         </Tabs>
       </motion.section>

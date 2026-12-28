@@ -1794,6 +1794,280 @@ const docTemplate = `{
                 }
             }
         },
+        "/auth/oauth/exchange": {
+            "post": {
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "兑换第三方登录会话",
+                "parameters": [
+                    {
+                        "description": "一次性登录交换码",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/module_auth.OAuthExchangeRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_0Elaina_campus-mall_backend_internal_pkg_apiresponse.ApiResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/module_auth.ResultVO"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/oauth/providers": {
+            "get": {
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "查询已启用的第三方登录方式",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_0Elaina_campus-mall_backend_internal_pkg_apiresponse.ApiResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/module_auth.OAuthProvidersVO"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/oauth/{provider}/authorize": {
+            "post": {
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "发起第三方登录授权",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "第三方提供方(github/google)",
+                        "name": "provider",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "登录后站内回跳路径",
+                        "name": "body",
+                        "in": "body",
+                        "schema": {
+                            "$ref": "#/definitions/module_auth.OAuthAuthorizeRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_0Elaina_campus-mall_backend_internal_pkg_apiresponse.ApiResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/module_auth.OAuthAuthorizeVO"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/oauth/{provider}/binding": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "发起第三方账号绑定",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "第三方提供方(github/google)",
+                        "name": "provider",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_0Elaina_campus-mall_backend_internal_pkg_apiresponse.ApiResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/module_auth.OAuthAuthorizeVO"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "解除第三方账号绑定",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "第三方提供方(github/google)",
+                        "name": "provider",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_0Elaina_campus-mall_backend_internal_pkg_apiresponse.ApiResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/oauth/{provider}/binding/confirm": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "确认第三方账号绑定",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "第三方提供方(github/google)",
+                        "name": "provider",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "一次性待确认凭证",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/module_auth.OAuthBindConfirmRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_0Elaina_campus-mall_backend_internal_pkg_apiresponse.ApiResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_0Elaina_campus-mall_backend_internal_module_account.VO"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/oauth/{provider}/callback": {
+            "get": {
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "第三方授权回调",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "第三方提供方(github/google)",
+                        "name": "provider",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "一次性授权状态",
+                        "name": "state",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "提供方授权码",
+                        "name": "code",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "提供方返回的错误",
+                        "name": "error",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "302": {
+                        "description": "跳转至 Web 结果页"
+                    }
+                }
+            }
+        },
         "/auth/refresh": {
             "post": {
                 "tags": [
@@ -2746,6 +3020,12 @@ const docTemplate = `{
                 "account_type": {
                     "$ref": "#/definitions/github_com_0Elaina_campus-mall_backend_internal_pkg_auth.AccountType"
                 },
+                "auth_methods": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_0Elaina_campus-mall_backend_internal_pkg_auth.AuthMethod"
+                    }
+                },
                 "avatar_path": {
                     "type": "string"
                 },
@@ -2818,6 +3098,19 @@ const docTemplate = `{
             "x-enum-varnames": [
                 "AccountTypeUser",
                 "AccountTypeAdmin"
+            ]
+        },
+        "github_com_0Elaina_campus-mall_backend_internal_pkg_auth.AuthMethod": {
+            "type": "string",
+            "enum": [
+                "password",
+                "github",
+                "google"
+            ],
+            "x-enum-varnames": [
+                "AuthMethodPassword",
+                "AuthMethodGitHub",
+                "AuthMethodGoogle"
             ]
         },
         "github_com_0Elaina_campus-mall_backend_internal_pkg_auth.Role": {
@@ -2991,6 +3284,12 @@ const docTemplate = `{
                 "account_type": {
                     "$ref": "#/definitions/github_com_0Elaina_campus-mall_backend_internal_pkg_auth.AccountType"
                 },
+                "auth_methods": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_0Elaina_campus-mall_backend_internal_pkg_auth.AuthMethod"
+                    }
+                },
                 "avatar_path": {
                     "type": "string"
                 },
@@ -3124,6 +3423,58 @@ const docTemplate = `{
             "properties": {
                 "refresh_token": {
                     "type": "string"
+                }
+            }
+        },
+        "module_auth.OAuthAuthorizeRequest": {
+            "type": "object",
+            "properties": {
+                "return_to": {
+                    "type": "string"
+                }
+            }
+        },
+        "module_auth.OAuthAuthorizeVO": {
+            "type": "object",
+            "properties": {
+                "authorize_url": {
+                    "type": "string"
+                },
+                "state": {
+                    "type": "string"
+                }
+            }
+        },
+        "module_auth.OAuthBindConfirmRequest": {
+            "type": "object",
+            "required": [
+                "code"
+            ],
+            "properties": {
+                "code": {
+                    "type": "string"
+                }
+            }
+        },
+        "module_auth.OAuthExchangeRequest": {
+            "type": "object",
+            "required": [
+                "code"
+            ],
+            "properties": {
+                "code": {
+                    "type": "string"
+                }
+            }
+        },
+        "module_auth.OAuthProvidersVO": {
+            "type": "object",
+            "properties": {
+                "providers": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_0Elaina_campus-mall_backend_internal_pkg_auth.AuthMethod"
+                    }
                 }
             }
         },

@@ -2,6 +2,7 @@ package auth
 
 import (
 	"github.com/0Elaina/campus-mall/backend/internal/module/account"
+	pkgauth "github.com/0Elaina/campus-mall/backend/internal/pkg/auth"
 	"github.com/0Elaina/campus-mall/backend/internal/pkg/timex"
 )
 
@@ -24,6 +25,27 @@ type LogoutRequest struct {
 	RefreshToken string `json:"refresh_token" binding:"required"`
 }
 
+type OAuthAuthorizeRequest struct {
+	ReturnTo string `json:"return_to"`
+}
+
+type OAuthAuthorizeVO struct {
+	AuthorizeURL string `json:"authorize_url"`
+	State        string `json:"state"`
+}
+
+type OAuthProvidersVO struct {
+	Providers []pkgauth.AuthMethod `json:"providers"`
+}
+
+type OAuthExchangeRequest struct {
+	Code string `json:"code" binding:"required"`
+}
+
+type OAuthBindConfirmRequest struct {
+	Code string `json:"code" binding:"required"`
+}
+
 // ResultVO 认证成功响应视图，包含双令牌与当前账号信息。
 type ResultVO struct {
 	AccessToken      string     `json:"access_token"`
@@ -40,6 +62,6 @@ func ResultVOOf(r *Result) ResultVO {
 		AccessExpiresAt:  timex.FormatRFC3339(r.Tokens.AccessExpiresAt),
 		RefreshToken:     r.Tokens.RefreshToken,
 		RefreshExpiresAt: timex.FormatRFC3339(r.Tokens.RefreshExpiresAt),
-		Account:          account.VOOf(r.Account),
+		Account:          account.VOOf(r.Account, r.AuthMethods),
 	}
 }

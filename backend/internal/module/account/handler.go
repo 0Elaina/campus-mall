@@ -51,8 +51,13 @@ func (h *Handler) UpdateProfile(c *gin.Context) {
 		apiresponse.Error(c, err)
 		return
 	}
+	methods, err := h.svc.AuthMethods(c.Request.Context(), account)
+	if err != nil {
+		apiresponse.Error(c, err)
+		return
+	}
 
-	apiresponse.Success(c, VOOf(account))
+	apiresponse.Success(c, VOOf(account, methods))
 }
 
 // UpdateAvatar 上传并更换当前登录账号头像
@@ -87,8 +92,13 @@ func (h *Handler) UpdateAvatar(c *gin.Context) {
 		apiresponse.Error(c, err)
 		return
 	}
+	methods, err := h.svc.AuthMethods(c.Request.Context(), account)
+	if err != nil {
+		apiresponse.Error(c, err)
+		return
+	}
 
-	apiresponse.Success(c, VOOf(account))
+	apiresponse.Success(c, VOOf(account, methods))
 }
 
 // ChangePassword 修改当前登录账号密码并吊销全部会话
@@ -148,7 +158,12 @@ func (h *Handler) List(accountType pkgauth.AccountType) gin.HandlerFunc {
 			return
 		}
 
-		apiresponse.Success(c, pagination.NewResult(VOsOf(res.Items), res.Total, query.Query))
+		methods, err := h.svc.AuthMethodsForAccounts(c.Request.Context(), res.Items)
+		if err != nil {
+			apiresponse.Error(c, err)
+			return
+		}
+		apiresponse.Success(c, pagination.NewResult(VOsOf(res.Items, methods), res.Total, query.Query))
 	}
 }
 

@@ -4,6 +4,13 @@ import { GuestOnly, RequireAuth } from '@/router/guards'
 
 export const router = createBrowserRouter([
   {
+    path: '/auth/oauth/callback',
+    lazy: async () => ({
+      Component: (await import('@/features/auth/pages/OAuthCallbackPage'))
+        .OAuthCallbackPage,
+    }),
+  },
+  {
     element: <GuestOnly />,
     children: [
       {

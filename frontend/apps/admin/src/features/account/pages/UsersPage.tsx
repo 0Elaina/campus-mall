@@ -166,7 +166,7 @@ export function UsersPage() {
                 C 端用户列表
               </h2>
               <p className="text-xs text-muted-foreground">
-                支持启停管控、密码重置，以及按需查看余额与人工调账
+                支持查看登录方式、启停管控与密码重置，以及按需查看余额与人工调账
               </p>
             </div>
           </div>

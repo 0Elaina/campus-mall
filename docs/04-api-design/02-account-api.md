@@ -25,6 +25,7 @@
     "account_type": "USER",
     "role": "USER",
     "status": "ACTIVE",
+    "auth_methods": ["password"],
     "created_at": "2026-12-18T12:00:00Z"
   }
 }
@@ -66,6 +67,7 @@
     "account_type": "USER",
     "role": "USER",
     "status": "ACTIVE",
+    "auth_methods": ["password"],
     "created_at": "2026-12-18T12:00:00Z"
   }
 }
@@ -83,7 +85,7 @@
 
 ## PUT /api/v1/account/password
 
-修改当前已认证账号密码（C 端与 B 端通用），成功后同事务吊销该账号全部有效会话，需重新登录。
+修改当前已认证账号密码（C 端与 B 端通用，仅限已设置本地密码的账号），成功后同事务吊销该账号全部有效会话，需重新登录；纯 OAuth 账号不支持设置或修改本地密码。
 
 **请求参数**
 
@@ -113,6 +115,7 @@
 | 401 | `UNAUTHORIZED` |
 | 401 | `TOKEN_EXPIRED` |
 | 403 | `ACCOUNT_DISABLED` |
+| 409 | `PASSWORD_NOT_CONFIGURED` |
 | 500 | `INTERNAL_ERROR` |
 
 ## GET /api/v1/admin/accounts
@@ -145,6 +148,7 @@ B 端分页查询与筛选 C 端（`USER`）账号列表，按账号 ID 倒序�
         "account_type": "USER",
         "role": "USER",
         "status": "ACTIVE",
+        "auth_methods": ["password", "github"],
         "created_at": "2026-12-18T12:00:00Z"
       }
     ],
@@ -204,7 +208,7 @@ B 端批量启用或禁用 C 端（`USER`）账号（单条操作传单元素数
 
 ## PUT /api/v1/admin/accounts/:id/password
 
-B 端重置指定 C 端（`USER`）账号登录密码，并同事务吊销其全部有效会话。
+B 端重置指定 C 端（`USER`）账号登录密码，并同事务吊销其全部有效会话；仅允许已设置本地密码的账号，纯 OAuth 账号明确拒绝。
 
 **请求参数**
 
@@ -233,4 +237,5 @@ B 端重置指定 C 端（`USER`）账号登录密码，并同事务吊销其全
 | 401 | `TOKEN_EXPIRED` |
 | 403 | `FORBIDDEN` |
 | 404 | `ACCOUNT_NOT_FOUND` |
+| 409 | `PASSWORD_NOT_CONFIGURED` |
 | 500 | `INTERNAL_ERROR` |

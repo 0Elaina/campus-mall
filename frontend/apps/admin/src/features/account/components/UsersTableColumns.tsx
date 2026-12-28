@@ -1,4 +1,5 @@
 import {
+  AUTH_METHOD_LABELS,
   formatDateTime,
   getAccountInitials,
   resolveMediaUrl,
@@ -13,6 +14,7 @@ import {
 import { Badge } from '@campus-mall/ui/components/badge'
 import { Button } from '@campus-mall/ui/components/button'
 import { Checkbox } from '@campus-mall/ui/components/checkbox'
+import { OAuthProviderIcon } from '@campus-mall/ui/components/oauth-provider-icon'
 import {
   createColumnHelper,
   rowSelectionFeature,
@@ -116,6 +118,27 @@ export function buildUserColumns({
         )
       },
     }),
+    columnHelper.accessor('auth_methods', {
+      header: '登录方式',
+      cell: ({ getValue }) => (
+        <div className="flex flex-wrap items-center gap-1.5">
+          {getValue().map((method) => (
+            <Badge
+              key={method}
+              variant="outline"
+              className="gap-1 rounded-full border-border/80 bg-white px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground"
+            >
+              {method === 'password' ? (
+                <KeyRound className="size-3" />
+              ) : (
+                <OAuthProviderIcon provider={method} className="size-3" />
+              )}
+              {AUTH_METHOD_LABELS[method]}
+            </Badge>
+          ))}
+        </div>
+      ),
+    }),
     columnHelper.accessor('created_at', {
       header: '注册时间',
       cell: ({ getValue }) => (
@@ -130,6 +153,7 @@ export function buildUserColumns({
       cell: ({ row }) => {
         const acc = row.original
         const active = acc.status === 'ACTIVE'
+        const canResetPassword = acc.auth_methods.includes('password')
         return (
           <div className="flex items-center justify-end gap-1 whitespace-nowrap">
             <Button
@@ -147,7 +171,12 @@ export function buildUserColumns({
               type="button"
               variant="ghost"
               size="sm"
-              disabled={selectionDisabled}
+              disabled={selectionDisabled || !canResetPassword}
+              title={
+                canResetPassword
+                  ? undefined
+                  : '纯第三方登录账号未设置本地密码，无法重置'
+              }
               onClick={() => onResetPassword(acc)}
               className="h-8 rounded-full px-2.5 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
             >

@@ -9,7 +9,7 @@ Campus Mall 是一个轻量级校园超市系统，通过与人民币 1:1 对应
 - **后端**：Go + Gin + SQLite
 - **SQLite 驱动与连接**：纯 Go 驱动（`glebarez/sqlite` + `modernc.org/sqlite`）、WAL 模式、强制外键、`busy_timeout`、单一连接池（`SetMaxOpenConns(1)`）
 - **数据访问与迁移**：GORM + `goose` 显式版本化 SQL 迁移（不依赖 `AutoMigrate`）
-- **配置 / 日志 / 校验 / UUID**：Viper + `log/slog`（配 `lumberjack.v2` 滚动日志）+ Gin 内置 Validator + `google/uuid`（UUIDv7）
+- **配置 / 日志 / 校验 / UUID / OAuth**：Viper + `log/slog`（配 `lumberjack.v2` 滚动日志）+ Gin 内置 Validator + `google/uuid`（UUIDv7）+ `golang.org/x/oauth2`（C 端 GitHub / Google OAuth）
 - **API 文档**：`swaggo/swag`（克制书写必要注解）+ 落地后归档 `docs/04-api-design/`
 - **架构与基础设施**：按业务域纵向拆模块（`internal/module/<模块名>/`，单模块单包并按职责拆小文件，模块内维持 `handler → service → repo/model` 分工与手动依赖注入）；零外部中间件依赖；本地磁盘文件存储
 - **前端与多端**：`frontend/` 内采用 `pnpm` workspace Monorepo（`apps/web` C 端商城、`apps/admin` B 端后台、`packages/shared` `@campus-mall/shared` 跨端底座包、`packages/ui` `@campus-mall/ui` 官方 shadcn/ui 共享组件与主题包；根目录仅保留 `backend/`、`frontend/`、`docs/` 等顶层目录），已确认栈为 **React 19 + TypeScript 6 + Vite 8 + React Router 8 + TanStack Query 5 / Table 9 + Zustand 5 + Zod 4 + React Hook Form 7 + axios（AI SSE 用原生 `fetch`）+ Tailwind CSS v4 + shadcn/ui（`radix-ui` + `cn`）+ `lucide-react` + `sonner` + `framer-motion` + Recharts 3 + `react-markdown`/`remark-gfm` + `dayjs`**；桌面端与移动端后续扩展。
@@ -44,7 +44,7 @@ Campus Mall 是一个轻量级校园超市系统，通过与人民币 1:1 对应
 
 - **轻量克制**：选型 SQLite，明确为单机轻量、简单、完整可演示（不上公网）的小项目；不做读写分离，不引入 Redis/MQ、限流组件、第三方分页库或过度抽象。
 - **模拟代币底线**：金额以整数“分”（`int64` / `INTEGER`，`100` = ¥1.00 = 1.00 代币）存储与传输；资金变更单事务原子更新（条件扣减 + 不可变流水），扣款写接口使用幂等键防重。
-- **跨端鉴权与用户体系**：仅 C 端与 B 端两端（无 `superadmin`、不做三端）；`AccountType` 为 `USER` / `ADMIN`，`Role` 为所属端互斥单角色（初始 `USER` / `ADMIN`，保留同端扩展性）。双 JWT（`token_type` 区分 `access`/`refresh`，Access 过期返 `401 TOKEN_EXPIRED`，`auth_sessions` 仅存 Refresh JWT 的 `jti` 并支持原地原子轮换），全端统一 `Authorization: Bearer`，密码哈希用 `bcrypt`。
+- **跨端鉴权与用户体系**：仅 C 端与 B 端两端（无 `superadmin`、不做三端）；`AccountType` 为 `USER` / `ADMIN`，`Role` 为所属端互斥单角色（初始 `USER` / `ADMIN`，保留同端扩展性）。双 JWT（`token_type` 区分 `access`/`refresh`，Access 过期返 `401 TOKEN_EXPIRED`，`auth_sessions` 仅存 Refresh JWT 的 `jti` 并支持原地原子轮换），全端统一 `Authorization: Bearer`，密码哈希用 `bcrypt`。仅 C 端支持 GitHub / Google OAuth（后端授权码 + PKCE、不保存第三方令牌）；回调只解析外部身份并签发一次性待确认凭证，Web 校验发起标签页 state 后才兑换登录或携带当前 C 端会话确认绑定，本地建档、绑定与会话签发延后到确认阶段并在事务内按回调时身份绑定 ID 复查同一绑定记录与账号状态未变化。第三方身份仅显式绑定、不按邮箱合并，首次未绑定身份在兑换登录时自动创建无本地密码的纯 OAuth C 端账号；账号 VO 以 `auth_methods` 表达已绑定登录方式，当前可用性按本地密码与已启用提供方的绑定计算，纯 OAuth 账号不支持改密或后台重置密码，解绑必须保留至少一种当前可用登录方式，停用绑定仅允许清理。
 - **主键与响应 VO**：数据库主键采用 `int64` 自增整数；响应体 VO 中显式将 `id` 类字段转为 `string` 返回，可通过 `Of(实体)` 工厂方法转换。
 - **运行时文案**：对外提示、启动/配置报错、内部错误与 `slog` 日志消息统一使用中文与半角符号（`slog` 字段 key 保留英文标识符）。
 - **文档边界**：文档只记录长期稳定的已确认事实，不写文件树，不提前编写未落地的业务、表结构或接口文档。
