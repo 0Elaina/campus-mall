@@ -10,7 +10,7 @@
 - **后端配置加载顺序**（优先级由低到高）：
   1. `backend/configs/config.yaml`（仓库内默认本地演示配置，默认监听 `:8080`、SQLite 路径 `data/campus-mall.db`、单滚动日志文件 `logs/app.log`；`auth.secret` 与 `seed.password` 留空，不入库）
   2. `backend/configs/config.local.yaml`（本地私密/个性化覆盖，已被 `backend/.gitignore` 忽略，用于存放至少 32 字节的 `auth.secret` 及初始引导账号 `seed` 配置等敏感项）
-  3. 环境变量覆盖（前缀 `CAMPUS_MALL_`，层级以 `_` 连接，如 `CAMPUS_MALL_SERVER_ADDR`、`CAMPUS_MALL_AUTH_SECRET`、`CAMPUS_MALL_SEED_PASSWORD`、`CAMPUS_MALL_AI_API_KEY`、`CAMPUS_MALL_LOG_LEVEL`）
+  3. 环境变量覆盖（前缀 `CAMPUS_MALL_`，层级以 `_` 连接，如 `CAMPUS_MALL_SERVER_ADDR`、`CAMPUS_MALL_AUTH_SECRET`、`CAMPUS_MALL_SEED_PASSWORD`、`CAMPUS_MALL_AI_API_KEY`、`CAMPUS_MALL_OAUTH_GITHUB_CLIENT_ID`、`CAMPUS_MALL_OAUTH_GITHUB_CLIENT_SECRET`、`CAMPUS_MALL_LOG_LEVEL`）
 - **本地启动后端**：
   ```powershell
   cd backend
@@ -18,6 +18,10 @@
   ```
   - 可通过 `-config <path>` 指定配置文件路径（默认 `configs/config.yaml`）。
   - 启动后可访问 `GET http://localhost:8080/api/v1/health` 校验服务与 SQLite 连通性。
+- **C 端 GitHub / Google 第三方登录（默认关闭）**：
+  - 配置位于 `oauth`：`web_base_url`（Web 回跳基址，默认 `http://localhost:5173`）、`callback_base_url`（后端对外回调基址，默认 `http://localhost:8080`）、`state_ttl`（默认 `10m`）、`exchange_ttl`（默认 `60s`）以及 `github` / `google` 的 `enabled`、`client_id`、`client_secret`。两个提供方独立启停；启用时客户端凭据必填，只放 `config.local.yaml` 或环境变量，不入库不入仓库。
+  - 在 GitHub 开发者设置创建 OAuth App，Authorization callback URL 填 `http://localhost:8080/api/v1/auth/oauth/github/callback`；在 Google Cloud Console 创建 OAuth 客户端（Web 应用），Authorized redirect URI 填 `http://localhost:8080/api/v1/auth/oauth/google/callback`。生产或不同域名、端口部署时，将两个基址改为实际对外地址，并在平台登记对应回调地址。
+  - GitHub 仅申请 `read:user`，Google 仅申请 `openid profile`，均不申请邮箱权限；Google OAuth 同意屏幕处于测试状态时需把测试账号加入测试用户。前端登录注册入口只展示后端已启用的提供方，未配置凭据时不影响密码登录。
 - **灌入本地演示数据（幂等，独立于服务启动）**：
   ```powershell
   cd backend

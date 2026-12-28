@@ -35,6 +35,7 @@
 | 参数校验 | Gin 内置 Validator | 统一入口校验请求参数 |
 | 架构与依赖注入 | 模块化单体（`internal/module/<模块名>/` + 模块内 `handler → service → repo/model` 分文件）+ 手动依赖注入 | 按业务域纵向聚拢，单模块单包按职责拆小文件（控制文件体量），跨模块保持单向依赖，不引入自动 DI 框架 |
 | 标识与唯一号 | `github.com/google/uuid`（UUIDv7） | 时间有序，适用于幂等键、流水号或业务标识 |
+| 第三方登录 | `golang.org/x/oauth2` | C 端 GitHub / Google OAuth 授权码 + PKCE、授权地址生成与授权码交换，不手写协议流程 |
 | 后台任务与轻量缓存 | 进程内轻量实现 + 数据库持久化状态 | 不引入 Redis/MQ 等外部中间件，不做限流组件，单进程开箱即跑 |
 | 文件与图片存储 | 纯本地磁盘存储（`gabriel-vasile/mimetype` 魔数校验） | 按 `<category>/<YYYY>/<MM>/<uuidv7>.<ext>` 落盘并挂 `/uploads` 静态路由，库内与接口统一存相对路径；按 `Rule` 扩展支持图片、PDF、文档、音频等格式 |
 
@@ -53,6 +54,7 @@
 - **双 Token 机制**：短效 JWT Access Token（HS256，`token_type=access`，过期返回 `401 TOKEN_EXPIRED` 供多端触发无感刷新）用于常规鉴权；Refresh Token 同样签发带 UUIDv7 `jti` 的 HS256 JWT（`token_type=refresh`），`auth_sessions` 仅持久化 `jti`（`refresh_token_id`），支持原地原子轮换与主动吊销。
 - **传递方式**：全端统一通过 `Authorization: Bearer <token>` 请求头携带。
 - **密码哈希**：使用 `bcrypt` 存储用户密码摘要。
+- **C 端第三方登录**：仅 C 端（`USER`）支持 GitHub / Google OAuth，B 端保持密码登录。后端采用 Authorization Code + PKCE，回调通过短期一次性交换码把会话交给 Web，仍签发现有一致的双 JWT；第三方访问令牌不落库、不返回浏览器。第三方身份按 `(provider, provider_user_id)` 显式绑定，不按邮箱自动合并；首次未绑定身份自动创建无本地密码的纯 OAuth C 端账号，账号 VO 以 `auth_methods` 统一表达 `password` / `github` / `google` 登录方式。
 
 ## 5. 模拟代币（1:1 RMB）底层技术约定
 
