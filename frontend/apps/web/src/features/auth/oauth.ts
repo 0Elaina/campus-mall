@@ -1,5 +1,6 @@
 import {
   AUTH_METHOD_LABELS,
+  type OAuthAuthorizeResult,
   type OAuthProvider,
 } from '@campus-mall/shared'
 import { useQuery } from '@tanstack/react-query'
@@ -9,7 +10,7 @@ export const oauthProviderKeys = {
   enabled: ['auth', 'oauth-providers'] as const,
 }
 
-export function rememberOAuthState(
+function rememberOAuthState(
   intent: 'login' | 'bind',
   provider: OAuthProvider,
   state: string,
@@ -18,6 +19,15 @@ export function rememberOAuthState(
     `campus-mall:oauth-state:${intent}:${provider}`,
     state,
   )
+}
+
+export function redirectToOAuth(
+  result: OAuthAuthorizeResult,
+  intent: 'login' | 'bind',
+  provider: OAuthProvider,
+): void {
+  rememberOAuthState(intent, provider, result.state)
+  window.location.assign(result.authorize_url)
 }
 
 export function consumeOAuthState(
@@ -73,8 +83,6 @@ export function getOAuthErrorMessage(
       return '至少需要保留一种登录方式，无法解绑最后一个登录方式'
     case 'ACCOUNT_DISABLED':
       return '账号已被禁用，请联系管理员'
-    case 'OAUTH_FLOW_BUSY':
-      return '第三方登录请求过多，请稍后重试'
     default:
       return '第三方登录未完成，请重试'
   }

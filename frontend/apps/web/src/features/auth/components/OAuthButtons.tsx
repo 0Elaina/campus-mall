@@ -8,7 +8,7 @@ import { useMutation } from '@tanstack/react-query'
 import { Loader2 } from 'lucide-react'
 import { authApi } from '@/lib/runtime'
 import {
-  rememberOAuthState,
+  redirectToOAuth,
   useOAuthProviders,
 } from '@/features/auth/oauth'
 
@@ -23,8 +23,7 @@ export function OAuthButtons({ purpose, returnTo }: OAuthButtonsProps) {
     mutationFn: (provider: OAuthProvider) =>
       authApi.startOAuthLogin(provider, { return_to: returnTo }),
     onSuccess: (result, provider) => {
-      rememberOAuthState('login', provider, result.state)
-      window.location.assign(result.authorize_url)
+      redirectToOAuth(result, 'login', provider)
     },
   })
 

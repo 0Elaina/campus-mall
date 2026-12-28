@@ -51,6 +51,7 @@ export type {
 export {
   ACCOUNT_ADMIN_RULES,
   AUTH_METHOD_LABELS,
+  OAUTH_PROVIDER_ORDER,
   AVATAR_RULES,
   CREDENTIAL_RULES,
   type AdminAccountQuery,

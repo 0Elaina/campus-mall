@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import {
   AUTH_METHOD_LABELS,
+  OAUTH_PROVIDER_ORDER,
   type OAuthProvider,
 } from '@campus-mall/shared'
 import {
@@ -21,12 +22,10 @@ import { Link2, Loader2, Unlink } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   isOAuthProvider,
-  rememberOAuthState,
+  redirectToOAuth,
   useOAuthProviders,
 } from '@/features/auth/oauth'
 import { authApi, useAuthStore } from '@/lib/runtime'
-
-const PROVIDER_ORDER: OAuthProvider[] = ['github', 'google']
 
 export function OAuthBindings() {
   const account = useAuthStore((state) => state.session?.account)
@@ -37,8 +36,7 @@ export function OAuthBindings() {
   const bindMutation = useMutation({
     mutationFn: (provider: OAuthProvider) => authApi.startOAuthBind(provider),
     onSuccess: (result, provider) => {
-      rememberOAuthState('bind', provider, result.state)
-      window.location.assign(result.authorize_url)
+      redirectToOAuth(result, 'bind', provider)
     },
   })
 
@@ -69,7 +67,7 @@ export function OAuthBindings() {
 
   const boundProviders = account.auth_methods.filter(isOAuthProvider)
   const enabledProviders = providersQuery.data ?? []
-  const visibleProviders = PROVIDER_ORDER.filter(
+  const visibleProviders = OAUTH_PROVIDER_ORDER.filter(
     (provider) =>
       boundProviders.includes(provider) || enabledProviders.includes(provider),
   )

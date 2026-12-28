@@ -21,6 +21,11 @@ export const AUTH_METHOD_LABELS: Record<AuthMethod, string> = {
   google: 'Google',
 }
 
+export const OAUTH_PROVIDER_ORDER: readonly OAuthProvider[] = [
+  'github',
+  'google',
+]
+
 /** @deprecated 请直接使用 IMAGE_UPLOAD_RULES */
 export const AVATAR_RULES = {
   maxSizeBytes: IMAGE_UPLOAD_RULES.defaultMaxSizeMB * 1024 * 1024,
