@@ -42,11 +42,9 @@ export function OAuthCallbackPage() {
   const providerParam = searchParams.get('provider')
   const provider = isOAuthProvider(providerParam) ? providerParam : null
   const stateParam = searchParams.get('state')
-  const returnPath = resolveSafeRedirect(
-    searchParams.get('return_to'),
-    '/',
-  )
-  const [exchangeCode] = useState(() =>
+  const isBindFlow = intent === 'bind'
+  const returnPath = resolveSafeRedirect(searchParams.get('return_to'), '/')
+  const [pendingCode] = useState(() =>
     status === 'success'
       ? new URLSearchParams(window.location.hash.slice(1)).get('code')
       : null,
@@ -63,20 +61,20 @@ export function OAuthCallbackPage() {
     meta: { silentError: true },
   })
 
-  const bindSyncMutation = useMutation({
-    mutationFn: async () => {
+  const bindConfirmMutation = useMutation({
+    mutationFn: async (code: string) => {
       const expectedState = consumeOAuthState('bind', provider)
       if (!provider || !stateParam || expectedState !== stateParam) {
         throw new OAuthSourceMismatchError('授权来源校验失败，请重新发起绑定')
       }
-      return authApi.getMe()
+      return authApi.confirmOAuthBind(provider, code)
     },
     meta: { silentError: true },
   })
 
   const staticError = deriveStaticCallbackError({
     status,
-    hasExchangeCode: Boolean(exchangeCode),
+    hasPendingCode: Boolean(pendingCode),
     hasSession: Boolean(session),
     errorCode,
     intent,
@@ -85,8 +83,7 @@ export function OAuthCallbackPage() {
   const phase: CallbackPhase = asyncError ??
     staticError ?? {
       kind: 'working',
-      message:
-        status === 'bound' ? '正在同步账号登录方式' : '正在建立登录会话',
+      message: isBindFlow ? '正在完成账号绑定' : '正在建立登录会话',
     }
 
   useEffect(() => {
@@ -95,13 +92,39 @@ export function OAuthCallbackPage() {
     }
     startedRef.current = true
 
-    if (status === 'success' && exchangeCode) {
+    if (status === 'success' && pendingCode) {
       window.history.replaceState(
         null,
         '',
         `${window.location.pathname}${window.location.search}`,
       )
-      exchangeMutation.mutate(exchangeCode, {
+      if (isBindFlow) {
+        if (!session) {
+          consumeOAuthState('bind', provider)
+          return
+        }
+        const label = provider ? AUTH_METHOD_LABELS[provider] : '第三方账号'
+        bindConfirmMutation.mutate(pendingCode, {
+          onSuccess: (account) => {
+            useAuthStore.getState().updateAccount(account)
+            toast.success(`${label} 已绑定`)
+            void navigate('/profile?tab=security', { replace: true })
+          },
+          onError: (error) => {
+            setAsyncError({
+              kind: 'error',
+              message:
+                isApiError(error) || error instanceof OAuthSourceMismatchError
+                  ? error.message
+                  : '绑定确认失败，请重试',
+              backTo: '/profile?tab=security',
+              backLabel: '返回账号安全',
+            })
+          },
+        })
+        return
+      }
+      exchangeMutation.mutate(pendingCode, {
         onSuccess: (session) => {
           if (!applyAuthSessionIfSignedOut(useAuthStore, session)) {
             toast.info('当前已有登录账号，未切换登录状态')
@@ -127,46 +150,17 @@ export function OAuthCallbackPage() {
       })
       return
     }
-
-    if (status === 'bound' && session) {
-      const label = provider ? AUTH_METHOD_LABELS[provider] : '第三方账号'
-      bindSyncMutation.mutate(undefined, {
-        onSuccess: (account) => {
-          useAuthStore.getState().updateAccount(account)
-          toast.success(`${label} 已绑定`)
-          void navigate('/profile?tab=security', { replace: true })
-        },
-        onError: (error) => {
-          if (error instanceof OAuthSourceMismatchError) {
-            setAsyncError({
-              kind: 'error',
-              message: error.message,
-              backTo: '/profile?tab=security',
-              backLabel: '返回账号安全',
-            })
-            return
-          }
-          const detail = isApiError(error) ? `：${error.message}` : ''
-          setAsyncError({
-            kind: 'error',
-            message: `绑定结果已返回，但刷新账号信息失败${detail}`,
-            backTo: '/profile?tab=security',
-            backLabel: '返回账号安全',
-          })
-        },
-      })
-      return
-    }
     if (provider) {
-      consumeOAuthState(intent === 'bind' ? 'bind' : 'login', provider)
+      consumeOAuthState(isBindFlow ? 'bind' : 'login', provider)
     }
   }, [
-    bindSyncMutation,
+    bindConfirmMutation,
     errorCode,
-    exchangeCode,
     exchangeMutation,
     intent,
+    isBindFlow,
     navigate,
+    pendingCode,
     provider,
     returnPath,
     session,
@@ -213,7 +207,7 @@ export function OAuthCallbackPage() {
 
 interface StaticCallbackErrorInput {
   status: string | null
-  hasExchangeCode: boolean
+  hasPendingCode: boolean
   hasSession: boolean
   errorCode: string | null
   intent: string | null
@@ -222,31 +216,33 @@ interface StaticCallbackErrorInput {
 
 function deriveStaticCallbackError({
   status,
-  hasExchangeCode,
+  hasPendingCode,
   hasSession,
   errorCode,
   intent,
   provider,
 }: StaticCallbackErrorInput): CallbackError | null {
   if (status === 'success') {
-    return hasExchangeCode
-      ? null
-      : {
-          kind: 'error',
-          message: '缺少登录交换码，请重新登录',
-          backTo: '/login',
-          backLabel: '返回登录',
-        }
-  }
-  if (status === 'bound') {
-    return hasSession
-      ? null
-      : {
-          kind: 'error',
-          message: '请先登录后再管理第三方绑定',
-          backTo: '/login',
-          backLabel: '前往登录',
-        }
+    if (!hasPendingCode) {
+      return {
+        kind: 'error',
+        message:
+          intent === 'bind'
+            ? '缺少绑定确认凭证，请重新发起绑定'
+            : '缺少登录交换码，请重新登录',
+        backTo: intent === 'bind' ? '/profile?tab=security' : '/login',
+        backLabel: intent === 'bind' ? '返回账号安全' : '返回登录',
+      }
+    }
+    if (intent === 'bind' && !hasSession) {
+      return {
+        kind: 'error',
+        message: '请先登录后再管理第三方绑定',
+        backTo: '/login',
+        backLabel: '前往登录',
+      }
+    }
+    return null
   }
   const bindingFlow = intent === 'bind' && hasSession
   return {

@@ -20,6 +20,7 @@ export interface AuthApi {
   ): Promise<OAuthAuthorizeResult>
   exchangeOAuthCode(code: string): Promise<AuthSession>
   startOAuthBind(provider: OAuthProvider): Promise<OAuthAuthorizeResult>
+  confirmOAuthBind(provider: OAuthProvider, code: string): Promise<Account>
   unbindOAuth(provider: OAuthProvider): Promise<void>
   logout(refreshToken: string): Promise<void>
   getMe(): Promise<Account>
@@ -51,6 +52,8 @@ export function createAuthApi(http: HttpClient): AuthApi {
       ),
     startOAuthBind: (provider) =>
       http.post<OAuthAuthorizeResult>(`/auth/oauth/${provider}/binding`),
+    confirmOAuthBind: (provider, code) =>
+      http.post<Account>(`/auth/oauth/${provider}/binding/confirm`, { code }),
     unbindOAuth: (provider) =>
       http.delete<void>(`/auth/oauth/${provider}/binding`),
     logout: (refreshToken) =>
