@@ -20,7 +20,7 @@
   - 启动后可访问 `GET http://localhost:8080/api/v1/health` 校验服务与 SQLite 连通性。
 - **C 端 GitHub / Google 第三方登录（默认关闭）**：
   - 配置位于 `oauth`：`web_base_url`（Web 回跳基址，默认 `http://localhost:5173`）、`callback_base_url`（后端对外回调基址，默认 `http://localhost:8080`）、`state_ttl`（默认 `10m`）、`exchange_ttl`（默认 `60s`）以及 `github` / `google` 的 `enabled`、`client_id`、`client_secret`。两个提供方独立启停；启用时客户端凭据必填，只放 `config.local.yaml` 或环境变量，不入库不入仓库。
-  - 在 GitHub 开发者设置创建 OAuth App，Authorization callback URL 填 `http://localhost:8080/api/v1/auth/oauth/github/callback`；在 Google Cloud Console 创建 OAuth 客户端（Web 应用），Authorized redirect URI 填 `http://localhost:8080/api/v1/auth/oauth/google/callback`。生产或不同域名、端口部署时，将两个基址改为实际对外地址，并在平台登记对应回调地址。
+  - 在 GitHub 开发者设置创建 OAuth App，在 Redirect URIs 中填 `http://localhost:8080/api/v1/auth/oauth/github/callback`（旧版界面称 Authorization callback URL）；在 Google Cloud Console 创建 OAuth 客户端（Web 应用），Authorized redirect URI 填 `http://localhost:8080/api/v1/auth/oauth/google/callback`。生产或不同域名、端口部署时，将两个基址改为实际对外地址，并在平台登记对应回调地址。
   - GitHub 仅申请 `read:user`，Google 仅申请 `openid profile`，均不申请邮箱权限；Google OAuth 同意屏幕处于测试状态时需把测试账号加入测试用户。前端登录注册入口只展示后端已启用的提供方，未配置凭据时不影响密码登录。
 - **灌入本地演示数据（幂等，独立于服务启动）**：
   ```powershell
