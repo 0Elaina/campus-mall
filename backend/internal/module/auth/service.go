@@ -91,7 +91,7 @@ func (s *Service) Register(ctx context.Context, in RegisterInput) (*Result, erro
 
 	acc := &account.UserAccount{
 		Username:     username,
-		PasswordHash: passwordHash,
+		PasswordHash: &passwordHash,
 		Nickname:     nickname,
 		AvatarPath:   "",
 		AccountType:  pkgauth.AccountTypeUser,
@@ -132,14 +132,14 @@ func (s *Service) Login(ctx context.Context, in LoginInput) (*Result, error) {
 		return nil, fmt.Errorf("查询账号失败: %w", err)
 	}
 
-	if acc.AccountType != in.ExpectedAccountType || !pkgauth.VerifyPassword(acc.PasswordHash, in.Password) {
+	if acc.AccountType != in.ExpectedAccountType || !acc.HasPassword() || !pkgauth.VerifyPassword(*acc.PasswordHash, in.Password) {
 		return nil, bizerr.New(INVALID_CREDENTIALS)
 	}
 	if !acc.IsActive() {
 		return nil, bizerr.New(account.ACCOUNT_DISABLED)
 	}
 
-	verifiedHash := acc.PasswordHash
+	verifiedHash := *acc.PasswordHash
 	var result *Result
 	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		latest, err := s.accounts.WithTx(tx).FindByID(ctx, acc.ID)
@@ -149,7 +149,7 @@ func (s *Service) Login(ctx context.Context, in LoginInput) (*Result, error) {
 			}
 			return fmt.Errorf("复查账号状态失败: %w", err)
 		}
-		if latest.AccountType != in.ExpectedAccountType || latest.PasswordHash != verifiedHash {
+		if latest.AccountType != in.ExpectedAccountType || !latest.HasPassword() || *latest.PasswordHash != verifiedHash {
 			return bizerr.New(INVALID_CREDENTIALS)
 		}
 		if !latest.IsActive() {

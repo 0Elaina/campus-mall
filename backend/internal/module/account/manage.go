@@ -124,6 +124,9 @@ func (s *Service) ResetPassword(ctx context.Context, in ResetPasswordInput) erro
 		if account.AccountType != in.AccountType {
 			return bizerr.New(ACCOUNT_NOT_FOUND)
 		}
+		if !account.HasPassword() {
+			return bizerr.New(PASSWORD_NOT_CONFIGURED)
+		}
 
 		if err := txRepo.UpdatePasswordHash(ctx, account.ID, passwordHash); err != nil {
 			return fmt.Errorf("重置账号密码失败: %w", err)

@@ -19,7 +19,7 @@ const (
 type UserAccount struct {
 	ID           int64               `gorm:"column:id;primaryKey;autoIncrement"`
 	Username     string              `gorm:"column:username;uniqueIndex;not null"`
-	PasswordHash string              `gorm:"column:password_hash;not null"`
+	PasswordHash *string             `gorm:"column:password_hash"`
 	Nickname     string              `gorm:"column:nickname;not null"`
 	AvatarPath   string              `gorm:"column:avatar_path;not null"`
 	AccountType  pkgauth.AccountType `gorm:"column:account_type;not null"`
@@ -36,4 +36,9 @@ func (UserAccount) TableName() string {
 // IsActive 判断账号当前是否处于启用状态。
 func (a *UserAccount) IsActive() bool {
 	return a.Status == StatusActive
+}
+
+// HasPassword 判断账号是否设置了本地密码，纯第三方登录账号的密码哈希为 NULL。
+func (a *UserAccount) HasPassword() bool {
+	return a.PasswordHash != nil && *a.PasswordHash != ""
 }

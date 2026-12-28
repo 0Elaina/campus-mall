@@ -134,7 +134,10 @@ func (s *Service) ChangePassword(ctx context.Context, accountID int64, oldPasswo
 		return err
 	}
 
-	if !pkgauth.VerifyPassword(account.PasswordHash, oldPassword) {
+	if !account.HasPassword() {
+		return bizerr.New(PASSWORD_NOT_CONFIGURED)
+	}
+	if !pkgauth.VerifyPassword(*account.PasswordHash, oldPassword) {
 		return bizerr.New(INVALID_OLD_PASSWORD)
 	}
 	if oldPassword == newPassword {
@@ -146,7 +149,7 @@ func (s *Service) ChangePassword(ctx context.Context, accountID int64, oldPasswo
 		return err
 	}
 
-	oldPasswordHash := account.PasswordHash
+	oldPasswordHash := *account.PasswordHash
 	now := timex.NowUTC()
 	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		txRepo := s.repo.WithTx(tx)
