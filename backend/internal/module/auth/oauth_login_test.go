@@ -40,7 +40,7 @@ func TestOAuthLoginCreatesAndReusesAccount(t *testing.T) {
 		t.Fatal("第三方登录未签发双令牌")
 	}
 
-	if _, err := env.svc.ExchangeOAuthCode(ctx, callback.ExchangeCode); err == nil {
+	if _, err := env.svc.ExchangeOAuthCode(ctx, callback.Code); err == nil {
 		t.Fatal("一次性交换码不应可重复兑换")
 	} else {
 		assertAPIErrorCode(t, err, "OAUTH_EXCHANGE_CODE_INVALID")
@@ -76,10 +76,14 @@ func TestOAuthLoginRejectsDisabledAccount(t *testing.T) {
 		t.Fatalf("发起禁用账号登录失败: %v", err)
 	}
 	callback, err := env.svc.CompleteOAuthCallback(ctx, "github", env.github.lastState, "auth-code", "")
-	assertAPIErrorCode(t, err, "ACCOUNT_DISABLED")
-	if callback.ExchangeCode != "" {
-		t.Fatal("禁用账号不应获得交换码")
+	if err != nil {
+		t.Fatalf("回调阶段不应提前写入或拒绝账号: %v", err)
 	}
+	if callback.Code == "" {
+		t.Fatal("来源确认前应返回一次性待确认凭证")
+	}
+	_, err = env.svc.ExchangeOAuthCode(ctx, callback.Code)
+	assertAPIErrorCode(t, err, "ACCOUNT_DISABLED")
 	assertRowCount(t, env, &account.UserAccount{}, 1)
 	assertRowCount(t, env, &Session{}, 1)
 }
@@ -123,12 +127,16 @@ func TestOAuthExchangeCodeExpiresAndRejectsUnknown(t *testing.T) {
 	_, err := env.svc.ExchangeOAuthCode(ctx, "unknown-code")
 	assertAPIErrorCode(t, err, "OAUTH_EXCHANGE_CODE_INVALID")
 
-	created, _ := env.loginVia(t, env.google, "google-sub-expire", "过期用户", "/")
-	rawCode, err := env.flows.CreateExchangeCode(created.Account.ID)
+	if _, err := env.svc.StartOAuthLogin(ctx, "google", "/"); err != nil {
+		t.Fatalf("发起登录失败: %v", err)
+	}
+	callback, err := env.svc.CompleteOAuthCallback(ctx, "google", env.google.lastState, "auth-code", "")
 	if err != nil {
-		t.Fatalf("创建交换码失败: %v", err)
+		t.Fatalf("处理回调失败: %v", err)
 	}
 	env.flows.now = func() time.Time { return timex.NowUTC().Add(2 * time.Minute) }
-	_, err = env.svc.ExchangeOAuthCode(ctx, rawCode)
+	_, err = env.svc.ExchangeOAuthCode(ctx, callback.Code)
 	assertAPIErrorCode(t, err, "OAUTH_EXCHANGE_CODE_INVALID")
+	assertRowCount(t, env, &account.UserAccount{}, 0)
+	assertRowCount(t, env, &account.Identity{}, 0)
 }

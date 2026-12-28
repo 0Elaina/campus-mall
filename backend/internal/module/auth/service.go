@@ -164,7 +164,7 @@ func (s *Service) Login(ctx context.Context, in LoginInput) (*Result, error) {
 			return bizerr.New(account.ACCOUNT_DISABLED)
 		}
 
-		issued, err := s.issueSession(ctx, s.sessions.WithTx(tx), latest)
+		issued, err := s.issueSessionWithAuthMethods(ctx, tx, latest)
 		if err != nil {
 			return err
 		}
@@ -174,11 +174,6 @@ func (s *Service) Login(ctx context.Context, in LoginInput) (*Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	methods, err := s.AuthMethods(ctx, result.Account)
-	if err != nil {
-		return nil, err
-	}
-	result.AuthMethods = methods
 	return result, nil
 }
 
@@ -200,7 +195,19 @@ func (s *Service) Refresh(ctx context.Context, refreshToken string) (*Result, er
 		return nil, bizerr.New(account.ACCOUNT_DISABLED)
 	}
 
+	methods, err := s.AuthMethods(ctx, acc)
+	if err != nil {
+		return nil, err
+	}
 	newRefreshToken, newTokenID, newRefreshExpiresAt, err := s.tokens.GenerateRefreshToken(acc.ID)
+	if err != nil {
+		return nil, err
+	}
+	accessToken, accessExpiresAt, err := s.tokens.GenerateAccessToken(pkgauth.Principal{
+		UserID:      acc.ID,
+		AccountType: acc.AccountType,
+		Role:        acc.Role,
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -211,20 +218,6 @@ func (s *Service) Refresh(ctx context.Context, refreshToken string) (*Result, er
 	}
 	if !rotated {
 		return nil, bizerr.New(INVALID_REFRESH_TOKEN)
-	}
-
-	accessToken, accessExpiresAt, err := s.tokens.GenerateAccessToken(pkgauth.Principal{
-		UserID:      acc.ID,
-		AccountType: acc.AccountType,
-		Role:        acc.Role,
-	})
-	if err != nil {
-		return nil, err
-	}
-
-	methods, err := s.AuthMethods(ctx, acc)
-	if err != nil {
-		return nil, err
 	}
 	return &Result{
 		Account:     acc,
@@ -316,4 +309,18 @@ func (s *Service) issueSession(ctx context.Context, sessions *SessionRepo, acc *
 			RefreshExpiresAt: refreshExpiresAt,
 		},
 	}, nil
+}
+
+// issueSessionWithAuthMethods 在调用方事务内查询账号登录方式并创建会话，避免会话提交后装配失败。
+func (s *Service) issueSessionWithAuthMethods(ctx context.Context, tx *gorm.DB, acc *account.UserAccount) (*Result, error) {
+	identities, err := s.identities.WithTx(tx).ListByAccountID(ctx, acc.ID)
+	if err != nil {
+		return nil, fmt.Errorf("查询账号登录方式失败: %w", err)
+	}
+	issued, err := s.issueSession(ctx, s.sessions.WithTx(tx), acc)
+	if err != nil {
+		return nil, err
+	}
+	issued.AuthMethods = account.ResolveAuthMethods(acc, identities)
+	return issued, nil
 }

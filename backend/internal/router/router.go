@@ -108,6 +108,7 @@ func New(deps Deps) *gin.Engine {
 			middleware.RequireAccountType(pkgauth.AccountTypeUser),
 		)
 		oauthBinding.POST("", deps.AuthHandler.OAuthBind)
+		oauthBinding.POST("/confirm", deps.AuthHandler.OAuthBindConfirm)
 		oauthBinding.DELETE("", deps.AuthHandler.OAuthUnbind)
 		authGroup.POST("/refresh", deps.AuthHandler.Refresh)
 		authGroup.POST("/logout", deps.AuthHandler.Logout)

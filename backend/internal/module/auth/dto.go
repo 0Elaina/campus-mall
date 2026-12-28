@@ -42,6 +42,10 @@ type OAuthExchangeRequest struct {
 	Code string `json:"code" binding:"required"`
 }
 
+type OAuthBindConfirmRequest struct {
+	Code string `json:"code" binding:"required"`
+}
+
 // ResultVO 认证成功响应视图，包含双令牌与当前账号信息。
 type ResultVO struct {
 	AccessToken      string     `json:"access_token"`

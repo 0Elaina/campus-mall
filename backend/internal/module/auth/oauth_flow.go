@@ -8,6 +8,7 @@ import (
 	"time"
 
 	pkgauth "github.com/0Elaina/campus-mall/backend/internal/pkg/auth"
+	oauthpkg "github.com/0Elaina/campus-mall/backend/internal/pkg/oauth"
 	"github.com/0Elaina/campus-mall/backend/internal/pkg/timex"
 )
 
@@ -30,16 +31,21 @@ type oauthState struct {
 	ExpiresAt time.Time
 }
 
-type oauthExchange struct {
-	AccountID int64
-	ExpiresAt time.Time
+type oauthPending struct {
+	Provider             pkgauth.AuthMethod
+	Identity             oauthpkg.ExternalIdentity
+	Intent               OAuthIntent
+	InitiatedByAccountID int64
+	BoundAccountID       int64
+	ReturnTo             string
+	ExpiresAt            time.Time
 }
 
 // OAuthFlowStore 在单进程内存中保存短期授权状态与一次性登录交换码，不持久化任何外部令牌。
 type OAuthFlowStore struct {
 	mu          sync.Mutex
 	states      map[string]oauthState
-	codes       map[string]oauthExchange
+	codes       map[string]oauthPending
 	stateTTL    time.Duration
 	exchangeTTL time.Duration
 	now         func() time.Time
@@ -48,7 +54,7 @@ type OAuthFlowStore struct {
 func NewOAuthFlowStore(stateTTL, exchangeTTL time.Duration) *OAuthFlowStore {
 	return &OAuthFlowStore{
 		states:      make(map[string]oauthState),
-		codes:       make(map[string]oauthExchange),
+		codes:       make(map[string]oauthPending),
 		stateTTL:    stateTTL,
 		exchangeTTL: exchangeTTL,
 		now:         timex.NowUTC,
@@ -92,7 +98,7 @@ func (s *OAuthFlowStore) ConsumeState(raw string) (oauthState, bool) {
 	return state, true
 }
 
-func (s *OAuthFlowStore) CreateExchangeCode(accountID int64) (string, error) {
+func (s *OAuthFlowStore) CreatePendingCode(provider pkgauth.AuthMethod, identity oauthpkg.ExternalIdentity, intent OAuthIntent, initiatedByAccountID, boundAccountID int64, returnTo string) (string, error) {
 	raw, err := randomFlowToken()
 	if err != nil {
 		return "", err
@@ -101,25 +107,33 @@ func (s *OAuthFlowStore) CreateExchangeCode(accountID int64) (string, error) {
 	defer s.mu.Unlock()
 	now := s.now()
 	s.pruneCodes(now)
-	s.codes[raw] = oauthExchange{AccountID: accountID, ExpiresAt: now.Add(s.exchangeTTL)}
+	s.codes[raw] = oauthPending{
+		Provider:             provider,
+		Identity:             identity,
+		Intent:               intent,
+		InitiatedByAccountID: initiatedByAccountID,
+		BoundAccountID:       boundAccountID,
+		ReturnTo:             returnTo,
+		ExpiresAt:            now.Add(s.exchangeTTL),
+	}
 	return raw, nil
 }
 
-func (s *OAuthFlowStore) ConsumeExchangeCode(raw string) (int64, bool) {
+func (s *OAuthFlowStore) ConsumePendingCode(raw string) (oauthPending, bool) {
 	if raw == "" {
-		return 0, false
+		return oauthPending{}, false
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	entry, ok := s.codes[raw]
 	if !ok {
-		return 0, false
+		return oauthPending{}, false
 	}
 	delete(s.codes, raw)
 	if !entry.ExpiresAt.After(s.now()) {
-		return 0, false
+		return oauthPending{}, false
 	}
-	return entry.AccountID, true
+	return entry, true
 }
 
 func (s *OAuthFlowStore) pruneStates(now time.Time) {
@@ -131,8 +145,8 @@ func (s *OAuthFlowStore) pruneStates(now time.Time) {
 }
 
 func (s *OAuthFlowStore) pruneCodes(now time.Time) {
-	for key, entry := range s.codes {
-		if !entry.ExpiresAt.After(now) {
+	for key, pending := range s.codes {
+		if !pending.ExpiresAt.After(now) {
 			delete(s.codes, key)
 		}
 	}

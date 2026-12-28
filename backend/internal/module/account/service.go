@@ -33,15 +33,17 @@ type Service struct {
 	identities *IdentityRepo
 	sessions   SessionRevoker
 	store      *filestore.LocalStore
+	oauth      OAuthProviderAvailability
 }
 
-func NewService(db *gorm.DB, repo *Repo, identities *IdentityRepo, sessions SessionRevoker, store *filestore.LocalStore) *Service {
+func NewService(db *gorm.DB, repo *Repo, identities *IdentityRepo, sessions SessionRevoker, store *filestore.LocalStore, oauth OAuthProviderAvailability) *Service {
 	return &Service{
 		db:         db,
 		repo:       repo,
 		identities: identities,
 		sessions:   sessions,
 		store:      store,
+		oauth:      oauth,
 	}
 }
 

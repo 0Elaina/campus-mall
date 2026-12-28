@@ -2,15 +2,12 @@ package auth
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
 	"strings"
 
 	"golang.org/x/oauth2"
-	"gorm.io/gorm"
 
-	"github.com/0Elaina/campus-mall/backend/internal/module/account"
 	pkgauth "github.com/0Elaina/campus-mall/backend/internal/pkg/auth"
 	"github.com/0Elaina/campus-mall/backend/internal/pkg/bizerr"
 	oauthpkg "github.com/0Elaina/campus-mall/backend/internal/pkg/oauth"
@@ -31,11 +28,11 @@ type OAuthDependencies struct {
 
 // OAuthCallbackResult 描述回调处理结果，供 HTTP 层拼装浏览器回跳地址。
 type OAuthCallbackResult struct {
-	Intent       OAuthIntent
-	Provider     pkgauth.AuthMethod
-	State        string
-	ReturnTo     string
-	ExchangeCode string
+	Intent   OAuthIntent
+	Provider pkgauth.AuthMethod
+	State    string
+	ReturnTo string
+	Code     string
 }
 
 // OAuthAuthorization 是发起第三方授权后返回给前端的地址与浏览器来源校验状态。
@@ -115,68 +112,32 @@ func (s *Service) CompleteOAuthCallback(ctx context.Context, providerRaw, stateR
 		return result, bizerr.Wrap(OAUTH_PROVIDER_ERROR, err)
 	}
 
-	switch state.Intent {
-	case OAuthIntentLogin:
-		acc, err := s.findOrCreateOAuthAccount(ctx, method, external)
-		if err != nil {
-			return result, err
-		}
-		if !acc.IsActive() {
-			return result, bizerr.New(account.ACCOUNT_DISABLED)
-		}
-		exchangeCode, err := s.oauth.Flows.CreateExchangeCode(acc.ID)
-		if err != nil {
-			return result, err
-		}
-		result.ExchangeCode = exchangeCode
-		return result, nil
-	case OAuthIntentBind:
-		if err := s.accountSvc.BindOAuthIdentity(ctx, state.AccountID, method, external.Subject); err != nil {
-			return result, err
-		}
-		return result, nil
-	default:
+	if state.Intent != OAuthIntentLogin && state.Intent != OAuthIntentBind {
 		return result, bizerr.New(OAUTH_STATE_INVALID)
 	}
-}
 
-// ExchangeOAuthCode 消费一次性交换码，为对应启用账号签发新会话与双令牌。
-func (s *Service) ExchangeOAuthCode(ctx context.Context, rawCode string) (*Result, error) {
-	if s.oauth == nil || s.oauth.Flows == nil {
-		return nil, bizerr.New(OAUTH_EXCHANGE_CODE_INVALID)
-	}
-	accountID, ok := s.oauth.Flows.ConsumeExchangeCode(strings.TrimSpace(rawCode))
-	if !ok {
-		return nil, bizerr.New(OAUTH_EXCHANGE_CODE_INVALID)
-	}
-	acc, err := s.accounts.FindByID(ctx, accountID)
-	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, bizerr.New(OAUTH_EXCHANGE_CODE_INVALID)
-		}
-		return nil, fmt.Errorf("查询第三方登录账号失败: %w", err)
-	}
-	if !acc.IsActive() {
-		return nil, bizerr.New(account.ACCOUNT_DISABLED)
-	}
-
-	var result *Result
-	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		identities, err := s.identities.WithTx(tx).ListByAccountID(ctx, acc.ID)
+	var initiatedByAccountID int64
+	var boundAccountID int64
+	if state.Intent == OAuthIntentBind {
+		initiatedByAccountID = state.AccountID
+	} else {
+		boundAccountID, err = s.findBoundOAuthAccountID(ctx, method, external.Subject)
 		if err != nil {
-			return fmt.Errorf("查询账号登录方式失败: %w", err)
+			return result, fmt.Errorf("查询第三方身份绑定失败: %w", err)
 		}
-		issued, err := s.issueSession(ctx, s.sessions.WithTx(tx), acc)
-		if err != nil {
-			return err
-		}
-		issued.AuthMethods = account.ResolveAuthMethods(acc, identities)
-		result = issued
-		return nil
-	})
-	if err != nil {
-		return nil, err
 	}
+	pendingCode, err := s.oauth.Flows.CreatePendingCode(
+		method,
+		*external,
+		state.Intent,
+		initiatedByAccountID,
+		boundAccountID,
+		state.ReturnTo,
+	)
+	if err != nil {
+		return result, err
+	}
+	result.Code = pendingCode
 	return result, nil
 }
 

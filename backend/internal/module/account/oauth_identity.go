@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 
 	"gorm.io/gorm"
 
@@ -11,6 +12,11 @@ import (
 	pkgauth "github.com/0Elaina/campus-mall/backend/internal/pkg/auth"
 	"github.com/0Elaina/campus-mall/backend/internal/pkg/bizerr"
 )
+
+// OAuthProviderAvailability 提供当前已启用的第三方登录提供方，用于区分已绑定与当前可用登录方式。
+type OAuthProviderAvailability interface {
+	Enabled() []pkgauth.AuthMethod
+}
 
 // BindOAuthIdentity 将已验证的第三方身份绑定到当前启用账号；同一身份已属于本账号时幂等成功。
 func (s *Service) BindOAuthIdentity(ctx context.Context, accountID int64, provider pkgauth.AuthMethod, subject string) error {
@@ -84,18 +90,21 @@ func (s *Service) UnbindOAuthIdentity(ctx context.Context, accountID int64, prov
 		}
 
 		bound := false
+		targetEnabled := s.isOAuthProviderEnabled(provider)
 		remaining := acc.HasPassword()
 		for _, identity := range identities {
 			if identity.Provider == provider {
 				bound = true
 				continue
 			}
-			remaining = true
+			if s.isOAuthProviderEnabled(identity.Provider) {
+				remaining = true
+			}
 		}
 		if !bound {
 			return nil
 		}
-		if !remaining {
+		if targetEnabled && !remaining {
 			return bizerr.New(LAST_AUTH_METHOD)
 		}
 		if _, err := txIdentities.DeleteByAccountAndProvider(ctx, accountID, provider); err != nil {
@@ -103,4 +112,11 @@ func (s *Service) UnbindOAuthIdentity(ctx context.Context, accountID int64, prov
 		}
 		return nil
 	})
+}
+
+func (s *Service) isOAuthProviderEnabled(provider pkgauth.AuthMethod) bool {
+	if s.oauth == nil {
+		return false
+	}
+	return slices.Contains(s.oauth.Enabled(), provider)
 }

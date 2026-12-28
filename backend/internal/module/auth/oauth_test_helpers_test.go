@@ -117,7 +117,6 @@ func newAuthTestEnv(t *testing.T) *authTestEnv {
 	accounts := account.NewRepo(db)
 	identities := account.NewIdentityRepo(db)
 	sessions := NewSessionRepo(db)
-	accountSvc := account.NewService(db, accounts, identities, sessions, nil)
 	github := &fakeProvider{
 		method:   pkgauth.AuthMethodGitHub,
 		identity: oauthpkg.ExternalIdentity{Subject: "10001", DisplayName: "  张三 \n 同学 ", FallbackName: "octo"},
@@ -133,6 +132,7 @@ func newAuthTestEnv(t *testing.T) *authTestEnv {
 		},
 		enabled: []pkgauth.AuthMethod{pkgauth.AuthMethodGitHub, pkgauth.AuthMethodGoogle},
 	}
+	accountSvc := account.NewService(db, accounts, identities, sessions, nil, registry)
 	oauthCfg := oauthpkg.Config{
 		WebBaseURL:      "http://localhost:5173",
 		CallbackBaseURL: "http://localhost:8080",
@@ -178,10 +178,10 @@ func (e *authTestEnv) loginVia(t *testing.T, provider *fakeProvider, subject, di
 	if callback.State != authorization.State {
 		t.Fatalf("回调结果未保留用于浏览器来源校验的 state: %q != %q", callback.State, authorization.State)
 	}
-	if callback.ExchangeCode == "" {
+	if callback.Code == "" {
 		t.Fatal("OAuth 回调未返回一次性交换码")
 	}
-	result, err := e.svc.ExchangeOAuthCode(context.Background(), callback.ExchangeCode)
+	result, err := e.svc.ExchangeOAuthCode(context.Background(), callback.Code)
 	if err != nil {
 		t.Fatalf("兑换 OAuth 登录码失败: %v", err)
 	}
@@ -207,8 +207,11 @@ func (e *authTestEnv) bindVia(t *testing.T, provider *fakeProvider, accountID in
 	if _, err := e.svc.StartOAuthBind(context.Background(), accountID, string(provider.method)); err != nil {
 		t.Fatalf("发起绑定失败: %v", err)
 	}
-	_, err := e.svc.CompleteOAuthCallback(context.Background(), string(provider.method), provider.lastState, "bind-code", "")
-	return err
+	callback, err := e.svc.CompleteOAuthCallback(context.Background(), string(provider.method), provider.lastState, "bind-code", "")
+	if err != nil {
+		return err
+	}
+	return e.svc.ConfirmOAuthBind(context.Background(), accountID, string(provider.method), callback.Code)
 }
 
 func assertAPIErrorCode(t *testing.T, err error, wantCode string) {

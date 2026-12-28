@@ -103,11 +103,11 @@ func run(configPath string) error {
 	accountRepo := account.NewRepo(db)
 	identityRepo := account.NewIdentityRepo(db)
 	sessionRepo := authmod.NewSessionRepo(db)
-	accountSvc := account.NewService(db, accountRepo, identityRepo, sessionRepo, store)
 	oauthRegistry, err := oauthpkg.NewRegistry(cfg.OAuth)
 	if err != nil {
 		return fmt.Errorf("初始化第三方登录失败: %w", err)
 	}
+	accountSvc := account.NewService(db, accountRepo, identityRepo, sessionRepo, store, oauthRegistry)
 	oauthFlows := authmod.NewOAuthFlowStore(cfg.OAuth.StateTTL, cfg.OAuth.ExchangeTTL)
 	authSvc := authmod.NewService(db, accountRepo, identityRepo, accountSvc, sessionRepo, tokens, &authmod.OAuthDependencies{
 		Config:    cfg.OAuth,

@@ -6,6 +6,7 @@ import (
 	"time"
 
 	pkgauth "github.com/0Elaina/campus-mall/backend/internal/pkg/auth"
+	oauthpkg "github.com/0Elaina/campus-mall/backend/internal/pkg/oauth"
 )
 
 func TestSanitizeOAuthReturnTo(t *testing.T) {
@@ -65,24 +66,38 @@ func TestOAuthFlowStoreTTLAndSingleUse(t *testing.T) {
 		t.Fatal("过期授权状态不应消费成功")
 	}
 
-	code, err := store.CreateExchangeCode(42)
+	code, err := store.CreatePendingCode(
+		pkgauth.AuthMethodGitHub,
+		oauthpkg.ExternalIdentity{Subject: "subject-1", DisplayName: "用户"},
+		OAuthIntentLogin,
+		0,
+		42,
+		"/checkout",
+	)
 	if err != nil {
 		t.Fatalf("创建交换码失败: %v", err)
 	}
-	accountID, ok := store.ConsumeExchangeCode(code)
-	if !ok || accountID != 42 {
-		t.Fatalf("消费交换码结果不符: ok=%v accountID=%d", ok, accountID)
+	pending, ok := store.ConsumePendingCode(code)
+	if !ok || pending.BoundAccountID != 42 || pending.Identity.Subject != "subject-1" || pending.ReturnTo != "/checkout" {
+		t.Fatalf("消费交换码结果不符: ok=%v pending=%+v", ok, pending)
 	}
-	if _, ok := store.ConsumeExchangeCode(code); ok {
+	if _, ok := store.ConsumePendingCode(code); ok {
 		t.Fatal("交换码不应可重复消费")
 	}
 
-	expiredCode, err := store.CreateExchangeCode(43)
+	expiredCode, err := store.CreatePendingCode(
+		pkgauth.AuthMethodGoogle,
+		oauthpkg.ExternalIdentity{Subject: "subject-2"},
+		OAuthIntentBind,
+		43,
+		0,
+		"",
+	)
 	if err != nil {
 		t.Fatalf("创建交换码失败: %v", err)
 	}
 	now = now.Add(time.Minute)
-	if _, ok := store.ConsumeExchangeCode(expiredCode); ok {
+	if _, ok := store.ConsumePendingCode(expiredCode); ok {
 		t.Fatal("过期交换码不应消费成功")
 	}
 }

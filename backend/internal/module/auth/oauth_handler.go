@@ -88,21 +88,16 @@ func (h *Handler) OAuthExchange(c *gin.Context) {
 
 func buildOAuthRedirectURL(webBaseURL string, result OAuthCallbackResult, callbackErr error) string {
 	query := url.Values{}
-	if callbackErr == nil {
-		switch result.Intent {
-		case OAuthIntentLogin:
-			query.Set("status", "success")
+	if callbackErr == nil && result.Code != "" {
+		query.Set("status", "success")
+		query.Set("intent", string(result.Intent))
+		query.Set("provider", string(result.Provider))
+		query.Set("state", result.State)
+		if result.Intent == OAuthIntentLogin {
 			query.Set("return_to", result.ReturnTo)
-			query.Set("provider", string(result.Provider))
-			query.Set("state", result.State)
-			fragment := url.Values{"code": {result.ExchangeCode}}.Encode()
-			return webBaseURL + oauthCallbackPath + "?" + query.Encode() + "#" + fragment
-		case OAuthIntentBind:
-			query.Set("status", "bound")
-			query.Set("provider", string(result.Provider))
-			query.Set("state", result.State)
-			return webBaseURL + oauthCallbackPath + "?" + query.Encode()
 		}
+		fragment := url.Values{"code": {result.Code}}.Encode()
+		return webBaseURL + oauthCallbackPath + "?" + query.Encode() + "#" + fragment
 	}
 	query.Set("status", "error")
 	query.Set("error", oauthErrorCode(callbackErr))

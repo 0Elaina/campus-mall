@@ -79,6 +79,10 @@ func TestPureOAuthAccountLastMethodAndPasswordBoundaries(t *testing.T) {
 	assertMethods(t, env, accountID, pkgauth.AuthMethodGitHub, pkgauth.AuthMethodGoogle)
 
 	env.registry.enabled = []pkgauth.AuthMethod{pkgauth.AuthMethodGitHub}
+	err = env.svc.UnbindOAuth(ctx, accountID, "github")
+	assertAPIErrorCode(t, err, "LAST_AUTH_METHOD")
+	assertMethods(t, env, accountID, pkgauth.AuthMethodGitHub, pkgauth.AuthMethodGoogle)
+
 	if err := env.svc.UnbindOAuth(ctx, accountID, "google"); err != nil {
 		t.Fatalf("提供方停用后仍应允许解绑已有绑定: %v", err)
 	}
