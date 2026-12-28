@@ -294,6 +294,8 @@ definitions:
     properties:
       authorize_url:
         type: string
+      state:
+        type: string
     type: object
   module_auth.OAuthExchangeRequest:
     properties:

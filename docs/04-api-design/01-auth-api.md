@@ -298,7 +298,8 @@ B 端管理账号登录（仅允许 `account_type = ADMIN`），与 C 端登录�
   "code": "SUCCESS",
   "message": "响应成功",
   "data": {
-    "authorize_url": "https://github.com/login/oauth/authorize?client_id=...&state=...&code_challenge=...&code_challenge_method=S256"
+    "authorize_url": "https://github.com/login/oauth/authorize?client_id=...&state=...&code_challenge=...&code_challenge_method=S256",
+    "state": "<one-time-oauth-state>"
   }
 }
 ```
@@ -331,8 +332,8 @@ B 端管理账号登录（仅允许 `account_type = ADMIN`），与 C 端登录�
 回调不返回 JSON 信封，而是重定向到 `{oauth.web_base_url}/auth/oauth/callback`：
 
 ```text
-登录成功：?status=success&return_to=%2Fcheckout#code=<60 秒有效的一次性交换码>
-绑定成功：?status=bound&provider=github
+登录成功：?status=success&return_to=%2Fcheckout&provider=github&state=<一次性授权状态>#code=<60 秒有效的一次性交换码>
+绑定成功：?status=bound&provider=github&state=<一次性授权状态>
 失败：?status=error&error=OAUTH_STATE_INVALID&intent=login&provider=github
 ```
 
@@ -416,7 +417,8 @@ B 端管理账号登录（仅允许 `account_type = ADMIN`），与 C 端登录�
   "code": "SUCCESS",
   "message": "响应成功",
   "data": {
-    "authorize_url": "https://github.com/login/oauth/authorize?client_id=...&state=...&code_challenge=...&code_challenge_method=S256"
+    "authorize_url": "https://github.com/login/oauth/authorize?client_id=...&state=...&code_challenge=...&code_challenge_method=S256",
+    "state": "<one-time-oauth-state>"
   }
 }
 ```

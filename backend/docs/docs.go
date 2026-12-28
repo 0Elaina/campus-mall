@@ -3388,6 +3388,9 @@ const docTemplate = `{
             "properties": {
                 "authorize_url": {
                     "type": "string"
+                },
+                "state": {
+                    "type": "string"
                 }
             }
         },
