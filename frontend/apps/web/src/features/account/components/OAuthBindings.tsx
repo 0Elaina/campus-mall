@@ -18,7 +18,7 @@ import { Badge } from '@campus-mall/ui/components/badge'
 import { Button } from '@campus-mall/ui/components/button'
 import { OAuthProviderIcon } from '@campus-mall/ui/components/oauth-provider-icon'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Link2, Loader2, Unlink } from 'lucide-react'
+import { Link2, Loader2, RefreshCw, Unlink } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   isOAuthProvider,
@@ -66,21 +66,28 @@ export function OAuthBindings() {
   }
 
   const boundProviders = account.auth_methods.filter(isOAuthProvider)
+  const providerStateKnown = providersQuery.isSuccess
   const enabledProviders = providersQuery.data ?? []
-  const usableMethods = account.auth_methods.filter(
-    (method) =>
-      method === 'password' ||
-      (isOAuthProvider(method) && enabledProviders.includes(method)),
-  )
+  const usableMethods = providerStateKnown
+    ? account.auth_methods.filter(
+        (method) =>
+          method === 'password' ||
+          (isOAuthProvider(method) && enabledProviders.includes(method)),
+      )
+    : []
   const visibleProviders = OAUTH_PROVIDER_ORDER.filter(
     (provider) =>
-      boundProviders.includes(provider) || enabledProviders.includes(provider),
+      boundProviders.includes(provider) ||
+      (providerStateKnown && enabledProviders.includes(provider)),
   )
-  if (visibleProviders.length === 0) {
+  if (visibleProviders.length === 0 && !providersQuery.isError) {
     return null
   }
 
-  const busy = bindMutation.isPending || unbindMutation.isPending
+  const busy =
+    bindMutation.isPending ||
+    unbindMutation.isPending ||
+    providersQuery.isFetching
   const targetLabel = unbindTarget
     ? AUTH_METHOD_LABELS[unbindTarget]
     : ''
@@ -97,10 +104,30 @@ export function OAuthBindings() {
         </p>
       </div>
 
+      {providersQuery.isError && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-destructive/20 bg-destructive/5 px-3.5 py-2.5 text-xs text-destructive">
+          <span>第三方登录方式加载失败，暂不可变更绑定</span>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={providersQuery.isFetching}
+            onClick={() => void providersQuery.refetch()}
+            className="h-8 rounded-full bg-white px-3 text-xs"
+          >
+            <RefreshCw
+              className={`size-3.5 ${providersQuery.isFetching ? 'animate-spin' : ''}`}
+            />
+            重试
+          </Button>
+        </div>
+      )}
+
       <div className="space-y-2">
         {visibleProviders.map((provider) => {
           const bound = boundProviders.includes(provider)
-          const providerEnabled = enabledProviders.includes(provider)
+          const providerEnabled =
+            providerStateKnown && enabledProviders.includes(provider)
           const bindingThis =
             bindMutation.isPending && bindMutation.variables === provider
           const cannotUnbind =
@@ -120,11 +147,15 @@ export function OAuthBindings() {
                   </p>
                   <p className="text-xs text-muted-foreground">
                     {bound
-                      ? !providerEnabled
-                        ? '提供方已停用，仅可解绑'
-                        : cannotUnbind
-                          ? '当前唯一可用登录方式，无法解绑'
-                          : '已绑定，可用于登录'
+                      ? !providerStateKnown
+                        ? providersQuery.isError
+                          ? '提供方状态加载失败，暂不可解绑'
+                          : '正在确认提供方状态'
+                        : !providerEnabled
+                          ? '提供方已停用，仅可解绑'
+                          : cannotUnbind
+                            ? '当前唯一可用登录方式，无法解绑'
+                            : '已绑定，可用于登录'
                       : '尚未绑定'}
                   </p>
                 </div>
@@ -143,7 +174,7 @@ export function OAuthBindings() {
                     type="button"
                     variant="outline"
                     size="sm"
-                    disabled={busy || cannotUnbind}
+                    disabled={busy || !providerStateKnown || cannotUnbind}
                     onClick={() => setUnbindTarget(provider)}
                     className="h-8 rounded-full bg-white px-3 text-xs"
                   >
