@@ -19,7 +19,11 @@ import { OAuthProviderIcon } from '@campus-mall/ui/components/oauth-provider-ico
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link2, Loader2, Unlink } from 'lucide-react'
 import { toast } from 'sonner'
-import { isOAuthProvider, useOAuthProviders } from '@/features/auth/oauth'
+import {
+  isOAuthProvider,
+  rememberOAuthState,
+  useOAuthProviders,
+} from '@/features/auth/oauth'
 import { authApi, useAuthStore } from '@/lib/runtime'
 
 const PROVIDER_ORDER: OAuthProvider[] = ['github', 'google']
@@ -32,7 +36,8 @@ export function OAuthBindings() {
 
   const bindMutation = useMutation({
     mutationFn: (provider: OAuthProvider) => authApi.startOAuthBind(provider),
-    onSuccess: (result) => {
+    onSuccess: (result, provider) => {
+      rememberOAuthState('bind', provider, result.state)
       window.location.assign(result.authorize_url)
     },
   })

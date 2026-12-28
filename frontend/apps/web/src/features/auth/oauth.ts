@@ -9,6 +9,30 @@ export const oauthProviderKeys = {
   enabled: ['auth', 'oauth-providers'] as const,
 }
 
+export function rememberOAuthState(
+  intent: 'login' | 'bind',
+  provider: OAuthProvider,
+  state: string,
+): void {
+  window.sessionStorage.setItem(
+    `campus-mall:oauth-state:${intent}:${provider}`,
+    state,
+  )
+}
+
+export function consumeOAuthState(
+  intent: 'login' | 'bind',
+  provider: OAuthProvider | null,
+): string | null {
+  if (!provider) {
+    return null
+  }
+  const key = `campus-mall:oauth-state:${intent}:${provider}`
+  const state = window.sessionStorage.getItem(key)
+  window.sessionStorage.removeItem(key)
+  return state
+}
+
 export function isOAuthProvider(
   value: string | null | undefined,
 ): value is OAuthProvider {

@@ -50,6 +50,7 @@ export interface OAuthAuthorizePayload {
 
 export interface OAuthAuthorizeResult {
   authorize_url: string
+  state: string
 }
 
 export interface OAuthExchangePayload {

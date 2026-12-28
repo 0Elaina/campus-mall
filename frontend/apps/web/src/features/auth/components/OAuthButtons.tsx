@@ -7,7 +7,10 @@ import { OAuthProviderIcon } from '@campus-mall/ui/components/oauth-provider-ico
 import { useMutation } from '@tanstack/react-query'
 import { Loader2 } from 'lucide-react'
 import { authApi } from '@/lib/runtime'
-import { useOAuthProviders } from '@/features/auth/oauth'
+import {
+  rememberOAuthState,
+  useOAuthProviders,
+} from '@/features/auth/oauth'
 
 interface OAuthButtonsProps {
   purpose: 'login' | 'register'
@@ -19,7 +22,8 @@ export function OAuthButtons({ purpose, returnTo }: OAuthButtonsProps) {
   const startMutation = useMutation({
     mutationFn: (provider: OAuthProvider) =>
       authApi.startOAuthLogin(provider, { return_to: returnTo }),
-    onSuccess: (result) => {
+    onSuccess: (result, provider) => {
+      rememberOAuthState('login', provider, result.state)
       window.location.assign(result.authorize_url)
     },
   })

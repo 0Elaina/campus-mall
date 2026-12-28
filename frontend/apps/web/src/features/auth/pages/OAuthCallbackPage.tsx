@@ -13,6 +13,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { AuthSplitCard } from '@/features/auth/components/AuthSplitCard'
 import {
+  consumeOAuthState,
   getOAuthErrorMessage,
   isOAuthProvider,
 } from '@/features/auth/oauth'
@@ -26,6 +27,8 @@ type CallbackError = Extract<CallbackPhase, { kind: 'error' }>
 
 const DEFAULT_ERROR_MESSAGE = '第三方登录未完成，请重试'
 
+class OAuthSourceMismatchError extends Error {}
+
 export function OAuthCallbackPage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
@@ -38,6 +41,7 @@ export function OAuthCallbackPage() {
   const intent = searchParams.get('intent')
   const providerParam = searchParams.get('provider')
   const provider = isOAuthProvider(providerParam) ? providerParam : null
+  const stateParam = searchParams.get('state')
   const returnPath = resolveSafeRedirect(
     searchParams.get('return_to'),
     '/',
@@ -49,7 +53,24 @@ export function OAuthCallbackPage() {
   )
 
   const exchangeMutation = useMutation({
-    mutationFn: (code: string) => authApi.exchangeOAuthCode(code),
+    mutationFn: async (code: string) => {
+      const expectedState = consumeOAuthState('login', provider)
+      if (!provider || !stateParam || expectedState !== stateParam) {
+        throw new OAuthSourceMismatchError('授权来源校验失败，请重新登录')
+      }
+      return authApi.exchangeOAuthCode(code)
+    },
+    meta: { silentError: true },
+  })
+
+  const bindSyncMutation = useMutation({
+    mutationFn: async () => {
+      const expectedState = consumeOAuthState('bind', provider)
+      if (!provider || !stateParam || expectedState !== stateParam) {
+        throw new OAuthSourceMismatchError('授权来源校验失败，请重新发起绑定')
+      }
+      return authApi.getMe()
+    },
     meta: { silentError: true },
   })
 
@@ -95,9 +116,10 @@ export function OAuthCallbackPage() {
         onError: (error) => {
           setAsyncError({
             kind: 'error',
-            message: isApiError(error)
-              ? error.message
-              : '登录凭证兑换失败，请重试',
+            message:
+              isApiError(error) || error instanceof OAuthSourceMismatchError
+                ? error.message
+                : '登录凭证兑换失败，请重试',
             backTo: '/login',
             backLabel: '返回登录',
           })
@@ -108,14 +130,22 @@ export function OAuthCallbackPage() {
 
     if (status === 'bound' && session) {
       const label = provider ? AUTH_METHOD_LABELS[provider] : '第三方账号'
-      void authApi
-        .getMe()
-        .then((account) => {
+      bindSyncMutation.mutate(undefined, {
+        onSuccess: (account) => {
           useAuthStore.getState().updateAccount(account)
           toast.success(`${label} 已绑定`)
           void navigate('/profile?tab=security', { replace: true })
-        })
-        .catch((error: unknown) => {
+        },
+        onError: (error) => {
+          if (error instanceof OAuthSourceMismatchError) {
+            setAsyncError({
+              kind: 'error',
+              message: error.message,
+              backTo: '/profile?tab=security',
+              backLabel: '返回账号安全',
+            })
+            return
+          }
           const detail = isApiError(error) ? `：${error.message}` : ''
           setAsyncError({
             kind: 'error',
@@ -123,17 +153,24 @@ export function OAuthCallbackPage() {
             backTo: '/profile?tab=security',
             backLabel: '返回账号安全',
           })
-        })
+        },
+      })
       return
     }
+    if (provider) {
+      consumeOAuthState(intent === 'bind' ? 'bind' : 'login', provider)
+    }
   }, [
+    bindSyncMutation,
     errorCode,
     exchangeCode,
     exchangeMutation,
+    intent,
     navigate,
     provider,
     returnPath,
     session,
+    stateParam,
     status,
   ])
 
