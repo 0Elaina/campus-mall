@@ -147,8 +147,12 @@ func decodeGoogle(body []byte) (ExternalIdentity, error) {
 	if err := json.Unmarshal(body, &payload); err != nil {
 		return ExternalIdentity{}, err
 	}
+	subject := strings.TrimSpace(payload.Subject)
+	if subject == "" {
+		return ExternalIdentity{}, errors.New("Google 用户标识 sub 为空")
+	}
 	return ExternalIdentity{
-		Subject:     strings.TrimSpace(payload.Subject),
+		Subject:     subject,
 		DisplayName: payload.Name,
 	}, nil
 }
